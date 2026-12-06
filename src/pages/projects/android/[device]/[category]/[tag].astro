@@ -33,6 +33,7 @@ export async function getStaticPaths() {
   const builds = await getBuilds();
 
   const buildPaths = builds.flatMap((build) => {
+    if (build.data.prerelease) return [];
     const device = devices.find((entry) => entry.id === build.data.device);
     if (!device) return [];
     const siblings = builds.filter(
