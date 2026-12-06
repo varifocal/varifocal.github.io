@@ -1,0 +1,697 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+import Base from '../../../layouts/Base.astro';
+import Icon from '../../../components/Icon.astro';
+import { morphStyle } from '../../../lib/shapes';
+import { url } from '../../../lib/url';
+
+const encFileUrl = url('/_internal/test-builds.enc.json');
+---
+
+<Base
+  title="Test Builds"
+  description="Access-gated experimental test builds."
+  trail={[
+    { label: 'Projects', href: '/projects/', transitionName: 'section-projects' },
+    { label: 'Android', href: '/projects/android/', transitionName: 'section-android' },
+    { label: 'Test builds', icon: 'science', chip: true },
+  ]}
+>
+  <meta name="robots" content="noindex, nofollow" slot="head" />
+
+  <section class="page test-portal" data-test-portal data-enc-url={encFileUrl}>
+    <!-- Stage 1: Mandatory Warning Gate (must be accepted before fetching/decrypting) -->
+    <div class="stage-card warn-card rise" data-stage-warning>
+      <div class="stage-head">
+        <span class="shape-icon warn-emblem" style={morphStyle('Cookie9Sided', 'Sunny')} aria-hidden="true">
+          <Icon name="warning" fill />
+        </span>
+        <span class="badge warn-pill">Experimental · Flash at your own risk</span>
+      </div>
+
+      <h1>Before accessing test builds</h1>
+      <p class="stage-copy">
+        These builds are early bring-up and internal test archives. They are not tested for daily use and may cause
+        bootloops, broken hardware features, or data loss.
+      </p>
+
+      <ul class="warn-list">
+        <li>Back up your personal data and current working <code>boot</code> / ROM before flashing.</li>
+        <li>Only download from verified hosts listed in each build popup (Pixeldrain, ServerHive, Google Drive).</li>
+        <li>The encrypted build index is only fetched and decrypted after you accept this warning.</li>
+      </ul>
+
+      <label class="warn-check">
+        <input type="checkbox" data-warn-checkbox />
+        <span>I understand these are unstable test builds and accept the risk.</span>
+      </label>
+
+      <div class="stage-actions">
+        <button type="button" class="btn btn-m btn-filled state" disabled data-warn-accept>
+          <Icon name="arrow_forward" />
+          <span>Accept &amp; continue</span>
+        </button>
+        <a class="btn btn-m btn-outlined state" href={url('/projects/android/')}>
+          <Icon name="arrow_back" />
+          <span>Back to Android</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Stage 2: Access Code Gate (shown if ?= is missing or invalid) -->
+    <div class="stage-card gate-card" hidden data-stage-password>
+      <div class="stage-head">
+        <span class="shape-icon gate-emblem" style={morphStyle('Cookie9Sided', 'Sunny')} aria-hidden="true">
+          <Icon name="science" fill />
+        </span>
+        <span class="badge gate-pill">Protected test builds</span>
+      </div>
+
+      <h1>Enter access code</h1>
+      <p class="stage-copy">
+        Enter the test access code to decrypt the runtime build index, or open this page with <code>?=code</code>.
+      </p>
+
+      <form class="gate-form" data-gate-form novalidate>
+        <label class="sr-only" for="portal-access-code">Access code</label>
+        <input
+          id="portal-access-code"
+          class="gate-input"
+          type="password"
+          name="code"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Access code"
+          required
+          data-gate-input
+        />
+        <button type="submit" class="btn btn-m btn-filled state" data-gate-submit>
+          <Icon name="arrow_forward" />
+          <span>Decrypt &amp; load</span>
+        </button>
+      </form>
+
+      <p class="gate-error" role="alert" hidden data-gate-error>Invalid access code or unable to decrypt test index.</p>
+    </div>
+
+    <!-- Stage 3: Single-page populated Test ROMs list (opens details strictly in popups) -->
+    <div class="portal-list-wrap" hidden data-stage-list>
+      <header class="panel role-secondary portal-hero">
+        <div class="portal-hero-copy">
+          <span class="badge portal-badge">Test builds · Decrypted</span>
+          <h1>Test ROMs &amp; Builds</h1>
+          <p>Select any build below to inspect details and verified download links in a popup.</p>
+        </div>
+        <span class="portal-count" data-portal-count></span>
+      </header>
+
+      <div class="portal-filters" role="tablist" aria-label="Filter by device" data-portal-filters></div>
+      <ul class="list-group portal-rows" data-portal-rows></ul>
+    </div>
+
+    <!-- M3 Expressive Popup Dialog for inspecting a single test ROM -->
+    <dialog class="xcard-dialog role-secondary test-dialog" aria-labelledby="test-dialog-title" data-test-dialog>
+      <header class="xdialog-head">
+        <div class="xdialog-head-top">
+          <span class="badge dialog-host-badge" data-dlg-host></span>
+          <form method="dialog">
+            <button class="btn btn-icon xdialog-close" type="submit" value="close" aria-label="Close build details" data-dlg-close>
+              <Icon name="close" />
+            </button>
+          </form>
+        </div>
+        <div class="xdialog-titles">
+          <p class="xdialog-kicker" data-dlg-kicker></p>
+          <h2 id="test-dialog-title" class="xdialog-title" data-dlg-title></h2>
+        </div>
+      </header>
+      <div class="xdialog-body">
+        <p class="xcard-desc" data-dlg-desc></p>
+        <div class="dlg-meta-grid">
+          <div class="dlg-meta-pill">
+            <span class="dlg-meta-label">ROM</span>
+            <strong data-dlg-rom></strong>
+          </div>
+          <div class="dlg-meta-pill">
+            <span class="dlg-meta-label">Android</span>
+            <strong data-dlg-android></strong>
+          </div>
+          <div class="dlg-meta-pill">
+            <span class="dlg-meta-label">Host</span>
+            <strong data-dlg-host-name></strong>
+          </div>
+        </div>
+        <div class="button-group dlg-actions">
+          <a class="btn btn-m btn-filled state" href="#" rel="noopener" target="_blank" data-dlg-download>
+            <Icon name="download" />
+            <span data-dlg-download-label>Download</span>
+          </a>
+          <a class="btn btn-m btn-outlined state" href="#" hidden data-dlg-guide>
+            <Icon name="menu_book" />
+            <span>Install guide</span>
+          </a>
+        </div>
+        <p class="dlg-blocked" hidden data-dlg-blocked>
+          Download link blocked: host is not in the allowed list (Pixeldrain, ServerHive, Google Drive).
+        </p>
+      </div>
+    </dialog>
+  </section>
+</Base>
+
+<script>
+  interface EncryptedBlob {
+    v: number;
+    iter: number;
+    salt: string;
+    iv: string;
+    ct: string;
+  }
+
+  interface TestRomEntry {
+    device?: string;
+    category?: string;
+    name: string;
+    romName: string;
+    androidVersion: string;
+    description: string;
+    fileHostname: string;
+    fileLink: string;
+    guidePath?: string;
+  }
+
+  const ALLOWED_DOWNLOAD_HOSTS = [
+    /(^|\.)pixeldrain\.com$/i,
+    /(^|\.)serverhive\.[a-z0-9-]+$/i,
+    /(^|\.)drive\.google\.com$/i,
+  ];
+
+  function isAllowedDownloadUrl(raw: string): boolean {
+    try {
+      const parsed = new URL(raw, location.origin);
+      if (parsed.origin === location.origin) return parsed.pathname.startsWith('/');
+      if (parsed.protocol !== 'https:') return false;
+      return ALLOWED_DOWNLOAD_HOSTS.some((re) => re.test(parsed.hostname));
+    } catch {
+      return false;
+    }
+  }
+
+  function isSafeInternalPath(raw?: string): boolean {
+    if (!raw) return false;
+    try {
+      const parsed = new URL(raw, location.origin);
+      return parsed.origin === location.origin && parsed.pathname.startsWith('/');
+    } catch {
+      return false;
+    }
+  }
+
+  function b64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
+    const bin = atob(b64);
+    const out = new Uint8Array(new ArrayBuffer(bin.length));
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function decryptEntries(blob: EncryptedBlob, password: string): Promise<TestRomEntry[]> {
+    const enc = new TextEncoder();
+    const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey(
+      {
+        name: 'PBKDF2',
+        salt: b64ToBytes(blob.salt),
+        iterations: blob.iter,
+        hash: 'SHA-256',
+      },
+      keyMaterial,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['decrypt'],
+    );
+    const plainBuf = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64ToBytes(blob.iv) },
+      key,
+      b64ToBytes(blob.ct),
+    );
+    const parsed = JSON.parse(new TextDecoder().decode(plainBuf));
+    return Array.isArray(parsed) ? parsed : [];
+  }
+
+  function extractQueryCode(): string {
+    const raw = location.search;
+    if (!raw || raw.length < 2) return '';
+    const direct = raw.match(/^\?=([^&]+)/);
+    if (direct?.[1]) return decodeURIComponent(direct[1]).trim();
+    const params = new URLSearchParams(raw);
+    return (params.get('') || params.get('code') || '').trim();
+  }
+
+  function initTestPortal() {
+    const root = document.querySelector<HTMLElement>('[data-test-portal]');
+    if (!root || root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+
+    const encUrl = root.dataset.encUrl || '/_internal/test-builds.enc.json';
+    const warnStage = root.querySelector<HTMLElement>('[data-stage-warning]');
+    const warnCheck = root.querySelector<HTMLInputElement>('[data-warn-checkbox]');
+    const warnAccept = root.querySelector<HTMLButtonElement>('[data-warn-accept]');
+    const passStage = root.querySelector<HTMLElement>('[data-stage-password]');
+    const form = root.querySelector<HTMLFormElement>('[data-gate-form]');
+    const input = root.querySelector<HTMLInputElement>('[data-gate-input]');
+    const errEl = root.querySelector<HTMLElement>('[data-gate-error]');
+    const listStage = root.querySelector<HTMLElement>('[data-stage-list]');
+    const countEl = root.querySelector<HTMLElement>('[data-portal-count]');
+    const filtersEl = root.querySelector<HTMLElement>('[data-portal-filters]');
+    const rowsEl = root.querySelector<HTMLElement>('[data-portal-rows]');
+    const dialog = root.querySelector<HTMLDialogElement>('[data-test-dialog]');
+
+    const dlgHost = root.querySelector<HTMLElement>('[data-dlg-host]');
+    const dlgKicker = root.querySelector<HTMLElement>('[data-dlg-kicker]');
+    const dlgTitle = root.querySelector<HTMLElement>('[data-dlg-title]');
+    const dlgDesc = root.querySelector<HTMLElement>('[data-dlg-desc]');
+    const dlgRom = root.querySelector<HTMLElement>('[data-dlg-rom]');
+    const dlgAndroid = root.querySelector<HTMLElement>('[data-dlg-android]');
+    const dlgHostName = root.querySelector<HTMLElement>('[data-dlg-host-name]');
+    const dlgDownload = root.querySelector<HTMLAnchorElement>('[data-dlg-download]');
+    const dlgDownloadLabel = root.querySelector<HTMLElement>('[data-dlg-download-label]');
+    const dlgGuide = root.querySelector<HTMLAnchorElement>('[data-dlg-guide]');
+    const dlgBlocked = root.querySelector<HTMLElement>('[data-dlg-blocked]');
+
+    let cachedBlob: EncryptedBlob | null = null;
+    let allEntries: TestRomEntry[] = [];
+    let activeDevice = 'all';
+    let lastTrigger: HTMLElement | null = null;
+
+    warnCheck?.addEventListener('change', () => {
+      if (warnAccept) warnAccept.disabled = !warnCheck.checked;
+    });
+
+    const openRomPopup = (entry: TestRomEntry, trigger: HTMLElement) => {
+      if (!dialog) return;
+      lastTrigger = trigger;
+      if (dlgHost) dlgHost.textContent = entry.fileHostname;
+      if (dlgKicker) dlgKicker.textContent = `${entry.romName} · ${entry.androidVersion}${entry.device ? ` · ${entry.device}` : ''}`;
+      if (dlgTitle) dlgTitle.textContent = entry.name;
+      if (dlgDesc) dlgDesc.textContent = entry.description;
+      if (dlgRom) dlgRom.textContent = entry.romName;
+      if (dlgAndroid) dlgAndroid.textContent = entry.androidVersion;
+      if (dlgHostName) dlgHostName.textContent = entry.fileHostname;
+
+      const allowed = isAllowedDownloadUrl(entry.fileLink);
+      if (dlgDownload && dlgDownloadLabel && dlgBlocked) {
+        if (allowed) {
+          dlgDownload.href = entry.fileLink;
+          dlgDownload.hidden = false;
+          dlgDownloadLabel.textContent = `Download from ${entry.fileHostname}`;
+          dlgBlocked.hidden = true;
+        } else {
+          dlgDownload.hidden = true;
+          dlgBlocked.hidden = false;
+        }
+      }
+
+      if (dlgGuide) {
+        if (isSafeInternalPath(entry.guidePath)) {
+          dlgGuide.href = entry.guidePath!;
+          dlgGuide.hidden = false;
+        } else {
+          dlgGuide.hidden = true;
+        }
+      }
+
+      trigger.style.visibility = 'hidden';
+      dialog.showModal();
+    };
+
+    const closePopup = () => {
+      if (!dialog) return;
+      if (dialog.open) dialog.close();
+      if (lastTrigger) {
+        lastTrigger.style.visibility = '';
+        if (lastTrigger.isConnected) lastTrigger.focus({ preventScroll: true });
+        lastTrigger = null;
+      }
+    };
+
+    dialog?.addEventListener('click', (e) => {
+      if (e.target === dialog) closePopup();
+    });
+    dialog?.addEventListener('close', () => {
+      if (lastTrigger) {
+        lastTrigger.style.visibility = '';
+        if (lastTrigger.isConnected) lastTrigger.focus({ preventScroll: true });
+        lastTrigger = null;
+      }
+    });
+
+    const renderList = () => {
+      if (!rowsEl || !countEl) return;
+      const shown =
+        activeDevice === 'all' ? allEntries : allEntries.filter((e) => (e.device || 'other') === activeDevice);
+      countEl.textContent = `${shown.length} ${shown.length === 1 ? 'build' : 'builds'}`;
+      rowsEl.innerHTML = '';
+
+      for (const entry of shown) {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'list-row portal-row state';
+        btn.innerHTML = `
+          <span class="portal-row-icon" aria-hidden="true">${entry.romName.slice(0, 2).toUpperCase()}</span>
+          <span class="portal-row-copy">
+            <span class="portal-row-title"></span>
+            <span class="portal-row-meta"></span>
+            <span class="portal-row-desc"></span>
+          </span>
+          <span class="badge portal-host-pill"></span>
+        `;
+        btn.querySelector('.portal-row-title')!.textContent = entry.name;
+        btn.querySelector('.portal-row-meta')!.textContent =
+          `${entry.romName} · ${entry.androidVersion}${entry.device ? ` · ${entry.device}` : ''}`;
+        btn.querySelector('.portal-row-desc')!.textContent = entry.description;
+        btn.querySelector('.portal-host-pill')!.textContent = entry.fileHostname;
+        btn.addEventListener('click', () => openRomPopup(entry, btn));
+        li.appendChild(btn);
+        rowsEl.appendChild(li);
+      }
+    };
+
+    const renderFilters = () => {
+      if (!filtersEl) return;
+      const devs = ['all', ...new Set(allEntries.map((e) => e.device || 'other'))];
+      filtersEl.innerHTML = '';
+      if (devs.length <= 2) return;
+      for (const d of devs) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `btn btn-s filter-chip state${d === activeDevice ? ' is-active' : ''}`;
+        b.textContent = d === 'all' ? `All (${allEntries.length})` : d;
+        b.addEventListener('click', () => {
+          activeDevice = d;
+          renderFilters();
+          renderList();
+        });
+        filtersEl.appendChild(b);
+      }
+    };
+
+    const fetchAndDecrypt = async (code: string, showError: boolean) => {
+      if (errEl) errEl.hidden = true;
+      try {
+        if (!cachedBlob) {
+          const res = await fetch(encUrl, { cache: 'no-store' });
+          if (!res.ok) throw new Error('Fetch failed');
+          cachedBlob = (await res.json()) as EncryptedBlob;
+        }
+        allEntries = await decryptEntries(cachedBlob, code);
+        if (warnStage) warnStage.hidden = true;
+        if (passStage) passStage.hidden = true;
+        if (listStage) listStage.hidden = false;
+        renderFilters();
+        renderList();
+      } catch {
+        if (warnStage) warnStage.hidden = true;
+        if (passStage) passStage.hidden = false;
+        if (showError && errEl) {
+          errEl.hidden = false;
+          input?.focus();
+          input?.select();
+        }
+      }
+    };
+
+    // Warning MUST be accepted first before any fetch/decryption runs.
+    warnAccept?.addEventListener('click', () => {
+      if (!warnCheck?.checked) return;
+      const queryCode = extractQueryCode();
+      if (queryCode) {
+        void fetchAndDecrypt(queryCode, true);
+      } else {
+        if (warnStage) warnStage.hidden = true;
+        if (passStage) passStage.hidden = false;
+        input?.focus();
+      }
+    });
+
+    form?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = input?.value.trim() ?? '';
+      if (!code) return;
+      void fetchAndDecrypt(code, true);
+    });
+  }
+
+  initTestPortal();
+  document.addEventListener('astro:after-swap', initTestPortal);
+</script>
+
+<style>
+  .test-portal {
+    padding-block: clamp(1.5rem, 4vw, 3rem);
+  }
+
+  .stage-card {
+    display: grid;
+    gap: 18px;
+    max-inline-size: 42rem;
+    margin-inline: auto;
+    padding: clamp(24px, 4vw, 38px);
+    border-radius: var(--shape-xxl);
+    background-color: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .stage-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .warn-emblem {
+    --shape-icon-size: 64px;
+    --shape-bg: var(--md-sys-color-error-container);
+    --shape-fg: var(--md-sys-color-on-error-container);
+  }
+
+  .gate-emblem {
+    --shape-icon-size: 64px;
+    --shape-bg: var(--md-sys-color-secondary-container);
+    --shape-fg: var(--md-sys-color-on-secondary-container);
+  }
+
+  .warn-pill {
+    background-color: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+  }
+
+  .gate-pill {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+
+  .stage-card h1 {
+    font: var(--type-headline-l-em);
+    letter-spacing: var(--track-headline);
+  }
+
+  .stage-copy {
+    font: var(--type-body-l);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .warn-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding-inline-start: 1.25rem;
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .warn-check {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-block-size: 48px;
+    padding: 12px 16px;
+    border-radius: var(--shape-l);
+    background-color: var(--md-sys-color-surface-container-low);
+    font: var(--type-body-m);
+    cursor: pointer;
+  }
+
+  .warn-check input {
+    inline-size: 20px;
+    block-size: 20px;
+    flex-shrink: 0;
+    accent-color: var(--md-sys-color-primary);
+  }
+
+  .stage-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .gate-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .gate-input {
+    flex: 1 1 14rem;
+    min-block-size: 48px;
+    padding: 0 16px;
+    border-radius: var(--shape-l);
+    border: 1px solid var(--md-sys-color-outline);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    font: var(--type-body-l);
+  }
+
+  .gate-error {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: var(--shape-l);
+    background-color: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+    font: var(--type-body-m);
+  }
+
+  .portal-list-wrap {
+    display: grid;
+    gap: 20px;
+  }
+
+  .portal-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: clamp(24px, 4vw, 38px);
+    border-radius: var(--shape-xxl);
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .portal-hero-copy {
+    display: grid;
+    gap: 6px;
+  }
+
+  .portal-badge {
+    justify-self: start;
+    background-color: rgba(26, 19, 19, 0.25);
+    color: inherit;
+  }
+
+  .portal-hero h1 {
+    font: var(--type-display-s-em);
+  }
+
+  .portal-count {
+    font: var(--type-title-m-em);
+    opacity: 0.9;
+  }
+
+  .portal-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .portal-filters :global(.filter-chip) {
+    min-block-size: 40px;
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    border-radius: var(--md-sys-shape-corner-full);
+  }
+
+  .portal-filters :global(.filter-chip.is-active) {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+
+  .portal-rows :global(.portal-row) {
+    inline-size: 100%;
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .portal-rows :global(.portal-row-icon) {
+    display: grid;
+    place-items: center;
+    inline-size: 48px;
+    block-size: 48px;
+    border-radius: var(--shape-l);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    font: var(--type-title-s-em);
+    flex-shrink: 0;
+  }
+
+  .portal-rows :global(.portal-row-copy) {
+    display: grid;
+    gap: 3px;
+    min-inline-size: 0;
+  }
+
+  .portal-rows :global(.portal-row-title) {
+    font: var(--type-title-m-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .portal-rows :global(.portal-row-meta) {
+    font: var(--type-label-m-em);
+    color: var(--md-sys-color-primary);
+  }
+
+  .portal-rows :global(.portal-row-desc) {
+    font: var(--type-body-s);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .portal-rows :global(.portal-host-pill) {
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .dialog-host-badge {
+    background-color: rgba(26, 19, 19, 0.25);
+    color: inherit;
+  }
+
+  .dlg-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: 10px;
+  }
+
+  .dlg-meta-pill {
+    display: grid;
+    gap: 2px;
+    padding: 12px 14px;
+    border-radius: var(--shape-l);
+    background-color: var(--md-sys-color-surface-container-low);
+  }
+
+  .dlg-meta-label {
+    font: var(--type-label-s);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .dlg-blocked {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: var(--shape-l);
+    background-color: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+    font: var(--type-body-s);
+  }
+</style>
