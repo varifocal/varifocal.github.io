@@ -185,8 +185,8 @@ const rowShapeStyle = morphStyle('Clover4Leaf', 'Gem');
       </section>
     </div>
 
-    <!-- M3 Expressive Modal Popup (<dialog>) matching ExpandCard.astro 1:1 with Spring FLIP container transform -->
-    <dialog class="xcard-dialog role-secondary" aria-labelledby="test-dialog-title" data-test-dialog>
+    <!-- M3 Expressive Full-Page Modal Window (<dialog>) matching ExpandCard.astro with Spring FLIP -->
+    <dialog class="xcard-dialog role-secondary test-window-dialog" aria-labelledby="test-dialog-title" data-test-dialog>
       <header class="xdialog-head morph-host">
         <span
           class="xdialog-decor-a morph"
@@ -223,42 +223,72 @@ const rowShapeStyle = morphStyle('Clover4Leaf', 'Gem');
         </div>
       </header>
 
-      <div class="xdialog-body">
-        <p class="dlg-desc" data-dlg-desc></p>
+      <div class="xdialog-body dlg-window-body">
+        <div class="dlg-section-grid">
+          <section class="dlg-surface dlg-overview" aria-label="Build overview">
+            <h3 class="dlg-section-title">Build overview &amp; notes</h3>
+            <p class="dlg-desc" data-dlg-desc></p>
+          </section>
 
-        <div class="dlg-meta-grid">
-          <div class="dlg-meta-pill">
-            <span class="dlg-meta-label">ROM</span>
-            <strong data-dlg-rom></strong>
-          </div>
-          <div class="dlg-meta-pill">
-            <span class="dlg-meta-label">Android</span>
-            <strong data-dlg-android></strong>
-          </div>
-          <div class="dlg-meta-pill" data-dlg-device-wrap>
-            <span class="dlg-meta-label">Device</span>
-            <strong data-dlg-device></strong>
-          </div>
-          <div class="dlg-meta-pill">
-            <span class="dlg-meta-label">Host</span>
-            <strong data-dlg-host-name></strong>
-          </div>
+          <section class="dlg-surface dlg-download-card" aria-label="Verified download">
+            <div class="dlg-download-head">
+              <span class="badge badge-test">Test build</span>
+              <span class="dlg-host-tag" data-dlg-host-tag></span>
+            </div>
+            <h3 class="dlg-section-title">Download &amp; flashing</h3>
+            <p class="dlg-download-sub">
+              Mirror link is validated against the allowlist (Pixeldrain, ServerHive, Google Drive) before opening.
+            </p>
+            <div class="button-group dlg-actions">
+              <a class="btn btn-m btn-filled state" href="#" rel="noopener" target="_blank" data-dlg-download>
+                <Icon name="download" />
+                <span data-dlg-download-label>Download</span>
+              </a>
+              <a class="btn btn-m btn-outlined state" href="#" hidden data-dlg-guide>
+                <Icon name="menu_book" />
+                <span>Install guide</span>
+              </a>
+            </div>
+            <p class="dlg-blocked" hidden data-dlg-blocked>
+              Download link blocked: host is not in the allowed list (Pixeldrain, ServerHive, Google Drive).
+            </p>
+          </section>
         </div>
 
-        <div class="button-group dlg-actions">
-          <a class="btn btn-m btn-filled state" href="#" rel="noopener" target="_blank" data-dlg-download>
-            <Icon name="download" />
-            <span data-dlg-download-label>Download</span>
-          </a>
-          <a class="btn btn-m btn-outlined state" href="#" hidden data-dlg-guide>
-            <Icon name="menu_book" />
-            <span>Install guide</span>
-          </a>
-        </div>
+        <section class="dlg-surface" aria-label="Build specifications">
+          <h3 class="dlg-section-title">Specifications</h3>
+          <div class="dlg-meta-grid">
+            <div class="dlg-meta-pill">
+              <span class="dlg-meta-label">ROM</span>
+              <strong data-dlg-rom></strong>
+            </div>
+            <div class="dlg-meta-pill">
+              <span class="dlg-meta-label">Android</span>
+              <strong data-dlg-android></strong>
+            </div>
+            <div class="dlg-meta-pill" data-dlg-device-wrap>
+              <span class="dlg-meta-label">Device</span>
+              <strong data-dlg-device></strong>
+            </div>
+            <div class="dlg-meta-pill">
+              <span class="dlg-meta-label">Mirror Host</span>
+              <strong data-dlg-host-name></strong>
+            </div>
+            <div class="dlg-meta-pill">
+              <span class="dlg-meta-label">Channel</span>
+              <strong>Test / Experimental</strong>
+            </div>
+          </div>
+        </section>
 
-        <p class="dlg-blocked" hidden data-dlg-blocked>
-          Download link blocked: host is not in the allowed list (Pixeldrain, ServerHive, Google Drive).
-        </p>
+        <section class="dlg-surface" aria-label="Before flashing">
+          <h3 class="dlg-section-title">Before you flash</h3>
+          <ul class="dlg-checklist">
+            <li>Back up personal data and your current working <code>boot</code> / ROM before flashing test builds.</li>
+            <li>Check the artifact list and SHA-256 hashes on the mirror page before installing.</li>
+            <li>Report regressions or logs with your device codename and build date.</li>
+          </ul>
+        </section>
 
         <p class="xdialog-note">
           <Icon name="bolt" fill />
@@ -468,6 +498,7 @@ const rowShapeStyle = morphStyle('Clover4Leaf', 'Gem');
     const dlgDeviceWrap = root.querySelector<HTMLElement>('[data-dlg-device-wrap]');
     const dlgDevice = root.querySelector<HTMLElement>('[data-dlg-device]');
     const dlgHostName = root.querySelector<HTMLElement>('[data-dlg-host-name]');
+    const dlgHostTag = root.querySelector<HTMLElement>('[data-dlg-host-tag]');
     const dlgDownload = root.querySelector<HTMLAnchorElement>('[data-dlg-download]');
     const dlgDownloadLabel = root.querySelector<HTMLElement>('[data-dlg-download-label]');
     const dlgGuide = root.querySelector<HTMLAnchorElement>('[data-dlg-guide]');
@@ -542,6 +573,7 @@ const rowShapeStyle = morphStyle('Clover4Leaf', 'Gem');
         }
       }
       if (dlgHostName) dlgHostName.textContent = entry.fileHostname;
+      if (dlgHostTag) dlgHostTag.textContent = entry.fileHostname;
 
       const allowed = isAllowedDownloadUrl(entry.fileLink);
       if (dlgDownload && dlgDownloadLabel && dlgBlocked) {
@@ -718,7 +750,7 @@ const rowShapeStyle = morphStyle('Clover4Leaf', 'Gem');
         triggerBtn.className = 'title stretch';
         triggerBtn.textContent = entry.name;
         triggerBtn.setAttribute('aria-haspopup', 'dialog');
-        triggerBtn.addEventListener('click', () => openRomPopup(entry, li));
+        li.addEventListener('click', () => openRomPopup(entry, li));
 
         const subP = document.createElement('p');
         subP.className = 'sub';
@@ -1028,6 +1060,7 @@ const rowShapeStyle = morphStyle('Clover4Leaf', 'Gem');
     --row-pad: 16px;
     contain: layout style;
     position: relative;
+    cursor: pointer;
     display: flex;
     align-items: center;
     gap: 16px;
@@ -1100,7 +1133,11 @@ const rowShapeStyle = morphStyle('Clover4Leaf', 'Gem');
   }
 
   .builds :global(.build-row .title) {
-    all: unset;
+    appearance: none;
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
     cursor: pointer;
     text-align: left;
     font: var(--type-title-l-em);
@@ -1174,10 +1211,83 @@ const rowShapeStyle = morphStyle('Clover4Leaf', 'Gem');
     translate: 4px 0;
   }
 
-  /* Dialog logo & metadata styling inside standard .xcard-dialog */
+  /* Full-page-like viewport popup window extending .xcard-dialog */
+  .test-window-dialog {
+    inline-size: min(68rem, calc(100vw - 24px));
+    min-block-size: min(42rem, calc(100dvh - 32px));
+    max-block-size: calc(100dvh - 24px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .test-window-dialog:not([open]) {
+    display: none;
+  }
+
+  .test-window-dialog .xdialog-head {
+    flex-shrink: 0;
+    padding: clamp(24px, 3.6vw, 38px) clamp(24px, 4vw, 40px) clamp(20px, 3vw, 30px);
+  }
+
+  .test-window-dialog .xdialog-head-top .shape-icon {
+    --shape-icon-size: 72px;
+  }
+
+  .test-window-dialog .xdialog-title {
+    font-size: clamp(1.65rem, 1.25rem + 1.5vw, 2.35rem);
+  }
+
+  .dlg-window-body {
+    flex: 1;
+    display: grid;
+    align-content: start;
+    gap: 18px;
+    padding: clamp(22px, 3.4vw, 34px) clamp(24px, 4vw, 40px) clamp(26px, 4vw, 40px);
+    overflow-y: auto;
+  }
+
+  .dlg-section-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 16px;
+  }
+
+  .dlg-surface {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: clamp(18px, 2.4vw, 24px);
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+  }
+
+  .dlg-section-title {
+    margin: 0;
+    font: var(--type-title-m-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .dlg-download-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dlg-host-tag {
+    font: var(--type-label-m);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .dlg-download-sub {
+    margin: 0;
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
   .dlg-brand-icon :global(.release-logo) {
-    inline-size: 32px;
-    block-size: 32px;
+    inline-size: 38px;
+    block-size: 38px;
     padding: 0;
     border-radius: 0;
     --logo-bg: transparent;
@@ -1187,26 +1297,37 @@ const rowShapeStyle = morphStyle('Clover4Leaf', 'Gem');
   }
 
   .dlg-desc {
+    margin: 0;
+    white-space: pre-line;
     font: var(--type-body-l);
     color: var(--md-sys-color-on-surface-variant);
   }
 
   .dlg-meta-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
     gap: 10px;
   }
 
   .dlg-meta-pill {
     display: grid;
-    gap: 2px;
-    padding: 12px 14px;
+    gap: 3px;
+    padding: 12px 16px;
     border-radius: var(--shape-l);
-    background-color: var(--md-sys-color-surface-container-low);
+    background-color: var(--md-sys-color-surface-container);
   }
 
   .dlg-meta-label {
     font: var(--type-label-s);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .dlg-checklist {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding-inline-start: 1.25rem;
+    font: var(--type-body-m);
     color: var(--md-sys-color-on-surface-variant);
   }
 
@@ -1220,6 +1341,12 @@ const rowShapeStyle = morphStyle('Clover4Leaf', 'Gem');
   }
 
   @media (max-width: 40rem) {
+    .test-window-dialog {
+      inline-size: calc(100vw - 12px);
+      min-block-size: min(36rem, calc(100dvh - 16px));
+      max-block-size: calc(100dvh - 14px);
+    }
+
     .builds :global(.build-row) {
       --row-pad: 14px;
       gap: 12px;

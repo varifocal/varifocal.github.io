@@ -1147,12 +1147,17 @@ dialog:not([open]) .shape-icon::before {
   color: var(--md-sys-color-on-surface-variant);
 }
 
-a.stretch::after {
+:is(a, button).stretch::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 1;
   border-radius: inherit;
+  cursor: pointer;
+}
+
+.state:has(.stretch) {
+  cursor: pointer;
 }
 
 .sr-only {
