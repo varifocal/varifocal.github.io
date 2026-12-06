@@ -345,6 +345,7 @@
 
 /* Strict Material 3 Expressive Markdown typography, containment & color roles */
 .sl-markdown-content {
+  view-transition-name: docs-content;
   min-inline-size: 0;
   color: var(--md-sys-color-on-surface);
   font: var(--type-body-l);
