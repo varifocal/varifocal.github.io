@@ -73,7 +73,7 @@ export function detectReleaseBrand(text: string, fallbackCategory?: string): Rel
   if (/\b(evolution\s?x|evox)\b/.test(s)) return 'evox';
   if (/\b(infinity[\s-]?x|project\s?infinity)\b/.test(s)) return 'infinity';
   if (/\b(crdroid)\b/.test(s)) return 'crdroid';
-  if (/\b(penguin(\s?os)?)\b/.test(s)) return 'penguin';
+  if (/\b(penguin([\s-]?os)?)\b/.test(s)) return 'penguin';
   if (/\b(lineageos|lineage|los\s?\d+)\b/.test(s)) return 'lineageos';
   if (/\b(muru)\b/.test(s)) return 'muru';
   if (/\b(sukisu)\b/.test(s)) return 'sukisu';
