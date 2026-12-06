@@ -3,10 +3,27 @@
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 import Base from '../../../layouts/Base.astro';
 import Icon from '../../../components/Icon.astro';
+import ReleaseLogo from '../../../components/ReleaseLogo.astro';
+import { type ReleaseBrand } from '../../../lib/brands';
 import { morphStyle } from '../../../lib/shapes';
 import { url } from '../../../lib/url';
 
 const encFileUrl = url('/_internal/test-builds.enc.json');
+const allBrands: ReleaseBrand[] = [
+  'lineageos',
+  'evox',
+  'infinity',
+  'crdroid',
+  'penguin',
+  'muru',
+  'sukisu',
+  'kernelsu',
+  'twrp',
+  'magisk',
+  'gapps',
+  'tool',
+];
+const rowShapeStyle = morphStyle('Clover4Leaf', 'Gem');
 ---
 
 <Base
@@ -20,114 +37,195 @@ const encFileUrl = url('/_internal/test-builds.enc.json');
 >
   <meta name="robots" content="noindex, nofollow" slot="head" />
 
-  <section class="page test-portal" data-test-portal data-enc-url={encFileUrl}>
+  <div class="test-portal" data-test-portal data-enc-url={encFileUrl} data-row-shape={rowShapeStyle}>
+    <!-- Pre-rendered brand emblems so dynamically decrypted rows use the exact site ReleaseLogo SVGs -->
+    <div hidden aria-hidden="true" data-brand-templates>
+      {
+        allBrands.map((b) => (
+          <>
+            <span data-brand-card={b}>
+              <ReleaseLogo brand={b} size="card" />
+            </span>
+            <span data-brand-chip={b}>
+              <ReleaseLogo brand={b} size="chip" />
+            </span>
+          </>
+        ))
+      }
+      <span data-icon-science>
+        <Icon name="science" fill />
+      </span>
+      <span data-icon-arrow>
+        <Icon name="arrow_outward" class="row-arrow" />
+      </span>
+    </div>
+
     <!-- Stage 1: Mandatory Warning Gate (must be accepted before fetching/decrypting) -->
-    <div class="stage-card warn-card rise" data-stage-warning>
-      <div class="stage-head">
-        <span class="shape-icon warn-emblem" style={morphStyle('Cookie9Sided', 'Sunny')} aria-hidden="true">
+    <section class="page intro stage-section rise" data-stage-warning>
+      <header class="panel role-tertiary morph-host">
+        <span class="decor morph" style={`${morphStyle('Circle', 'Cookie9Sided')}; --spin: 36s`} aria-hidden="true"
+        ></span>
+        <span class="shape-icon" style={morphStyle('Cookie9Sided', 'Sunny')} aria-hidden="true">
           <Icon name="warning" fill />
         </span>
-        <span class="badge warn-pill">Experimental · Flash at your own risk</span>
-      </div>
-
-      <h1>Before accessing test builds</h1>
-      <p class="stage-copy">
-        These builds are early bring-up and internal test archives. They are not tested for daily use and may cause
-        bootloops, broken hardware features, or data loss.
-      </p>
-
-      <ul class="warn-list">
-        <li>Back up your personal data and current working <code>boot</code> / ROM before flashing.</li>
-        <li>Only download from verified hosts listed in each build popup (Pixeldrain, ServerHive, Google Drive).</li>
-        <li>The encrypted build index is only fetched and decrypted after you accept this warning.</li>
-      </ul>
-
-      <label class="warn-check">
-        <input type="checkbox" data-warn-checkbox />
-        <span>I understand these are unstable test builds and accept the risk.</span>
-      </label>
-
-      <div class="stage-actions">
-        <button type="button" class="btn btn-m btn-filled state" disabled data-warn-accept>
-          <Icon name="arrow_forward" />
-          <span>Accept &amp; continue</span>
-        </button>
-        <a class="btn btn-m btn-outlined state" href={url('/projects/android/')}>
-          <Icon name="arrow_back" />
-          <span>Back to Android</span>
-        </a>
-      </div>
-    </div>
-
-    <!-- Stage 2: Access Code Gate (shown if ?= is missing or invalid) -->
-    <div class="stage-card gate-card" hidden data-stage-password>
-      <div class="stage-head">
-        <span class="shape-icon gate-emblem" style={morphStyle('Cookie9Sided', 'Sunny')} aria-hidden="true">
-          <Icon name="science" fill />
-        </span>
-        <span class="badge gate-pill">Protected test builds</span>
-      </div>
-
-      <h1>Enter access code</h1>
-      <p class="stage-copy">
-        Enter the test access code to decrypt the runtime build index, or open this page with <code>?=code</code>.
-      </p>
-
-      <form class="gate-form" data-gate-form novalidate>
-        <label class="sr-only" for="portal-access-code">Access code</label>
-        <input
-          id="portal-access-code"
-          class="gate-input"
-          type="password"
-          name="code"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="Access code"
-          required
-          data-gate-input
-        />
-        <button type="submit" class="btn btn-m btn-filled state" data-gate-submit>
-          <Icon name="arrow_forward" />
-          <span>Decrypt &amp; load</span>
-        </button>
-      </form>
-
-      <p class="gate-error" role="alert" hidden data-gate-error>Invalid access code or unable to decrypt test index.</p>
-    </div>
-
-    <!-- Stage 3: Single-page populated Test ROMs list (opens details strictly in popups) -->
-    <div class="portal-list-wrap" hidden data-stage-list>
-      <header class="panel role-secondary portal-hero">
-        <div class="portal-hero-copy">
-          <span class="badge portal-badge">Test builds · Decrypted</span>
-          <h1>Test ROMs &amp; Builds</h1>
-          <p>Select any build below to inspect details and verified download links in a popup.</p>
+        <div class="panel-text">
+          <h1>Before accessing test builds</h1>
+          <p>Experimental bring-up archives · Flash at your own risk</p>
         </div>
-        <span class="portal-count" data-portal-count></span>
       </header>
 
-      <div class="portal-filters" role="tablist" aria-label="Filter by device" data-portal-filters></div>
-      <ul class="list-group portal-rows" data-portal-rows></ul>
+      <div class="gate-surface">
+        <p class="stage-copy">
+          These builds are early bring-up and internal test archives. They are not tested for daily use and may cause
+          bootloops, broken hardware features, or data loss.
+        </p>
+
+        <ul class="warn-list">
+          <li>Back up your personal data and current working <code>boot</code> / ROM before flashing.</li>
+          <li>Only download from verified hosts listed in each build popup (Pixeldrain, ServerHive, Google Drive).</li>
+          <li>The encrypted build index is only fetched and decrypted after you accept this warning.</li>
+        </ul>
+
+        <label class="warn-check state">
+          <input type="checkbox" data-warn-checkbox />
+          <span>I understand these are unstable test builds and accept the risk.</span>
+        </label>
+
+        <div class="stage-actions button-group">
+          <button type="button" class="btn btn-m btn-filled state" disabled data-warn-accept>
+            <Icon name="arrow_forward" />
+            <span>Accept &amp; continue</span>
+          </button>
+          <a class="btn btn-m btn-outlined state" href={url('/projects/android/')}>
+            <Icon name="arrow_back" />
+            <span>Back to Android</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 2: Access Code Gate (shown if ?= is missing or invalid) -->
+    <section class="page intro stage-section" hidden data-stage-password>
+      <header class="panel role-secondary morph-host">
+        <span class="decor morph" style={`${morphStyle('Circle', 'Clover4Leaf')}; --spin: 36s`} aria-hidden="true"
+        ></span>
+        <span class="shape-icon" style={morphStyle('Clover4Leaf', 'Gem')} aria-hidden="true">
+          <Icon name="science" fill />
+        </span>
+        <div class="panel-text">
+          <h1>Enter access code</h1>
+          <p>Protected test builds · Runtime-decrypted manifest</p>
+        </div>
+      </header>
+
+      <div class="gate-surface">
+        <p class="stage-copy">
+          Enter the test access code to decrypt the runtime build index, or open this page with <code>?=code</code>.
+        </p>
+
+        <form class="gate-form" data-gate-form novalidate>
+          <label class="sr-only" for="portal-access-code">Access code</label>
+          <input
+            id="portal-access-code"
+            class="gate-input"
+            type="password"
+            name="code"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Access code"
+            required
+            data-gate-input
+          />
+          <button type="submit" class="btn btn-m btn-filled state" data-gate-submit>
+            <Icon name="arrow_forward" />
+            <span>Decrypt &amp; load</span>
+          </button>
+        </form>
+
+        <p class="gate-error" role="alert" hidden data-gate-error>
+          Invalid access code or unable to decrypt test index.
+        </p>
+      </div>
+    </section>
+
+    <!-- Stage 3: Single-page populated Test Builds (exact layout & motion of /group/[group]/) -->
+    <div hidden data-stage-list>
+      <section class="page intro">
+        <header class="panel role-secondary morph-host">
+          <span class="decor morph" style={`${morphStyle('Circle', 'Clover4Leaf')}; --spin: 36s`} aria-hidden="true"
+          ></span>
+          <span class="shape-icon" style={morphStyle('Clover4Leaf', 'Gem')} aria-hidden="true">
+            <Icon name="science" fill />
+          </span>
+          <div class="panel-text">
+            <h1>Test Builds</h1>
+            <p data-portal-subtitle>Experimental ROMs &amp; archives · Select any build for details</p>
+          </div>
+          <a class="btn btn-m guide" href={url('/projects/android/')}>
+            <Icon name="arrow_back" />
+            Android hub
+          </a>
+        </header>
+      </section>
+
+      <section class="page builds" aria-label="Decrypted Test Builds">
+        <div class="filter-bar rise" style="--i: 0" data-filter-bar>
+          <fieldset class="connected-group channel-filter-group" data-portal-filters>
+            <legend class="sr-only">Filter by device</legend>
+          </fieldset>
+          <span class="filter-count" data-portal-count></span>
+        </div>
+
+        <ul class="list-group" data-portal-rows></ul>
+
+        <p class="legend">
+          <strong>Test</strong> builds are early bring-up archives decrypted at runtime. Click any row to inspect full
+          details and verified mirror links in a popup.
+        </p>
+      </section>
     </div>
 
-    <!-- M3 Expressive Popup Dialog for inspecting a single test ROM -->
-    <dialog class="xcard-dialog role-secondary test-dialog" aria-labelledby="test-dialog-title" data-test-dialog>
-      <header class="xdialog-head">
+    <!-- M3 Expressive Modal Popup (<dialog>) matching ExpandCard.astro 1:1 with Spring FLIP container transform -->
+    <dialog class="xcard-dialog role-secondary" aria-labelledby="test-dialog-title" data-test-dialog>
+      <header class="xdialog-head morph-host">
+        <span
+          class="xdialog-decor-a morph"
+          style={`${morphStyle('Clover4Leaf', 'Gem')}; --spin: 26s`}
+          aria-hidden="true"></span>
+        <span
+          class="xdialog-decor-b morph"
+          style={`${morphStyle('Cookie9Sided', 'Cookie12Sided')}; --spin: 34s; --i: 2`}
+          aria-hidden="true"></span>
+
         <div class="xdialog-head-top">
-          <span class="badge dialog-host-badge" data-dlg-host></span>
+          <span
+            class="shape-icon dlg-brand-icon"
+            style={`${morphStyle('Clover4Leaf', 'Gem')}; --spin: 12s`}
+            aria-hidden="true"
+            data-dlg-logo></span>
           <form method="dialog">
-            <button class="btn btn-icon xdialog-close" type="submit" value="close" aria-label="Close build details" data-dlg-close>
+            <button
+              class="btn btn-icon xdialog-close"
+              type="submit"
+              value="close"
+              aria-label="Close build details"
+              data-dlg-close
+            >
               <Icon name="close" />
             </button>
           </form>
         </div>
+
         <div class="xdialog-titles">
           <p class="xdialog-kicker" data-dlg-kicker></p>
           <h2 id="test-dialog-title" class="xdialog-title" data-dlg-title></h2>
+          <p class="xdialog-summary" data-dlg-summary></p>
         </div>
       </header>
+
       <div class="xdialog-body">
-        <p class="xcard-desc" data-dlg-desc></p>
+        <p class="dlg-desc" data-dlg-desc></p>
+
         <div class="dlg-meta-grid">
           <div class="dlg-meta-pill">
             <span class="dlg-meta-label">ROM</span>
@@ -137,11 +235,16 @@ const encFileUrl = url('/_internal/test-builds.enc.json');
             <span class="dlg-meta-label">Android</span>
             <strong data-dlg-android></strong>
           </div>
+          <div class="dlg-meta-pill" data-dlg-device-wrap>
+            <span class="dlg-meta-label">Device</span>
+            <strong data-dlg-device></strong>
+          </div>
           <div class="dlg-meta-pill">
             <span class="dlg-meta-label">Host</span>
             <strong data-dlg-host-name></strong>
           </div>
         </div>
+
         <div class="button-group dlg-actions">
           <a class="btn btn-m btn-filled state" href="#" rel="noopener" target="_blank" data-dlg-download>
             <Icon name="download" />
@@ -152,12 +255,18 @@ const encFileUrl = url('/_internal/test-builds.enc.json');
             <span>Install guide</span>
           </a>
         </div>
+
         <p class="dlg-blocked" hidden data-dlg-blocked>
           Download link blocked: host is not in the allowed list (Pixeldrain, ServerHive, Google Drive).
         </p>
+
+        <p class="xdialog-note">
+          <Icon name="bolt" fill />
+          <span>Back up your data before flashing test builds. Verified mirror links open in a new tab.</span>
+        </p>
       </div>
     </dialog>
-  </section>
+  </div>
 </Base>
 
 <script>
@@ -186,6 +295,22 @@ const encFileUrl = url('/_internal/test-builds.enc.json');
     /(^|\.)serverhive\.[a-z0-9-]+$/i,
     /(^|\.)drive\.google\.com$/i,
   ];
+
+  function detectBrand(text: string): string {
+    const s = text.toLowerCase();
+    if (/\b(evolution\s?x|evox)\b/.test(s)) return 'evox';
+    if (/\b(infinity[\s-]?x|project\s?infinity)\b/.test(s)) return 'infinity';
+    if (/\b(crdroid)\b/.test(s)) return 'crdroid';
+    if (/\b(penguin([\s-]?os)?)\b/.test(s)) return 'penguin';
+    if (/\b(lineageos|lineage|los\s?\d+)\b/.test(s)) return 'lineageos';
+    if (/\b(muru)\b/.test(s)) return 'muru';
+    if (/\b(sukisu)\b/.test(s)) return 'sukisu';
+    if (/\b(kernelsu|ksun|ksu)\b/.test(s)) return 'kernelsu';
+    if (/\b(twrp|team\s?win)\b/.test(s)) return 'twrp';
+    if (/\b(gapps|deviceid|nikgapps|mindthegapps|opengapps)\b/.test(s)) return 'gapps';
+    if (/\b(magisk|zygisk|lsposed)\b/.test(s)) return 'magisk';
+    return 'tool';
+  }
 
   function isAllowedDownloadUrl(raw: string): boolean {
     try {
@@ -248,12 +373,76 @@ const encFileUrl = url('/_internal/test-builds.enc.json');
     return (params.get('') || params.get('code') || '').trim();
   }
 
+  // Spring FLIP container transform (identical physics to ExpandCard.astro)
+  function evalSpring(tSec: number, stiffness: number, dampingRatio: number): number {
+    if (tSec <= 0) return 0;
+    const wn = Math.sqrt(stiffness);
+    if (dampingRatio < 1) {
+      const wd = wn * Math.sqrt(1 - dampingRatio * dampingRatio);
+      const decay = Math.exp(-dampingRatio * wn * tSec);
+      return (
+        1 -
+        decay *
+          (Math.cos(wd * tSec) + (dampingRatio / Math.sqrt(1 - dampingRatio * dampingRatio)) * Math.sin(wd * tSec))
+      );
+    }
+    const decay = Math.exp(-wn * tSec);
+    return 1 - decay * (1 + wn * tSec);
+  }
+
+  function parseRadius(el: HTMLElement): number {
+    const n = Number.parseFloat(getComputedStyle(el).borderTopLeftRadius);
+    return Number.isFinite(n) ? n : 16;
+  }
+
+  function computeFlip(fromRect: DOMRect, toRect: DOMRect, fromRadiusPx: number) {
+    const sx = Math.max(0.12, fromRect.width / Math.max(1, toRect.width));
+    const sy = Math.max(0.12, fromRect.height / Math.max(1, toRect.height));
+    const dx = fromRect.left + fromRect.width / 2 - (toRect.left + toRect.width / 2);
+    const dy = fromRect.top + fromRect.height / 2 - (toRect.top + toRect.height / 2);
+    const visualR = Math.min(fromRadiusPx, fromRect.width / 2, fromRect.height / 2);
+    const rx = Math.min(toRect.width / 2, visualR / sx);
+    const ry = Math.min(toRect.height / 2, visualR / sy);
+    return { dx, dy, sx, sy, rx, ry };
+  }
+
+  function buildSpringKeyframes(
+    from: { dx: number; dy: number; sx: number; sy: number; rx: number; ry: number; opacity: number },
+    to: { dx: number; dy: number; sx: number; sy: number; rx: number; ry: number; opacity: number },
+    durationMs: number,
+    stiffness: number,
+    dampingRatio: number,
+  ): Keyframe[] {
+    const steps = 26;
+    const frames: Keyframe[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const frac = i / steps;
+      const p = i === steps ? 1 : evalSpring((frac * durationMs) / 1000, stiffness, dampingRatio);
+      const x = from.dx + (to.dx - from.dx) * p;
+      const y = from.dy + (to.dy - from.dy) * p;
+      const sx = Math.max(0.05, from.sx + (to.sx - from.sx) * p);
+      const sy = Math.max(0.05, from.sy + (to.sy - from.sy) * p);
+      const rx = Math.max(0, from.rx + (to.rx - from.rx) * p);
+      const ry = Math.max(0, from.ry + (to.ry - from.ry) * p);
+      const op = Math.max(0, Math.min(1, from.opacity + (to.opacity - from.opacity) * Math.min(1, frac * 1.6)));
+      frames.push({
+        offset: frac,
+        transform: `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`,
+        borderRadius: `${rx.toFixed(1)}px / ${ry.toFixed(1)}px`,
+        opacity: op,
+      });
+    }
+    return frames;
+  }
+
   function initTestPortal() {
     const root = document.querySelector<HTMLElement>('[data-test-portal]');
     if (!root || root.dataset.bound === '1') return;
     root.dataset.bound = '1';
 
     const encUrl = root.dataset.encUrl || '/_internal/test-builds.enc.json';
+    const rowShape = root.dataset.rowShape || '';
+    const tplRoot = root.querySelector<HTMLElement>('[data-brand-templates]');
     const warnStage = root.querySelector<HTMLElement>('[data-stage-warning]');
     const warnCheck = root.querySelector<HTMLInputElement>('[data-warn-checkbox]');
     const warnAccept = root.querySelector<HTMLButtonElement>('[data-warn-accept]');
@@ -262,41 +451,96 @@ const encFileUrl = url('/_internal/test-builds.enc.json');
     const input = root.querySelector<HTMLInputElement>('[data-gate-input]');
     const errEl = root.querySelector<HTMLElement>('[data-gate-error]');
     const listStage = root.querySelector<HTMLElement>('[data-stage-list]');
+    const subtitleEl = root.querySelector<HTMLElement>('[data-portal-subtitle]');
+    const filterBar = root.querySelector<HTMLElement>('[data-filter-bar]');
     const countEl = root.querySelector<HTMLElement>('[data-portal-count]');
     const filtersEl = root.querySelector<HTMLElement>('[data-portal-filters]');
     const rowsEl = root.querySelector<HTMLElement>('[data-portal-rows]');
     const dialog = root.querySelector<HTMLDialogElement>('[data-test-dialog]');
 
-    const dlgHost = root.querySelector<HTMLElement>('[data-dlg-host]');
+    const dlgLogo = root.querySelector<HTMLElement>('[data-dlg-logo]');
     const dlgKicker = root.querySelector<HTMLElement>('[data-dlg-kicker]');
     const dlgTitle = root.querySelector<HTMLElement>('[data-dlg-title]');
+    const dlgSummary = root.querySelector<HTMLElement>('[data-dlg-summary]');
     const dlgDesc = root.querySelector<HTMLElement>('[data-dlg-desc]');
     const dlgRom = root.querySelector<HTMLElement>('[data-dlg-rom]');
     const dlgAndroid = root.querySelector<HTMLElement>('[data-dlg-android]');
+    const dlgDeviceWrap = root.querySelector<HTMLElement>('[data-dlg-device-wrap]');
+    const dlgDevice = root.querySelector<HTMLElement>('[data-dlg-device]');
     const dlgHostName = root.querySelector<HTMLElement>('[data-dlg-host-name]');
     const dlgDownload = root.querySelector<HTMLAnchorElement>('[data-dlg-download]');
     const dlgDownloadLabel = root.querySelector<HTMLElement>('[data-dlg-download-label]');
     const dlgGuide = root.querySelector<HTMLAnchorElement>('[data-dlg-guide]');
     const dlgBlocked = root.querySelector<HTMLElement>('[data-dlg-blocked]');
+    const dlgClose = root.querySelector<HTMLButtonElement>('[data-dlg-close]');
+
+    const getCardLogoHtml = (brand: string) =>
+      tplRoot?.querySelector<HTMLElement>(`[data-brand-card="${brand}"]`)?.innerHTML ??
+      tplRoot?.querySelector<HTMLElement>('[data-brand-card="tool"]')?.innerHTML ??
+      '';
+    const getChipLogoHtml = (brand: string) =>
+      tplRoot?.querySelector<HTMLElement>(`[data-brand-chip="${brand}"]`)?.innerHTML ??
+      tplRoot?.querySelector<HTMLElement>('[data-brand-chip="tool"]')?.innerHTML ??
+      '';
+    const scienceIconHtml = tplRoot?.querySelector<HTMLElement>('[data-icon-science]')?.innerHTML ?? '';
+    const arrowIconHtml = tplRoot?.querySelector<HTMLElement>('[data-icon-arrow]')?.innerHTML ?? '';
+
+    const isReduced = () =>
+      document.documentElement.dataset.motion === 'lite' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let cachedBlob: EncryptedBlob | null = null;
     let allEntries: TestRomEntry[] = [];
     let activeDevice = 'all';
-    let lastTrigger: HTMLElement | null = null;
+    let activeTrigger: HTMLElement | null = null;
+    let runningAnims: Animation[] = [];
+
+    const cancelAnims = () => {
+      runningAnims.forEach((a) => a.cancel());
+      runningAnims = [];
+    };
+
+    const revealStage = (el: HTMLElement | null) => {
+      if (!el) return;
+      el.hidden = false;
+      if (!isReduced()) {
+        el.animate(
+          [
+            { opacity: 0, transform: 'translate3d(0, 14px, 0)' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+          ],
+          { duration: 320, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+        );
+      }
+    };
 
     warnCheck?.addEventListener('change', () => {
       if (warnAccept) warnAccept.disabled = !warnCheck.checked;
     });
 
     const openRomPopup = (entry: TestRomEntry, trigger: HTMLElement) => {
-      if (!dialog) return;
-      lastTrigger = trigger;
-      if (dlgHost) dlgHost.textContent = entry.fileHostname;
-      if (dlgKicker) dlgKicker.textContent = `${entry.romName} · ${entry.androidVersion}${entry.device ? ` · ${entry.device}` : ''}`;
+      if (!dialog || dialog.open) return;
+      cancelAnims();
+      activeTrigger = trigger;
+
+      const brand = detectBrand(`${entry.romName} ${entry.name}`);
+      if (dlgLogo) dlgLogo.innerHTML = getCardLogoHtml(brand);
+      if (dlgKicker) {
+        dlgKicker.textContent = `${entry.romName} · ${entry.androidVersion}${entry.device ? ` · ${entry.device}` : ''}`;
+      }
       if (dlgTitle) dlgTitle.textContent = entry.name;
+      if (dlgSummary) dlgSummary.textContent = `Hosted on ${entry.fileHostname}`;
       if (dlgDesc) dlgDesc.textContent = entry.description;
       if (dlgRom) dlgRom.textContent = entry.romName;
       if (dlgAndroid) dlgAndroid.textContent = entry.androidVersion;
+      if (dlgDeviceWrap && dlgDevice) {
+        if (entry.device) {
+          dlgDevice.textContent = entry.device;
+          dlgDeviceWrap.hidden = false;
+        } else {
+          dlgDeviceWrap.hidden = true;
+        }
+      }
       if (dlgHostName) dlgHostName.textContent = entry.fileHostname;
 
       const allowed = isAllowedDownloadUrl(entry.fileLink);
@@ -321,79 +565,236 @@ const encFileUrl = url('/_internal/test-builds.enc.json');
         }
       }
 
-      trigger.style.visibility = 'hidden';
+      const fromRect = trigger.getBoundingClientRect();
+      const fromRadius = parseRadius(trigger);
+      dialog.dataset.state = 'opening';
       dialog.showModal();
-    };
 
-    const closePopup = () => {
-      if (!dialog) return;
-      if (dialog.open) dialog.close();
-      if (lastTrigger) {
-        lastTrigger.style.visibility = '';
-        if (lastTrigger.isConnected) lastTrigger.focus({ preventScroll: true });
-        lastTrigger = null;
+      if (isReduced() || fromRect.width === 0 || fromRect.height === 0) {
+        dialog.dataset.state = 'open';
+        return;
       }
+
+      const toRect = dialog.getBoundingClientRect();
+      const toRadius = parseRadius(dialog);
+      const flip = computeFlip(fromRect, toRect, fromRadius);
+
+      trigger.style.visibility = 'hidden';
+      const isStandard = document.documentElement.dataset.motion === 'standard';
+      const dur = isStandard ? 280 : 400;
+      const stiffness = isStandard ? 760 : 440;
+      const damping = isStandard ? 0.92 : 0.78;
+
+      const frames = buildSpringKeyframes(
+        { dx: flip.dx, dy: flip.dy, sx: flip.sx, sy: flip.sy, rx: flip.rx, ry: flip.ry, opacity: 0.78 },
+        { dx: 0, dy: 0, sx: 1, sy: 1, rx: toRadius, ry: toRadius, opacity: 1 },
+        dur,
+        stiffness,
+        damping,
+      );
+
+      dialog.style.willChange = 'transform, border-radius';
+      const shellAnim = dialog.animate(frames, { duration: dur, easing: 'linear' });
+      const head = dialog.querySelector<HTMLElement>('.xdialog-head');
+      const body = dialog.querySelector<HTMLElement>('.xdialog-body');
+      runningAnims = [shellAnim];
+
+      for (const part of [head, body]) {
+        if (!part) continue;
+        runningAnims.push(
+          part.animate(
+            [
+              { opacity: 0, transform: 'scale(0.95)' },
+              { opacity: 0, transform: 'scale(0.95)', offset: 0.14 },
+              { opacity: 1, transform: 'scale(1)' },
+            ],
+            { duration: Math.round(dur * 0.72), easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'both' },
+          ),
+        );
+      }
+
+      requestAnimationFrame(() => {
+        dialog.dataset.state = 'open';
+      });
+
+      shellAnim.onfinish = () => {
+        dialog.style.willChange = '';
+        runningAnims = [];
+      };
     };
 
-    dialog?.addEventListener('click', (e) => {
-      if (e.target === dialog) closePopup();
+    const closeRomPopup = () => {
+      if (!dialog || !dialog.open || dialog.dataset.state === 'closing') return;
+      cancelAnims();
+      const trigger = activeTrigger;
+
+      const finish = () => {
+        delete dialog.dataset.state;
+        dialog.style.willChange = '';
+        if (dialog.open) dialog.close();
+        if (trigger) {
+          trigger.style.visibility = '';
+          if (trigger.isConnected) trigger.focus({ preventScroll: true });
+        }
+        activeTrigger = null;
+      };
+
+      if (isReduced() || !trigger || !trigger.isConnected) {
+        finish();
+        return;
+      }
+
+      const toRect = trigger.getBoundingClientRect();
+      const fromRect = dialog.getBoundingClientRect();
+      if (toRect.width === 0 || toRect.height === 0 || fromRect.width === 0) {
+        finish();
+        return;
+      }
+
+      dialog.dataset.state = 'closing';
+      const toRadius = parseRadius(trigger);
+      const fromRadius = parseRadius(dialog);
+      const flip = computeFlip(toRect, fromRect, toRadius);
+
+      trigger.style.visibility = 'hidden';
+      const frames = buildSpringKeyframes(
+        { dx: 0, dy: 0, sx: 1, sy: 1, rx: fromRadius, ry: fromRadius, opacity: 1 },
+        { dx: flip.dx, dy: flip.dy, sx: flip.sx, sy: flip.sy, rx: flip.rx, ry: flip.ry, opacity: 0 },
+        240,
+        900,
+        0.94,
+      );
+
+      dialog.style.willChange = 'transform, border-radius, opacity';
+      const anim = dialog.animate(frames, { duration: 240, easing: 'linear', fill: 'forwards' });
+      runningAnims = [anim];
+      anim.onfinish = () => {
+        anim.cancel();
+        runningAnims = [];
+        finish();
+      };
+    };
+
+    dlgClose?.addEventListener('click', (e) => {
+      e.preventDefault();
+      closeRomPopup();
     });
-    dialog?.addEventListener('close', () => {
-      if (lastTrigger) {
-        lastTrigger.style.visibility = '';
-        if (lastTrigger.isConnected) lastTrigger.focus({ preventScroll: true });
-        lastTrigger = null;
-      }
+    dialog?.addEventListener('click', (e) => {
+      if (e.target === dialog) closeRomPopup();
+    });
+    dialog?.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeRomPopup();
     });
 
     const renderList = () => {
       if (!rowsEl || !countEl) return;
       const shown =
         activeDevice === 'all' ? allEntries : allEntries.filter((e) => (e.device || 'other') === activeDevice);
-      countEl.textContent = `${shown.length} ${shown.length === 1 ? 'build' : 'builds'}`;
+      const label = `${shown.length} ${shown.length === 1 ? 'build' : 'builds'}`;
+      countEl.textContent = label;
+      if (subtitleEl) {
+        subtitleEl.textContent = `Experimental ROMs & archives · ${allEntries.length} ${allEntries.length === 1 ? 'build' : 'builds'}`;
+      }
       rowsEl.innerHTML = '';
 
-      for (const entry of shown) {
+      shown.forEach((entry, idx) => {
+        const brand = detectBrand(`${entry.romName} ${entry.name}`);
         const li = document.createElement('li');
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'list-row portal-row state';
-        btn.innerHTML = `
-          <span class="portal-row-icon" aria-hidden="true">${entry.romName.slice(0, 2).toUpperCase()}</span>
-          <span class="portal-row-copy">
-            <span class="portal-row-title"></span>
-            <span class="portal-row-meta"></span>
-            <span class="portal-row-desc"></span>
-          </span>
-          <span class="badge portal-host-pill"></span>
-        `;
-        btn.querySelector('.portal-row-title')!.textContent = entry.name;
-        btn.querySelector('.portal-row-meta')!.textContent =
-          `${entry.romName} · ${entry.androidVersion}${entry.device ? ` · ${entry.device}` : ''}`;
-        btn.querySelector('.portal-row-desc')!.textContent = entry.description;
-        btn.querySelector('.portal-host-pill')!.textContent = entry.fileHostname;
-        btn.addEventListener('click', () => openRomPopup(entry, btn));
-        li.appendChild(btn);
+        li.className = 'build-row state morph-host rise';
+        li.style.setProperty('--i', String(idx));
+
+        const shapeSpan = document.createElement('span');
+        shapeSpan.className = 'shape-icon test';
+        shapeSpan.setAttribute('style', rowShape);
+        shapeSpan.setAttribute('aria-hidden', 'true');
+        shapeSpan.innerHTML = getCardLogoHtml(brand);
+
+        const textDiv = document.createElement('div');
+        textDiv.className = 'text';
+
+        const triggerBtn = document.createElement('button');
+        triggerBtn.type = 'button';
+        triggerBtn.className = 'title stretch';
+        triggerBtn.textContent = entry.name;
+        triggerBtn.setAttribute('aria-haspopup', 'dialog');
+        triggerBtn.addEventListener('click', () => openRomPopup(entry, li));
+
+        const subP = document.createElement('p');
+        subP.className = 'sub';
+        subP.textContent = entry.description;
+
+        const metaP = document.createElement('p');
+        metaP.className = 'meta';
+
+        const testBadge = document.createElement('span');
+        testBadge.className = 'badge badge-test';
+        testBadge.textContent = 'Test';
+        metaP.appendChild(testBadge);
+
+        const brandChip = document.createElement('span');
+        brandChip.className = 'brand-chip';
+        brandChip.innerHTML = getChipLogoHtml(brand);
+        brandChip.appendChild(document.createTextNode(entry.romName));
+        metaP.appendChild(brandChip);
+
+        const verSpan = document.createElement('span');
+        verSpan.textContent = entry.androidVersion;
+        metaP.appendChild(verSpan);
+
+        if (entry.device) {
+          const devSpan = document.createElement('span');
+          devSpan.textContent = entry.device;
+          metaP.appendChild(devSpan);
+        }
+
+        const hostSpan = document.createElement('span');
+        hostSpan.textContent = `Mirror · ${entry.fileHostname}`;
+        metaP.appendChild(hostSpan);
+
+        textDiv.appendChild(triggerBtn);
+        textDiv.appendChild(subP);
+        textDiv.appendChild(metaP);
+
+        const trailDiv = document.createElement('div');
+        trailDiv.className = 'trail';
+        trailDiv.setAttribute('aria-hidden', 'true');
+        trailDiv.innerHTML = `<span class="status-pill is-test">${scienceIconHtml}</span>${arrowIconHtml}`;
+
+        li.appendChild(shapeSpan);
+        li.appendChild(textDiv);
+        li.appendChild(trailDiv);
         rowsEl.appendChild(li);
-      }
+      });
     };
 
     const renderFilters = () => {
-      if (!filtersEl) return;
+      if (!filtersEl || !filterBar) return;
       const devs = ['all', ...new Set(allEntries.map((e) => e.device || 'other'))];
-      filtersEl.innerHTML = '';
-      if (devs.length <= 2) return;
+      filtersEl.innerHTML = '<legend class="sr-only">Filter by device</legend>';
+      if (devs.length <= 2) {
+        filtersEl.hidden = true;
+        return;
+      }
+      filtersEl.hidden = false;
       for (const d of devs) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = `btn btn-s filter-chip state${d === activeDevice ? ' is-active' : ''}`;
-        b.textContent = d === 'all' ? `All (${allEntries.length})` : d;
-        b.addEventListener('click', () => {
+        const count = d === 'all' ? allEntries.length : allEntries.filter((e) => (e.device || 'other') === d).length;
+        const label = document.createElement('label');
+        label.className = 'segment';
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'test-device-filter';
+        radio.value = d;
+        radio.checked = d === activeDevice;
+        radio.addEventListener('change', () => {
           activeDevice = d;
-          renderFilters();
           renderList();
         });
-        filtersEl.appendChild(b);
+        const span = document.createElement('span');
+        span.textContent = d === 'all' ? `All (${count})` : `${d} (${count})`;
+        label.appendChild(radio);
+        label.appendChild(span);
+        filtersEl.appendChild(label);
       }
     };
 
@@ -408,12 +809,12 @@ const encFileUrl = url('/_internal/test-builds.enc.json');
         allEntries = await decryptEntries(cachedBlob, code);
         if (warnStage) warnStage.hidden = true;
         if (passStage) passStage.hidden = true;
-        if (listStage) listStage.hidden = false;
+        revealStage(listStage);
         renderFilters();
         renderList();
       } catch {
         if (warnStage) warnStage.hidden = true;
-        if (passStage) passStage.hidden = false;
+        revealStage(passStage);
         if (showError && errEl) {
           errEl.hidden = false;
           input?.focus();
@@ -430,7 +831,7 @@ const encFileUrl = url('/_internal/test-builds.enc.json');
         void fetchAndDecrypt(queryCode, true);
       } else {
         if (warnStage) warnStage.hidden = true;
-        if (passStage) passStage.hidden = false;
+        revealStage(passStage);
         input?.focus();
       }
     });
@@ -448,53 +849,93 @@ const encFileUrl = url('/_internal/test-builds.enc.json');
 </script>
 
 <style>
-  .test-portal {
-    padding-block: clamp(1.5rem, 4vw, 3rem);
-  }
-
-  .stage-card {
+  .intro {
     display: grid;
-    gap: 18px;
-    max-inline-size: 42rem;
-    margin-inline: auto;
-    padding: clamp(24px, 4vw, 38px);
-    border-radius: var(--shape-xxl);
-    background-color: var(--md-sys-color-surface-container);
-    color: var(--md-sys-color-on-surface);
+    gap: 20px;
+    padding-block: clamp(1.5rem, 4vw, 2.5rem) 2rem;
   }
 
-  .stage-head {
+  .panel {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 14px;
+    gap: 20px 24px;
+    padding: clamp(24px, 4vw, 40px);
+    overflow: hidden;
+    border-radius: var(--shape-xxl);
+    background-color: var(--container);
+    color: var(--on-container);
   }
 
-  .warn-emblem {
-    --shape-icon-size: 64px;
-    --shape-bg: var(--md-sys-color-error-container);
-    --shape-fg: var(--md-sys-color-on-error-container);
+  .role-primary {
+    --container: var(--md-sys-color-primary-container);
+    --on-container: var(--md-sys-color-on-primary-container);
+    --accent: var(--md-sys-color-primary);
+    --on-accent: var(--md-sys-color-on-primary);
   }
 
-  .gate-emblem {
-    --shape-icon-size: 64px;
-    --shape-bg: var(--md-sys-color-secondary-container);
-    --shape-fg: var(--md-sys-color-on-secondary-container);
+  .role-secondary {
+    --container: var(--md-sys-color-secondary-container);
+    --on-container: var(--md-sys-color-on-secondary-container);
+    --accent: var(--md-sys-color-secondary);
+    --on-accent: var(--md-sys-color-on-secondary);
   }
 
-  .warn-pill {
-    background-color: var(--md-sys-color-error-container);
-    color: var(--md-sys-color-on-error-container);
+  .role-tertiary {
+    --container: var(--md-sys-color-tertiary-container);
+    --on-container: var(--md-sys-color-on-tertiary-container);
+    --accent: var(--md-sys-color-tertiary);
+    --on-accent: var(--md-sys-color-on-tertiary);
   }
 
-  .gate-pill {
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
+  .decor {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: -60%;
+    inset-inline-end: -6%;
+    block-size: 200%;
+    aspect-ratio: 1;
+    background-color: var(--accent);
+    opacity: 0.22;
   }
 
-  .stage-card h1 {
-    font: var(--type-headline-l-em);
-    letter-spacing: var(--track-headline);
+  .panel .shape-icon {
+    --shape-icon-size: 80px;
+    --shape-bg: var(--accent);
+    --shape-fg: var(--on-accent);
+  }
+
+  .panel-text {
+    flex: 1;
+    min-inline-size: min(100%, 14rem);
+  }
+
+  .panel-text h1 {
+    font: var(--type-display-s-em);
+    font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+    letter-spacing: -0.015em;
+  }
+
+  .panel-text p {
+    font: var(--type-body-l);
+    margin-block-start: 4px;
+  }
+
+  .guide {
+    --btn-bg: var(--accent);
+    --btn-fg: var(--on-accent);
+  }
+
+  /* Warning & Access Code stage cards */
+  .gate-surface {
+    display: grid;
+    gap: 18px;
+    padding: clamp(24px, 4vw, 36px);
+    border-radius: var(--shape-xxl);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
   }
 
   .stage-copy {
@@ -515,12 +956,13 @@ const encFileUrl = url('/_internal/test-builds.enc.json');
     display: flex;
     align-items: center;
     gap: 12px;
-    min-block-size: 48px;
-    padding: 12px 16px;
-    border-radius: var(--shape-l);
-    background-color: var(--md-sys-color-surface-container-low);
+    min-block-size: 52px;
+    padding: 12px 18px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container);
     font: var(--type-body-m);
     cursor: pointer;
+    transition: background-color var(--spring-default-effects);
   }
 
   .warn-check input {
@@ -530,12 +972,6 @@ const encFileUrl = url('/_internal/test-builds.enc.json');
     accent-color: var(--md-sys-color-primary);
   }
 
-  .stage-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-
   .gate-form {
     display: flex;
     flex-wrap: wrap;
@@ -543,133 +979,221 @@ const encFileUrl = url('/_internal/test-builds.enc.json');
   }
 
   .gate-input {
-    flex: 1 1 14rem;
+    flex: 1 1 16rem;
     min-block-size: 48px;
-    padding: 0 16px;
-    border-radius: var(--shape-l);
+    padding: 0 18px;
+    border-radius: var(--shape-xl);
     border: 1px solid var(--md-sys-color-outline);
-    background-color: var(--md-sys-color-surface-container-low);
+    background-color: var(--md-sys-color-surface-container);
     color: var(--md-sys-color-on-surface);
     font: var(--type-body-l);
   }
 
   .gate-error {
     margin: 0;
-    padding: 10px 14px;
-    border-radius: var(--shape-l);
+    padding: 12px 16px;
+    border-radius: var(--shape-xl);
     background-color: var(--md-sys-color-error-container);
     color: var(--md-sys-color-on-error-container);
     font: var(--type-body-m);
   }
 
-  .portal-list-wrap {
+  /* Builds section — 1:1 match to /projects/android/[device]/[category]/group/[group]/ */
+  .builds {
     display: grid;
-    gap: 20px;
+    gap: 16px;
   }
 
-  .portal-hero {
+  .filter-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: clamp(24px, 4vw, 38px);
-    border-radius: var(--shape-xxl);
-    background-color: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
+    gap: 10px 14px;
   }
 
-  .portal-hero-copy {
-    display: grid;
-    gap: 6px;
-  }
-
-  .portal-badge {
-    justify-self: start;
-    background-color: rgba(26, 19, 19, 0.25);
-    color: inherit;
-  }
-
-  .portal-hero h1 {
-    font: var(--type-display-s-em);
-  }
-
-  .portal-count {
-    font: var(--type-title-m-em);
-    opacity: 0.9;
-  }
-
-  .portal-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .portal-filters :global(.filter-chip) {
-    min-block-size: 40px;
-    background-color: var(--md-sys-color-surface-container-high);
+  .filter-count {
+    margin-inline-start: auto;
+    font: var(--type-label-l);
     color: var(--md-sys-color-on-surface-variant);
-    border-radius: var(--md-sys-shape-corner-full);
+    font-variant-numeric: tabular-nums;
   }
 
-  .portal-filters :global(.filter-chip.is-active) {
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
-  }
-
-  .portal-rows :global(.portal-row) {
-    inline-size: 100%;
-    border: 0;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .portal-rows :global(.portal-row-icon) {
-    display: grid;
-    place-items: center;
-    inline-size: 48px;
-    block-size: 48px;
-    border-radius: var(--shape-l);
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
-    font: var(--type-title-s-em);
-    flex-shrink: 0;
-  }
-
-  .portal-rows :global(.portal-row-copy) {
-    display: grid;
-    gap: 3px;
-    min-inline-size: 0;
-  }
-
-  .portal-rows :global(.portal-row-title) {
-    font: var(--type-title-m-em);
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .portal-rows :global(.portal-row-meta) {
-    font: var(--type-label-m-em);
-    color: var(--md-sys-color-primary);
-  }
-
-  .portal-rows :global(.portal-row-desc) {
+  .legend {
     font: var(--type-body-s);
     color: var(--md-sys-color-on-surface-variant);
   }
 
-  .portal-rows :global(.portal-host-pill) {
-    background-color: var(--md-sys-color-surface-container-high);
-    color: var(--md-sys-color-on-surface);
+  /* Dynamically created BuildRow items — exact BuildRow.astro geometry & spring motion */
+  .builds :global(.build-row) {
+    --row-pad: 16px;
+    contain: layout style;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: var(--row-pad) 20px var(--row-pad) 16px;
+    border-radius: var(--shape-xs);
+    background-color: var(--md-sys-color-surface-container-low);
+    transition:
+      padding-block var(--spring-default-spatial),
+      border-radius var(--spring-default-spatial),
+      background-color var(--spring-default-effects);
   }
 
-  .dialog-host-badge {
-    background-color: rgba(26, 19, 19, 0.25);
-    color: inherit;
+  .builds :global(.build-row:first-child) {
+    border-start-start-radius: var(--shape-xl);
+    border-start-end-radius: var(--shape-xl);
+  }
+
+  .builds :global(.build-row:last-child) {
+    border-end-start-radius: var(--shape-xl);
+    border-end-end-radius: var(--shape-xl);
+  }
+
+  @media (hover: hover) {
+    .builds :global(.build-row:hover) {
+      --row-pad: 22px;
+      border-radius: var(--shape-xl);
+      background-color: var(--md-sys-color-surface-container);
+    }
+  }
+
+  .builds :global(.build-row:has(:focus-visible)) {
+    --row-pad: 22px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container);
+    outline: 3px solid var(--md-sys-color-primary-fixed);
+    outline-offset: 2px;
+  }
+
+  .builds :global(.build-row:active) {
+    border-radius: var(--shape-l);
+  }
+
+  .builds :global(.build-row .shape-icon) {
+    --shape-icon-size: 60px;
+    --shape-bg: var(--md-sys-color-secondary-container);
+    --shape-fg: var(--md-sys-color-on-secondary-container);
+  }
+
+  .builds :global(.build-row .shape-icon .release-logo) {
+    inline-size: 36px;
+    block-size: 36px;
+    padding: 0;
+    border-radius: 0;
+    --logo-bg: transparent;
+    --logo-fg: currentColor;
+    --logo-frame: color-mix(in srgb, currentColor 24%, transparent);
+    --logo-circle: color-mix(in srgb, currentColor 24%, transparent);
+    transition: scale var(--spring-fast-spatial);
+  }
+
+  .builds :global(.build-row:hover .shape-icon .release-logo) {
+    scale: 1.06;
+  }
+
+  .builds :global(.build-row .text) {
+    display: grid;
+    gap: 4px;
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .builds :global(.build-row .title) {
+    all: unset;
+    cursor: pointer;
+    text-align: left;
+    font: var(--type-title-l-em);
+    letter-spacing: var(--track-title-l);
+    font-variation-settings: var(--font-rond-title);
+    color: var(--md-sys-color-on-surface);
+    overflow-wrap: anywhere;
+  }
+
+  .builds :global(.build-row .sub) {
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+    overflow-wrap: anywhere;
+  }
+
+  .builds :global(.build-row .meta) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin-block-start: 6px;
+    font: var(--type-label-m);
+    font-variant-numeric: tabular-nums;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .builds :global(.build-row .brand-chip) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
+    font: var(--type-label-m-em);
+  }
+
+  .builds :global(.build-row .trail) {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .builds :global(.build-row .status-pill) {
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    --icon-size: 20px;
+    transition: scale var(--spring-fast-spatial);
+  }
+
+  .builds :global(.build-row:hover .status-pill) {
+    scale: 1.06;
+  }
+
+  .builds :global(.build-row .row-arrow) {
+    --icon-size: 20px;
+    color: var(--md-sys-color-outline);
+    transition:
+      translate var(--spring-fast-spatial),
+      color var(--spring-fast-effects);
+  }
+
+  .builds :global(.build-row:hover .row-arrow) {
+    color: var(--md-sys-color-primary);
+    translate: 4px 0;
+  }
+
+  /* Dialog logo & metadata styling inside standard .xcard-dialog */
+  .dlg-brand-icon :global(.release-logo) {
+    inline-size: 32px;
+    block-size: 32px;
+    padding: 0;
+    border-radius: 0;
+    --logo-bg: transparent;
+    --logo-fg: currentColor;
+    --logo-frame: color-mix(in srgb, currentColor 24%, transparent);
+    --logo-circle: color-mix(in srgb, currentColor 24%, transparent);
+  }
+
+  .dlg-desc {
+    font: var(--type-body-l);
+    color: var(--md-sys-color-on-surface-variant);
   }
 
   .dlg-meta-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
     gap: 10px;
   }
 
@@ -693,5 +1217,32 @@ const encFileUrl = url('/_internal/test-builds.enc.json');
     background-color: var(--md-sys-color-error-container);
     color: var(--md-sys-color-on-error-container);
     font: var(--type-body-s);
+  }
+
+  @media (max-width: 40rem) {
+    .builds :global(.build-row) {
+      --row-pad: 14px;
+      gap: 12px;
+      padding: var(--row-pad) 14px;
+    }
+
+    .builds :global(.build-row .shape-icon) {
+      --shape-icon-size: 46px;
+    }
+
+    .builds :global(.build-row .shape-icon .release-logo) {
+      inline-size: 28px;
+      block-size: 28px;
+    }
+
+    .builds :global(.build-row .title) {
+      font: var(--type-title-m-em);
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .builds :global(.build-row .row-arrow) {
+      display: none;
+    }
   }
 </style>
