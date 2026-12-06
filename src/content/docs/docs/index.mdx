@@ -6,8 +6,11 @@ description: Flashing, rooting, and GSI guides for the Samsung Galaxy A12 (a12s)
 {/* SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE. */}
 
 import { CardGrid, LinkCard, Aside } from '@astrojs/starlight/components';
+import InteractiveGuide from '../../../components/mdx/InteractiveGuide.astro';
 
 These guides walk through unlocking, custom recovery, ROM installation, custom kernels, and GSI setups from start to finish. Read a guide once before running commands. Most flashing failures happen from a skipped step, not a bad build.
+
+<InteractiveGuide />
 
 <Aside type="caution" title="Check your model number before flashing">
   Match your hardware model first. The Samsung Galaxy A12 guides are for the Exynos 850 **SM-A127F (`a12s`)** only, not the MediaTek **SM-A125F**. The Lenovo K8 Plus guides are for **XT1902-2 (`marino`)**.
@@ -47,6 +50,31 @@ Follow steps 1 to 3 in order to install **LineageOS 24.0** or **Evolution X 12.4
     title="Updating"
     description="Install newer ROM and kernel builds without wiping user data."
     href="./a12s/updating/"
+  />
+</CardGrid>
+
+## Galaxy M12 (`m12s`) & Galaxy A13 (`a13`)
+
+<CardGrid>
+  <LinkCard
+    title="Galaxy M12 · Install ROMs"
+    description="Install crDroid 13.1 or Project Infinity X 4.2 (Android 17) on SM-M127F."
+    href="./m12s/install-lineageos/"
+  />
+  <LinkCard
+    title="Galaxy M12 · Custom Kernel"
+    description="Flash SukiSU Ultra / Muru kernels on Galaxy M12."
+    href="./m12s/flash-kernel/"
+  />
+  <LinkCard
+    title="Galaxy A13 · Install ROMs"
+    description="Bootloader unlock, recovery, and ROM flashing for SM-A135F/M."
+    href="./a13/install-lineageos/"
+  />
+  <LinkCard
+    title="Galaxy A13 · Custom Kernel"
+    description="Install SukiSU Ultra custom kernels on Galaxy A13."
+    href="./a13/flash-kernel/"
   />
 </CardGrid>
 

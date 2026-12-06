@@ -52,6 +52,8 @@ const { current } = Astro.props;
     inset-block-end: max(12px, env(safe-area-inset-bottom));
     inset-inline: 0;
     z-index: 40;
+    will-change: transform;
+    contain: layout style;
     inline-size: max-content;
     max-inline-size: calc(100vw - 16px);
     margin-inline: auto;

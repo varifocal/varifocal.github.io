@@ -31,7 +31,7 @@ const brandLabel = releaseBrandMeta[brand].label;
   style={`view-transition-name: ${vtName('build', device, category, tag)}`}
 >
   <span class:list={['shape-icon', prerelease ? 'test' : 'official']} style={leadShape} aria-hidden="true">
-    <Icon name={prerelease ? 'science' : 'verified'} fill />
+    <ReleaseLogo brand={brand} size="card" />
   </span>
   <div class="text">
     <a class="title stretch" href={url(buildPath(build))}>{title}</a>
@@ -54,7 +54,9 @@ const brandLabel = releaseBrandMeta[brand].label;
     </p>
   </div>
   <div class="trail" aria-hidden="true">
-    <ReleaseLogo brand={brand} size="card" />
+    <span class:list={['status-pill', prerelease ? 'is-test' : latest ? 'is-latest' : 'is-official']}>
+      <Icon name={prerelease ? 'science' : latest ? 'bolt' : 'verified'} fill />
+    </span>
     <Icon name="arrow_forward" class="row-arrow" />
   </div>
 </li>
@@ -63,6 +65,7 @@ const brandLabel = releaseBrandMeta[brand].label;
   .build-row {
     --row-pad: 16px;
     view-transition-class: morph;
+    contain: layout style;
     display: flex;
     align-items: center;
     gap: 16px;
@@ -104,7 +107,52 @@ const brandLabel = releaseBrandMeta[brand].label;
   }
 
   .build-row .shape-icon {
-    --shape-icon-size: 56px;
+    --shape-icon-size: 60px;
+  }
+
+  .build-row .shape-icon :global(.release-logo) {
+    inline-size: 36px;
+    block-size: 36px;
+    padding: 0;
+    border-radius: 0;
+    --logo-bg: transparent;
+    --logo-fg: currentColor;
+    --logo-frame: color-mix(in srgb, currentColor 24%, transparent);
+    --logo-circle: color-mix(in srgb, currentColor 24%, transparent);
+    transition: scale var(--spring-fast-spatial);
+  }
+
+  .build-row:hover .shape-icon :global(.release-logo) {
+    scale: 1.06;
+  }
+
+  .status-pill {
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: var(--md-sys-shape-corner-full);
+    --icon-size: 20px;
+    transition: scale var(--spring-fast-spatial);
+  }
+
+  .status-pill.is-official {
+    background-color: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+  }
+
+  .status-pill.is-latest {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+
+  .status-pill.is-test {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .build-row:hover .status-pill {
+    scale: 1.06;
   }
 
   .official {
@@ -211,7 +259,12 @@ const brandLabel = releaseBrandMeta[brand].label;
 
   @media (max-width: 30rem) {
     .build-row .shape-icon {
-      display: none;
+      --shape-icon-size: 46px;
+    }
+
+    .build-row .shape-icon :global(.release-logo) {
+      inline-size: 28px;
+      block-size: 28px;
     }
 
     .row-arrow {

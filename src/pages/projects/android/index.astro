@@ -20,7 +20,7 @@ const telegram = socials.find((social) => social.icon === 'telegram')!;
     { label: 'Android', sub: 'ROMs & kernels', icon: 'android', chip: true, transitionName: 'section-android' },
   ]}
 >
-  <section class="page intro">
+  <section class="page intro" style="view-transition-name: section-android-hero">
     <p class="eyebrow">Android · Downloads</p>
     <h1 class="display">Supported devices</h1>
     <p class="lede">Select a device to browse ROMs, recoveries, kernels, installation guides, and SHA-256 checksums.</p>
@@ -56,6 +56,7 @@ const telegram = socials.find((social) => social.icon === 'telegram')!;
 
 <style>
   .intro {
+    view-transition-class: morph;
     display: grid;
     gap: 12px;
     padding-block: clamp(1.25rem, 3.5vw, 2.25rem) clamp(1.5rem, 3vw, 2rem);

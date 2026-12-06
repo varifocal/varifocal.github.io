@@ -32,12 +32,17 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
 
-      - run: npm ci
+      - id: mode
+        name: Check maintenance mode
+        run: |
+          node -e "const fs = require('fs'); const s = fs.readFileSync('src/config/site.config.ts','utf8'); const m = s.match(/export const maintenance\s*=\s*\{[\s\S]*?enabled:\s*(true|false)/); console.log('maintenance=' + (m?.[1] === 'true'));" >> "$GITHUB_OUTPUT"
+
+      - if: steps.mode.outputs.maintenance != 'true'
+        run: npm ci
 
       - name: Build
-        run: npm run build
+        run: node scripts/build-site.mjs
         env:
           SITE_URL: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}

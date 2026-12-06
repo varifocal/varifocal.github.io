@@ -68,15 +68,25 @@ const section = sectionFor(stripBase(Astro.url.pathname));
         background-color: var(--md-sys-color-background);
       }
 
+      .site-header::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background-color: var(--md-sys-color-surface-container);
+        opacity: 0;
+        pointer-events: none;
+      }
+
       @media (min-width: 50rem) {
         .site-header {
           padding-inline: 1.5rem;
         }
       }
 
-      /* Lift the bar onto a container colour once the page scrolls under it. */
+      /* Lift the bar onto a container colour via compositor-only opacity once the page scrolls under it. */
       @supports (animation-timeline: scroll()) {
-        .site-header {
+        .site-header::before {
           /* Longhands on purpose: the minifier folds a shorthand plus timeline into one invalid declaration. */
           animation-name: lift;
           animation-timing-function: linear;
@@ -88,7 +98,7 @@ const section = sectionFor(stripBase(Astro.url.pathname));
 
       @keyframes lift {
         to {
-          background-color: var(--md-sys-color-surface-container);
+          opacity: 1;
         }
       }
 

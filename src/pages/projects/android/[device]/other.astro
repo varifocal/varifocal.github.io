@@ -2,14 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 import Base from '../../../../layouts/Base.astro';
-import FilterSegments from '../../../../components/FilterSegments.astro';
 import Icon from '../../../../components/Icon.astro';
-import ReleaseLogo from '../../../../components/ReleaseLogo.astro';
+import ReleaseGroupGrid, { type ReleaseGroupCard } from '../../../../components/ReleaseGroupGrid.astro';
 import Shape from '../../../../components/Shape.astro';
-import { detectReleaseBrand } from '../../../../lib/brands';
-import { curatedSlug, extraFilePath, getDevices, type Device } from '../../../../lib/data';
+import {
+  detectReleaseGroup,
+  releaseGroupMeta,
+  releaseGroupOrder,
+  type ReleaseGroupId,
+} from '../../../../lib/brands';
+import { getDevices, otherGroupPath, type Device } from '../../../../lib/data';
 import { plural } from '../../../../lib/format';
-import { morphStyle, type ShapeName } from '../../../../lib/shapes';
 import { url, vtName } from '../../../../lib/url';
 
 export async function getStaticPaths() {
@@ -24,71 +27,40 @@ interface Props {
 const { device } = Astro.props;
 const { name, codename, guide, extras } = device.data;
 
-type FolderId = 'root' | 'gapps' | 'flashables' | 'tools';
+type ExtraItem = Device['data']['extras'][number];
+const groupedExtras = new Map<ReleaseGroupId, ExtraItem[]>();
 
-const folderOrder: FolderId[] = ['root', 'gapps', 'flashables', 'tools'];
-const folderMeta: Record<
-  FolderId,
-  { label: string; slug: string; desc: string; icon: string; shape: ShapeName; role: 'primary' | 'secondary' | 'tertiary' }
-> = {
-  root: {
-    label: 'Root & Magisk',
-    slug: 'root/',
-    desc: 'Magisk packages, Zygisk, and root modules.',
-    icon: 'lock_open',
-    shape: 'Cookie9Sided',
-    role: 'primary',
-  },
-  gapps: {
-    label: 'GApps',
-    slug: 'gapps/',
-    desc: 'Google Apps modules and Play certification helpers for vanilla GSIs.',
-    icon: 'deployed_code',
-    shape: 'Gem',
-    role: 'tertiary',
-  },
-  flashables: {
-    label: 'Flashables & Fixes',
-    slug: 'flashables/',
-    desc: 'Device-specific touch fixes, boot splashes, and Odin/TWRP zips.',
-    icon: 'folder_zip',
-    shape: 'Clover4Leaf',
-    role: 'secondary',
-  },
-  tools: {
-    label: 'Apps & PC Tools',
-    slug: 'tools/',
-    desc: 'Flashing utilities, unbrick software, and companion APKs.',
-    icon: 'build',
-    shape: 'Sunny',
-    role: 'secondary',
-  },
-};
+for (const item of extras) {
+  const g = detectReleaseGroup(`${item.name} ${item.summary} ${item.tag ?? ''}`);
+  const list = groupedExtras.get(g) ?? [];
+  list.push(item);
+  groupedExtras.set(g, list);
+}
 
-const folders = folderOrder
-  .map((id) => ({
-    id,
-    meta: folderMeta[id],
-    items: extras.filter((item) => item.folder === id),
-  }))
-  .filter((group) => group.items.length > 0);
-
-const filterOptions = [
-  { value: 'all', label: `All (${extras.length})` },
-  ...folders.map((f) => ({ value: f.id, label: `${f.meta.slug} (${f.items.length})` })),
-];
-
-const iconFor = (kind: string) =>
-  kind === 'zip' || kind === 'tar'
-    ? 'folder_zip'
-    : kind === 'img' || kind === 'apk'
-      ? 'deployed_code'
-      : 'open_in_new';
+const groupCards: ReleaseGroupCard[] = releaseGroupOrder
+  .filter((g) => (groupedExtras.get(g)?.length ?? 0) > 0)
+  .map((g) => {
+    const items = groupedExtras.get(g)!;
+    const meta = releaseGroupMeta[g];
+    const preview = items
+      .slice(0, 2)
+      .map((item) => item.name)
+      .join(', ');
+    return {
+      id: g,
+      label: meta.label,
+      desc: items.length > 2 ? `${preview}, and more` : preview || meta.desc,
+      role: meta.role,
+      countLabel: plural(items.length, 'file'),
+      href: otherGroupPath(device.id, g),
+      transitionName: vtName('other-group', device.id, g),
+    };
+  });
 ---
 
 <Base
   title={`Other files & Root for ${name}`}
-  description={`Root packages, GApps, flashables, and PC tools organized in folders for ${device.data.brand} ${name} (${codename}), with flashing notes.`}
+  description={`Root packages, GApps, flashables, and PC tools organized into groups for ${device.data.brand} ${name} (${codename}), with flashing notes.`}
   searchTitle={`Other files & Root for ${device.data.brand} ${name}`}
   trail={[
     { label: 'Android', href: '/projects/android/', transitionName: 'section-android' },
@@ -106,81 +78,16 @@ const iconFor = (kind: string) =>
   <section class="page intro">
     <h1 class="display">Other files &amp; Root</h1>
     <p class="lede">
-      Organized into folders for the {name} ({codename}), including Magisk, GApps, flashable fixes, and PC utilities
-      with usage notes.
+      Organized into project groups for the {name} ({codename}), including Magisk, GApps, flashable fixes, and PC
+      utilities with usage notes.
     </p>
   </section>
 
-  <section class="page content" data-filter-scope>
+  <section class="page content">
     {
-      folders.length > 0 ? (
+      groupCards.length > 0 ? (
         <div class="files-wrap" style={`view-transition-name: ${vtName('other', device.id)}`}>
-          {folders.length > 1 && (
-            <FilterSegments name="folder" label="Filter folders" options={filterOptions} />
-          )}
-
-          <div class="folder-stack">
-            {folders.map((group, gi) => (
-              <section
-                class:list={['folder-card', `role-${group.meta.role}`, 'rise']}
-                data-filter-value={group.id}
-                style={`--i: ${gi}`}
-                aria-labelledby={`folder-${group.id}`}
-              >
-                <header class="folder-head morph-host">
-                  <span
-                    class="shape-icon"
-                    style={`${morphStyle(group.meta.shape, 'Sunny')}; --i: ${gi}`}
-                    aria-hidden="true"
-                  >
-                    <Icon name={group.meta.icon} fill />
-                  </span>
-                  <div class="folder-meta">
-                    <p class="folder-path">{group.meta.slug}</p>
-                    <h2 id={`folder-${group.id}`}>{group.meta.label}</h2>
-                    <p class="folder-desc">{group.meta.desc}</p>
-                  </div>
-                  <span class="badge folder-count">{plural(group.items.length, 'file')}</span>
-                </header>
-
-                <ul class="list-group">
-                  {group.items.map((item, i) => {
-                    const slug = curatedSlug(item.name);
-                    const brand = detectReleaseBrand(`${item.name} ${item.summary} ${item.tag ?? ''} ${group.id}`);
-                    return (
-                      <li>
-                        <a
-                          class="list-row item-row morph-host"
-                          href={url(extraFilePath(device.id, item.name))}
-                          style={`view-transition-name: ${vtName('extra', device.id, slug)}`}
-                        >
-                          <span
-                            class="shape-icon"
-                            style={`${morphStyle(i % 2 === 0 ? 'Clover4Leaf' : 'Cookie9Sided', 'Sunny')}; --i: ${i}`}
-                            aria-hidden="true"
-                          >
-                            <Icon name={iconFor(item.kind)} fill />
-                          </span>
-                          <span class="item-copy">
-                            <span class="item-head">
-                              <span class="item-name">{item.name}</span>
-                              {item.tag && <span class="badge badge-official">{item.tag}</span>}
-                              {item.size && <span class="badge">{item.size}</span>}
-                            </span>
-                            <span class="item-desc">{item.summary}</span>
-                          </span>
-                          <span class="item-trail" aria-hidden="true">
-                            <ReleaseLogo brand={brand} size="card" />
-                            <Icon name="arrow_forward" class="list-row-arrow" />
-                          </span>
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))}
-          </div>
+          <ReleaseGroupGrid groups={groupCards} ariaLabel="Other files and root groups" />
 
           <div class="actions button-group">
             <a class="btn btn-tonal btn-m" href={url(guide)}>
@@ -198,12 +105,12 @@ const iconFor = (kind: string) =>
           <div class="art" aria-hidden="true">
             <Shape name="Clover4Leaf" class="back" />
             <span class="folder">
-              <Icon name="folder" fill />
+              <Icon name="folder_open" fill />
             </span>
           </div>
-          <h2>No extra files yet</h2>
-          <p>Additional utilities and flashable packages for this device will appear here once published.</p>
-          <a class="btn btn-tonal btn-m" href={url(`/projects/android/${device.id}/`)}>
+          <h2>Nothing here yet</h2>
+          <p>No extra files are listed for {name} right now.</p>
+          <a class="btn btn-outlined btn-m" href={url(`/projects/android/${device.id}/`)}>
             <Icon name="arrow_back" />
             Back to {name}
           </a>
@@ -223,253 +130,43 @@ const iconFor = (kind: string) =>
   .files-wrap {
     view-transition-class: morph;
     display: grid;
-    gap: 20px;
+    gap: 24px;
   }
 
-  .folder-stack {
-    display: grid;
-    gap: 20px;
-  }
-
-  .folder-card {
-    --f-container: var(--md-sys-color-primary-container);
-    --f-on-container: var(--md-sys-color-on-primary-container);
-    --f-accent: var(--md-sys-color-primary);
-    --f-on-accent: var(--md-sys-color-on-primary);
-    display: grid;
-    gap: 14px;
-    padding: clamp(16px, 3vw, 24px);
-    border-radius: var(--shape-xxl);
-    background-color: var(--md-sys-color-surface-container);
-  }
-
-  .folder-card.role-secondary {
-    --f-container: var(--md-sys-color-secondary-container);
-    --f-on-container: var(--md-sys-color-on-secondary-container);
-    --f-accent: var(--md-sys-color-secondary);
-    --f-on-accent: var(--md-sys-color-on-secondary);
-  }
-
-  .folder-card.role-tertiary {
-    --f-container: var(--md-sys-color-tertiary-container);
-    --f-on-container: var(--md-sys-color-on-tertiary-container);
-    --f-accent: var(--md-sys-color-tertiary);
-    --f-on-accent: var(--md-sys-color-on-tertiary);
-  }
-
-  .folder-head {
+  .actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 14px 18px;
-    padding-inline: 4px;
-  }
-
-  .folder-head .shape-icon {
-    --shape-icon-size: 56px;
-    --shape-bg: var(--f-container);
-    --shape-fg: var(--f-on-container);
-  }
-
-  .folder-meta {
-    display: grid;
-    gap: 2px;
-    flex: 1;
-    min-inline-size: min(100%, 14rem);
-  }
-
-  .folder-path {
-    font-family: var(--font-mono);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    color: var(--f-accent);
-  }
-
-  .folder-meta h2 {
-    font: var(--type-headline-s-em);
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .folder-desc {
-    font: var(--type-body-m);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .folder-count {
-    padding-inline: 12px;
-    block-size: 28px;
-    background-color: var(--f-container);
-    color: var(--f-on-container);
-    font: var(--type-label-m-em);
-  }
-
-  .item-row {
-    align-items: start;
-  }
-
-  .item-row .shape-icon {
-    --shape-icon-size: 46px;
-    --shape-bg: var(--f-container);
-    --shape-fg: var(--f-on-container);
-    margin-block-start: 2px;
-  }
-
-  .item-row:hover .shape-icon {
-    --shape-bg: var(--f-accent);
-    --shape-fg: var(--f-on-accent);
-  }
-
-  .item-copy {
-    display: grid;
-    gap: 6px;
-    min-inline-size: 0;
-  }
-
-  .item-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .item-name {
-    font: var(--type-title-l-em);
-    overflow-wrap: anywhere;
-  }
-
-  .item-desc {
-    font: var(--type-body-m);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .item-note {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin-block-start: 4px;
-    padding: 10px 12px;
-    border-radius: var(--shape-m);
-    background-color: var(--md-sys-color-surface-container-high);
-    color: var(--md-sys-color-on-surface-variant);
-    font: var(--type-body-m);
-    --icon-size: 18px;
-  }
-
-  .item-note :global(.icon) {
-    color: var(--f-accent);
-    margin-block-start: 2px;
-  }
-
-  .item-trail {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
-  }
-
-  .item-row:hover :global(.release-logo) {
-    scale: 1.06;
+    gap: 12px;
   }
 
   .empty {
-    view-transition-class: morph;
     display: grid;
     justify-items: center;
     gap: 12px;
-    padding: clamp(40px, 8vw, 72px) 24px;
+    padding: 48px 24px;
     border-radius: var(--shape-xxl);
     background-color: var(--md-sys-color-surface-container-low);
     text-align: center;
   }
 
   .art {
+    position: relative;
     display: grid;
     place-items: center;
-    inline-size: 160px;
-    block-size: 160px;
-    margin-block-end: 12px;
+    width: 88px;
+    height: 88px;
   }
 
-  .art > * {
-    grid-area: 1 / 1;
-  }
-
-  .art :global(.back) {
-    inline-size: 100%;
-    block-size: 100%;
+  .art .back {
+    width: 88px;
+    height: 88px;
     color: var(--md-sys-color-secondary-container);
-    animation: turn 24s linear infinite;
   }
 
-  .folder {
+  .art .folder {
+    position: absolute;
+    display: grid;
+    place-items: center;
     color: var(--md-sys-color-on-secondary-container);
-    --icon-size: 64px;
-  }
-
-  @keyframes turn {
-    to {
-      rotate: 1turn;
-    }
-  }
-
-  :global(:root[data-motion='lite']) .art :global(.back) {
-    animation: none;
-  }
-
-  .empty h2 {
-    font: var(--type-headline-m-em);
-    letter-spacing: var(--track-headline);
-  }
-
-  .empty p {
-    font: var(--type-body-l);
-    color: var(--md-sys-color-on-surface-variant);
-    max-inline-size: 38ch;
-  }
-
-  .empty .btn {
-    margin-block-start: 12px;
-  }
-
-  @media (max-width: 40rem) {
-    .folder-card {
-      border-radius: var(--shape-xl);
-      padding: 14px;
-    }
-
-    .folder-head {
-      gap: 10px 14px;
-    }
-
-    .folder-head .shape-icon {
-      --shape-icon-size: 46px;
-    }
-
-    .item-row {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-
-    .item-row .shape-icon {
-      display: none;
-    }
-
-    .item-name {
-      font: var(--type-title-m-em);
-    }
-
-    .actions {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .actions .btn {
-      inline-size: 100%;
-    }
-  }
-
-  @media (max-width: 30rem) {
-    .item-trail :global(.list-row-arrow) {
-      display: none;
-    }
   }
 </style>

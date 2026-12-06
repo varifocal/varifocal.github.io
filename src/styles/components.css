@@ -651,6 +651,8 @@ dialog:not([open]) .shape-icon::before {
   block-size: 100%;
   overflow: hidden;
   contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
   border-radius: var(--shape-xl);
   background-color: var(--md-sys-color-surface-container-low);
   color: var(--md-sys-color-on-surface);
@@ -1198,7 +1200,7 @@ a.stretch::after {
   animation:
     vf-rise var(--spring-default-spatial) both,
     vf-fade var(--spring-default-effects) both;
-  animation-delay: calc(var(--i, 0) * 40ms);
+  animation-delay: calc(min(var(--i, 0), 8) * 32ms);
 }
 
 :root[data-motion='lite'] .rise {
@@ -1223,6 +1225,7 @@ a.stretch::after {
   --row-pad: 14px;
   position: relative;
   isolation: isolate;
+  contain: layout style;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;

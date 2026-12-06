@@ -1,0 +1,29 @@
+---
+title: Flash a custom kernel on Galaxy M12
+description: Install SukiSU Ultra or Muru kernel builds on the Samsung Galaxy M12 (SM-M127F, m12s).
+---
+
+{/* SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE. */}
+
+import { Aside } from '@astrojs/starlight/components';
+import InteractiveGuide from '../../../../components/mdx/InteractiveGuide.astro';
+
+Custom Exynos 850 kernel builds (**SukiSU Ultra** / **Muru**) add KernelSU-Next root, SuSFS hiding, and performance tuning on the **Samsung Galaxy M12 (`SM-M127F` / `m12s`)**.
+
+<InteractiveGuide device="Samsung Galaxy M12 (SM-M127F · m12s)" defaultTrack="kernel" />
+
+<Aside type="note" title="Keep a stock boot backup">
+  Back up your current `boot` partition in recovery before flashing a new kernel so you can restore it in seconds if a test build fails to boot.
+</Aside>
+
+## Flashing steps
+
+1. Download the latest kernel zip from [Galaxy M12 Kernels](/projects/android/m12s/kernels/).
+2. Reboot to custom recovery (`adb reboot recovery`).
+3. Tap **Apply update -> Apply from ADB** (or **Install** in TWRP) and flash the AnyKernel3 zip:
+
+```sh
+adb sideload SukiSU-Ultra-m12s.zip
+```
+
+4. Reboot to Android and install the matching **SukiSU / KernelSU-Next Manager** APK to manage root permissions.

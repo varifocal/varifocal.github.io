@@ -20,6 +20,20 @@ export const starlightSidebar = [
     ],
   },
   {
+    label: 'Galaxy M12 (m12s)',
+    items: [
+      { label: 'Install ROMs (m12s)', link: '/docs/m12s/install-lineageos/' },
+      { label: 'Flash a custom kernel', link: '/docs/m12s/flash-kernel/' },
+    ],
+  },
+  {
+    label: 'Galaxy A13 (a13)',
+    items: [
+      { label: 'Install ROMs (a13)', link: '/docs/a13/install-lineageos/' },
+      { label: 'Flash a custom kernel', link: '/docs/a13/flash-kernel/' },
+    ],
+  },
+  {
     label: 'Lenovo K8 Plus (marino)',
     items: [
       { label: 'Root and TWRP', link: '/docs/marino/root-and-twrp/' },

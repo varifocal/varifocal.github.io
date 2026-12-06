@@ -1,0 +1,228 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+import Icon from './Icon.astro';
+import ReleaseLogo from './ReleaseLogo.astro';
+import { groupLogoBrand, type ReleaseGroupId } from '../lib/brands';
+import { morphStyle, type ShapeName } from '../lib/shapes';
+import { url } from '../lib/url';
+
+export interface ReleaseGroupCard {
+  id: ReleaseGroupId;
+  label: string;
+  desc: string;
+  role: 'primary' | 'secondary' | 'tertiary';
+  countLabel: string;
+  href: string;
+  transitionName?: string;
+}
+
+interface Props {
+  groups: ReleaseGroupCard[];
+  ariaLabel?: string;
+}
+
+const { groups, ariaLabel = 'Groups' } = Astro.props;
+const shapes: ShapeName[] = ['Cookie9Sided', 'Clover4Leaf', 'Gem', 'Sunny'];
+---
+
+<ul class="release-group-grid" aria-label={ariaLabel}>
+  {
+    groups.map((group, i) => {
+      const logoBrand = groupLogoBrand(group.id);
+      const shape = shapes[i % shapes.length]!;
+      return (
+        <li class="rise" style={`--i: ${i}`}>
+          <a
+            class:list={['group-card', `role-${group.role}`, 'state', 'morph-host']}
+            href={url(group.href)}
+            style={group.transitionName ? `view-transition-name: ${group.transitionName}` : undefined}
+          >
+            <span class="shape-icon group-emblem" style={`${morphStyle(shape, 'Sunny')}; --i: ${i}`} aria-hidden="true">
+              {logoBrand ? <ReleaseLogo brand={logoBrand} size="card" /> : <Icon name="folder_open" fill />}
+            </span>
+            <span class="group-copy">
+              <span class="group-head">
+                <span class="group-title">{group.label}</span>
+                <span class="badge group-count">{group.countLabel}</span>
+              </span>
+              <span class="group-desc">{group.desc}</span>
+            </span>
+            <span class="group-trail" aria-hidden="true">
+              <Icon name="arrow_forward" class="group-arrow" />
+            </span>
+          </a>
+        </li>
+      );
+    })
+  }
+</ul>
+
+<style>
+  .release-group-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .group-card {
+    view-transition-class: morph;
+    --card-bg: var(--md-sys-color-surface-container-low);
+    --card-fg: var(--md-sys-color-on-surface);
+    --icon-bg: var(--md-sys-color-primary-container);
+    --icon-fg: var(--md-sys-color-on-primary-container);
+    --accent: var(--md-sys-color-primary);
+    --on-accent: var(--md-sys-color-on-primary);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    contain: layout style;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    min-height: 6rem;
+    padding: 1.125rem 1.25rem;
+    border-radius: var(--shape-xl, 1.75rem);
+    background: var(--card-bg);
+    color: var(--card-fg);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 65%, transparent);
+    text-decoration: none;
+    transition:
+      scale var(--spring-fast-spatial),
+      border-color var(--spring-default-effects),
+      background-color var(--spring-default-effects);
+  }
+
+  .group-card.role-primary {
+    --icon-bg: var(--md-sys-color-primary-container);
+    --icon-fg: var(--md-sys-color-on-primary-container);
+    --accent: var(--md-sys-color-primary);
+    --on-accent: var(--md-sys-color-on-primary);
+  }
+
+  .group-card.role-secondary {
+    --icon-bg: var(--md-sys-color-secondary-container);
+    --icon-fg: var(--md-sys-color-on-secondary-container);
+    --accent: var(--md-sys-color-secondary);
+    --on-accent: var(--md-sys-color-on-secondary);
+  }
+
+  .group-card.role-tertiary {
+    --icon-bg: var(--md-sys-color-tertiary-container);
+    --icon-fg: var(--md-sys-color-on-tertiary-container);
+    --accent: var(--md-sys-color-tertiary);
+    --on-accent: var(--md-sys-color-on-tertiary);
+  }
+
+  .group-card:hover {
+    background: var(--md-sys-color-surface-container);
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  .group-card:active {
+    scale: 0.985;
+  }
+
+  .group-card:focus-visible {
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+  }
+
+  .group-emblem {
+    --shape-icon-size: 64px;
+    --icon-size: 30px;
+    --shape-bg: var(--icon-bg);
+    --shape-fg: var(--icon-fg);
+    flex-shrink: 0;
+  }
+
+  .group-emblem :global(.release-logo) {
+    inline-size: 38px;
+    block-size: 38px;
+    padding: 0;
+    border-radius: 0;
+    --logo-bg: transparent;
+    --logo-fg: currentColor;
+    --logo-frame: color-mix(in srgb, currentColor 24%, transparent);
+    --logo-circle: color-mix(in srgb, currentColor 24%, transparent);
+    transition: scale var(--spring-fast-spatial);
+  }
+
+  .group-card:hover .group-emblem :global(.release-logo) {
+    scale: 1.06;
+  }
+
+  .group-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  .group-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .group-title {
+    font: var(--type-title-m-em, 600 1.05rem/1.4 var(--font-brand));
+    color: var(--md-sys-color-on-surface);
+    font-stretch: 100%;
+    transition:
+      font-stretch var(--spring-default-spatial),
+      color var(--spring-default-effects);
+  }
+
+  .group-card:hover .group-title {
+    font-stretch: 108%;
+    color: var(--accent);
+  }
+
+  .group-desc {
+    font: var(--type-body-m, 400 0.875rem/1.35 var(--font-sans));
+    color: var(--md-sys-color-on-surface-variant);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .group-trail {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    transition:
+      translate var(--spring-fast-spatial),
+      scale var(--spring-fast-spatial),
+      color var(--spring-default-effects),
+      background-color var(--spring-default-effects);
+  }
+
+  .group-card:hover .group-trail {
+    color: var(--on-accent);
+    background-color: var(--accent);
+    translate: 2px 0;
+  }
+
+  @media (max-width: 30rem) {
+    .group-emblem {
+      --shape-icon-size: 56px;
+      --icon-size: 26px;
+    }
+
+    .group-emblem :global(.release-logo) {
+      inline-size: 32px;
+      block-size: 32px;
+    }
+  }
+</style>

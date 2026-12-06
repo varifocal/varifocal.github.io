@@ -1,0 +1,497 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+import Base from '../../../../../../layouts/Base.astro';
+import BuildRow from '../../../../../../components/BuildRow.astro';
+import Icon from '../../../../../../components/Icon.astro';
+import ReleaseLogo from '../../../../../../components/ReleaseLogo.astro';
+import {
+  detectReleaseBrand,
+  detectReleaseGroup,
+  groupLogoBrand,
+  releaseGroupMeta,
+  releaseGroupOrder,
+  type ReleaseGroupId,
+} from '../../../../../../lib/brands';
+import { categories, categoryIds, type CategoryId } from '../../../../../../lib/categories';
+import {
+  categoryRepos,
+  curatedCategoryPath,
+  curatedSlug,
+  getBuilds,
+  getDevices,
+  guideFor,
+  latestOfficial,
+  type Build,
+  type Device,
+} from '../../../../../../lib/data';
+import { plural } from '../../../../../../lib/format';
+import { morphStyle } from '../../../../../../lib/shapes';
+import { url, vtName } from '../../../../../../lib/url';
+
+export async function getStaticPaths() {
+  const devices = await getDevices();
+  const paths: Array<{
+    params: { device: string; category: CategoryId; group: ReleaseGroupId };
+    props: { device: Device; category: CategoryId; group: ReleaseGroupId };
+  }> = [];
+
+  for (const device of devices) {
+    for (const category of categoryIds) {
+      const src = device.data.categories[category];
+      const repos = categoryRepos(src);
+      const builds = repos.length > 0 ? await getBuilds(device.id, category) : [];
+      const files = src.files;
+      if (builds.length === 0 && files.length === 0) continue;
+
+      const presentGroups = new Set<ReleaseGroupId>();
+      for (const b of builds) {
+        presentGroups.add(detectReleaseGroup(`${b.data.title} ${b.data.subtitle ?? ''} ${b.data.tag}`));
+      }
+      for (const f of files) {
+        presentGroups.add(detectReleaseGroup(`${f.name} ${f.summary} ${f.tag ?? ''}`));
+      }
+
+      for (const group of releaseGroupOrder) {
+        if (presentGroups.has(group)) {
+          paths.push({
+            params: { device: device.id, category, group },
+            props: { device, category, group },
+          });
+        }
+      }
+    }
+  }
+
+  return paths;
+}
+
+interface Props {
+  device: Device;
+  category: CategoryId;
+  group: ReleaseGroupId;
+}
+
+const { device, category, group } = Astro.props;
+const info = categories[category];
+const groupMeta = releaseGroupMeta[group];
+const logoBrand = groupLogoBrand(group);
+const { name, codename, brand } = device.data;
+const source = device.data.categories[category];
+const repos = categoryRepos(source);
+const allBuilds = repos.length > 0 ? await getBuilds(device.id, category) : [];
+const builds: Build[] = allBuilds.filter(
+  (b) => detectReleaseGroup(`${b.data.title} ${b.data.subtitle ?? ''} ${b.data.tag}`) === group,
+);
+const curatedFiles = source.files.filter(
+  (f) => detectReleaseGroup(`${f.name} ${f.summary} ${f.tag ?? ''}`) === group,
+);
+const totalCount = builds.length + curatedFiles.length;
+const latest = latestOfficial(builds);
+const tests = builds.filter((b) => b.data.prerelease).length;
+const hasChannelFilters = tests > 0 && tests < builds.length;
+const guide = guideFor(device.id, category) ?? device.data.guide;
+
+const iconFor = (kind: string) =>
+  kind === 'zip' || kind === 'tar'
+    ? 'folder_zip'
+    : kind === 'img' || kind === 'apk'
+      ? 'deployed_code'
+      : 'open_in_new';
+---
+
+<Base
+  title={`${groupMeta.label} · ${info.title} for ${name}`}
+  description={`${groupMeta.label} ${info.title.toLowerCase()} for the ${brand} ${name} (${codename}).`}
+  trail={[
+    { label: 'Android', href: '/projects/android/', transitionName: 'section-android' },
+    {
+      label: name,
+      sub: codename,
+      href: `/projects/android/${device.id}/`,
+      icon: 'smartphone',
+      chip: true,
+      transitionName: vtName('device', device.id),
+    },
+    {
+      label: info.title,
+      href: `/projects/android/${device.id}/${category}/`,
+      icon: info.icon,
+      transitionName: vtName('crumb-cat', device.id, category),
+    },
+    {
+      label: groupMeta.label,
+      icon: logoBrand ? info.icon : 'folder_open',
+      transitionName: vtName('crumb-cat-group', device.id, category, group),
+    },
+  ]}
+  searchTitle={`${groupMeta.label} ${info.title} for ${brand} ${name}`}
+>
+  <section class="page intro">
+    <header
+      class:list={['panel', `role-${groupMeta.role}`, 'morph-host']}
+      style={`view-transition-name: ${vtName('cat-group', device.id, category, group)}`}
+    >
+      <span class="decor morph" style={`${morphStyle('Circle', info.shape)}; --spin: 36s`} aria-hidden="true"></span>
+      <span class="shape-icon" style={morphStyle(info.shape, 'Sunny')} aria-hidden="true">
+        {logoBrand ? <ReleaseLogo brand={logoBrand} size="hero" /> : <Icon name="folder_open" fill />}
+      </span>
+      <div class="panel-text">
+        <h1>{groupMeta.label}</h1>
+        <p>
+          {info.title} for {name} · {plural(totalCount, builds.length > 0 ? 'build' : 'file')}
+        </p>
+      </div>
+      {
+        guide && (
+          <a class="btn btn-m guide" href={url(guide)}>
+            <Icon name="menu_book" />
+            Install guide
+          </a>
+        )
+      }
+    </header>
+  </section>
+
+  {
+    builds.length > 0 && (
+      <section class="page builds" aria-label={`${groupMeta.label} Builds`} data-build-filter-scope>
+        {hasChannelFilters && (
+          <div class="filter-bar rise" style="--i: 0">
+            <fieldset class="connected-group channel-filter-group">
+              <legend class="sr-only">Filter by release channel</legend>
+              <label class="segment">
+                <input type="radio" name="channel" value="all" checked data-channel-filter />
+                <span>All ({builds.length})</span>
+              </label>
+              <label class="segment">
+                <input type="radio" name="channel" value="official" data-channel-filter />
+                <span>Official ({builds.length - tests})</span>
+              </label>
+              <label class="segment">
+                <input type="radio" name="channel" value="test" data-channel-filter />
+                <span>Test ({tests})</span>
+              </label>
+            </fieldset>
+
+            <span class="filter-count" data-filter-count>
+              {plural(builds.length, 'build')}
+            </span>
+          </div>
+        )}
+
+        <ul class="list-group" data-build-list>
+          {builds.map((build) => (
+            <BuildRow build={build} latest={build === latest} />
+          ))}
+        </ul>
+
+        <p class="empty filter-empty" data-filter-empty hidden>
+          No builds match this channel filter.
+        </p>
+
+        <p class="legend">
+          <strong>Official</strong> builds are tested for daily use. <strong>Test</strong> builds include newer changes
+          and may contain bugs.
+        </p>
+      </section>
+    )
+  }
+
+  {
+    curatedFiles.length > 0 && (
+      <section class="page curated" aria-labelledby="curated-heading">
+        {builds.length > 0 && (
+          <div class="curated-head">
+            <h2 id="curated-heading">Curated downloads</h2>
+            <p>Additional {groupMeta.label} files from our guides, with flashing notes.</p>
+          </div>
+        )}
+
+        <ul class="list-group">
+          {curatedFiles.map((file, i) => {
+            const slug = curatedSlug(file.name);
+            const fileBrand = detectReleaseBrand(`${file.name} ${file.summary} ${file.tag ?? ''}`, category);
+            return (
+              <li class="rise" style={`--i: ${i}`}>
+                <a
+                  class="list-row curated-row morph-host"
+                  href={url(curatedCategoryPath(device.id, category, file.name))}
+                  style={`view-transition-name: ${vtName('build', device.id, category, slug)}`}
+                >
+                  <span class="shape-icon" style={`${morphStyle(info.shape, 'Sunny')}; --i: ${i}`} aria-hidden="true">
+                    <ReleaseLogo brand={fileBrand} size="card" />
+                  </span>
+                  <span class="file-copy">
+                    <span class="file-head">
+                      <span class="file-name">{file.name}</span>
+                      {file.tag && <span class="badge badge-official">{file.tag}</span>}
+                      {file.size && <span class="badge">{file.size}</span>}
+                    </span>
+                    <span class="file-summary">{file.summary}</span>
+                  </span>
+                  <span class="curated-trail" aria-hidden="true">
+                    <span class="trail-kind">
+                      <Icon name={iconFor(file.kind)} fill />
+                    </span>
+                    <Icon name="arrow_forward" class="list-row-arrow" />
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )
+  }
+
+  <section class="page group-actions">
+    <div class="actions button-group">
+      <a class="btn btn-outlined btn-m" href={url(`/projects/android/${device.id}/${category}/`)}>
+        <Icon name="arrow_back" />
+        All {info.title.toLowerCase()} groups
+      </a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  function initGroupChannelFilters() {
+    const scope = document.querySelector<HTMLElement>('[data-build-filter-scope]');
+    if (!scope || scope.dataset.bound === '1') return;
+    scope.dataset.bound = '1';
+
+    const channelInputs = scope.querySelectorAll<HTMLInputElement>('[data-channel-filter]');
+    const rows = scope.querySelectorAll<HTMLElement>('.build-row');
+    const countEl = scope.querySelector<HTMLElement>('[data-filter-count]');
+    const emptyEl = scope.querySelector<HTMLElement>('[data-filter-empty]');
+
+    let activeChannel = 'all';
+
+    const apply = () => {
+      let shown = 0;
+      rows.forEach((row) => {
+        const visible = activeChannel === 'all' || row.dataset.channel === activeChannel;
+        row.toggleAttribute('data-filtered-out', !visible);
+        if (visible) shown++;
+      });
+      if (countEl) countEl.textContent = `${shown} ${shown === 1 ? 'build' : 'builds'}`;
+      if (emptyEl) emptyEl.hidden = shown > 0;
+    };
+
+    channelInputs.forEach((input) => {
+      input.addEventListener('change', () => {
+        activeChannel = input.value;
+        apply();
+      });
+    });
+  }
+
+  initGroupChannelFilters();
+  document.addEventListener('astro:after-swap', initGroupChannelFilters);
+</script>
+
+<style>
+  .intro {
+    display: grid;
+    gap: 20px;
+    padding-block: clamp(1.5rem, 4vw, 2.5rem) 2rem;
+  }
+
+  .panel {
+    view-transition-class: morph;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px 24px;
+    padding: clamp(24px, 4vw, 40px);
+    overflow: hidden;
+    border-radius: var(--shape-xxl);
+    background-color: var(--container);
+    color: var(--on-container);
+  }
+
+  .role-primary {
+    --container: var(--md-sys-color-primary-container);
+    --on-container: var(--md-sys-color-on-primary-container);
+    --accent: var(--md-sys-color-primary);
+    --on-accent: var(--md-sys-color-on-primary);
+  }
+
+  .role-secondary {
+    --container: var(--md-sys-color-secondary-container);
+    --on-container: var(--md-sys-color-on-secondary-container);
+    --accent: var(--md-sys-color-secondary);
+    --on-accent: var(--md-sys-color-on-secondary);
+  }
+
+  .role-tertiary {
+    --container: var(--md-sys-color-tertiary-container);
+    --on-container: var(--md-sys-color-on-tertiary-container);
+    --accent: var(--md-sys-color-tertiary);
+    --on-accent: var(--md-sys-color-on-tertiary);
+  }
+
+  .decor {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: -60%;
+    inset-inline-end: -6%;
+    block-size: 200%;
+    aspect-ratio: 1;
+    background-color: var(--accent);
+    opacity: 0.22;
+  }
+
+  .panel .shape-icon {
+    --shape-icon-size: 80px;
+    --shape-bg: var(--accent);
+    --shape-fg: var(--on-accent);
+  }
+
+  .panel .shape-icon :global(.release-logo) {
+    inline-size: 46px;
+    block-size: 46px;
+    padding: 0;
+    border-radius: 0;
+    --logo-bg: transparent;
+    --logo-fg: currentColor;
+    --logo-frame: color-mix(in srgb, currentColor 24%, transparent);
+    --logo-circle: color-mix(in srgb, currentColor 24%, transparent);
+  }
+
+  .panel-text {
+    flex: 1;
+    min-inline-size: min(100%, 14rem);
+  }
+
+  h1 {
+    font: var(--type-display-s-em);
+    font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+    letter-spacing: -0.015em;
+  }
+
+  .panel-text p {
+    font: var(--type-body-l);
+    margin-block-start: 4px;
+  }
+
+  .guide {
+    --btn-bg: var(--accent);
+    --btn-fg: var(--on-accent);
+  }
+
+  .builds,
+  .curated {
+    display: grid;
+    gap: 16px;
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+  }
+
+  .filter-count {
+    margin-inline-start: auto;
+    font: var(--type-label-l);
+    color: var(--md-sys-color-on-surface-variant);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-filtered-out] {
+    display: none;
+  }
+
+  .legend {
+    font: var(--type-body-s);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .curated-head h2 {
+    font: var(--type-headline-s-em);
+  }
+
+  .curated-head p {
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .curated-row {
+    align-items: start;
+  }
+
+  .curated-row .shape-icon {
+    --shape-icon-size: 56px;
+    --shape-bg: var(--md-sys-color-secondary-container);
+    --shape-fg: var(--md-sys-color-on-secondary-container);
+  }
+
+  .curated-row .shape-icon :global(.release-logo) {
+    inline-size: 32px;
+    block-size: 32px;
+    padding: 0;
+    border-radius: 0;
+    --logo-bg: transparent;
+    --logo-fg: currentColor;
+    --logo-frame: color-mix(in srgb, currentColor 24%, transparent);
+    --logo-circle: color-mix(in srgb, currentColor 24%, transparent);
+  }
+
+  .file-copy {
+    display: grid;
+    gap: 4px;
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .file-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+  }
+
+  .file-name {
+    font: var(--type-title-m-em);
+  }
+
+  .file-summary {
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .curated-trail {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    align-self: center;
+  }
+
+  .trail-kind {
+    display: grid;
+    place-items: center;
+    inline-size: 38px;
+    block-size: 38px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    --icon-size: 19px;
+  }
+
+  .group-actions {
+    padding-block-start: 16px;
+  }
+
+  .empty {
+    padding: 28px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    text-align: center;
+  }
+</style>

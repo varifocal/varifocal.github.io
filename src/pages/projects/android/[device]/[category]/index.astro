@@ -2,19 +2,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 import Base from '../../../../../layouts/Base.astro';
-import BuildRow from '../../../../../components/BuildRow.astro';
 import Icon from '../../../../../components/Icon.astro';
-import ReleaseLogo from '../../../../../components/ReleaseLogo.astro';
-import { detectReleaseBrand, releaseBrandMeta, type ReleaseBrand } from '../../../../../lib/brands';
+import ReleaseGroupGrid, { type ReleaseGroupCard } from '../../../../../components/ReleaseGroupGrid.astro';
+import {
+  detectReleaseGroup,
+  releaseGroupMeta,
+  releaseGroupOrder,
+  type ReleaseGroupId,
+} from '../../../../../lib/brands';
 import { categories, categoryIds, type CategoryId } from '../../../../../lib/categories';
 import {
+  categoryGroupPath,
   categoryRepos,
-  curatedCategoryPath,
-  curatedSlug,
   getBuilds,
   getDevices,
   guideFor,
   latestOfficial,
+  type Build,
   type Device,
 } from '../../../../../lib/data';
 import { plural } from '../../../../../lib/format';
@@ -46,29 +50,43 @@ const repos = categoryRepos(source);
 const builds = repos.length > 0 ? await getBuilds(device.id, category) : [];
 const curatedFiles = source.files;
 const totalCount = builds.length + curatedFiles.length;
-const latest = latestOfficial(builds);
-const tests = builds.filter((build) => build.data.prerelease).length;
 const guide = guideFor(device.id, category) ?? device.data.guide;
 
-const brandCounts = new Map<ReleaseBrand, number>();
-for (const build of builds) {
-  const b = detectReleaseBrand(`${build.data.title} ${build.data.subtitle ?? ''} ${build.data.tag}`, category);
-  brandCounts.set(b, (brandCounts.get(b) ?? 0) + 1);
-}
-const brandFilters = [...brandCounts.entries()].map(([id, count]) => ({
-  id,
-  label: releaseBrandMeta[id].label,
-  count,
-}));
-const hasBrandFilters = brandFilters.length > 1;
-const hasChannelFilters = tests > 0 && tests < builds.length;
+const groupedBuilds = new Map<ReleaseGroupId, Build[]>();
+const groupedFileCounts = new Map<ReleaseGroupId, number>();
 
-const iconFor = (kind: string) =>
-  kind === 'zip' || kind === 'tar'
-    ? 'folder_zip'
-    : kind === 'img' || kind === 'apk'
-      ? 'deployed_code'
-      : 'open_in_new';
+for (const build of builds) {
+  const g = detectReleaseGroup(`${build.data.title} ${build.data.subtitle ?? ''} ${build.data.tag}`);
+  const list = groupedBuilds.get(g) ?? [];
+  list.push(build);
+  groupedBuilds.set(g, list);
+}
+
+for (const file of curatedFiles) {
+  const g = detectReleaseGroup(`${file.name} ${file.summary} ${file.tag ?? ''}`);
+  groupedFileCounts.set(g, (groupedFileCounts.get(g) ?? 0) + 1);
+}
+
+const groupCards: ReleaseGroupCard[] = releaseGroupOrder
+  .filter((g) => (groupedBuilds.get(g)?.length ?? 0) > 0 || (groupedFileCounts.get(g) ?? 0) > 0)
+  .map((g) => {
+    const gBuilds = groupedBuilds.get(g) ?? [];
+    const fCount = groupedFileCounts.get(g) ?? 0;
+    const latestBuild = latestOfficial(gBuilds) ?? gBuilds[0];
+    const meta = releaseGroupMeta[g];
+    const countParts: string[] = [];
+    if (gBuilds.length > 0) countParts.push(plural(gBuilds.length, 'build'));
+    if (fCount > 0) countParts.push(plural(fCount, 'file'));
+    return {
+      id: g,
+      label: meta.label,
+      desc: latestBuild ? `Latest: ${latestBuild.data.title}` : meta.desc,
+      role: meta.role,
+      countLabel: countParts.join(' · '),
+      href: categoryGroupPath(device.id, category, g),
+      transitionName: vtName('cat-group', device.id, category, g),
+    };
+  });
 ---
 
 <Base
@@ -113,67 +131,10 @@ const iconFor = (kind: string) =>
   </section>
 
   {
-    builds.length > 0 && (
-      <section class="page builds" aria-label="GitHub Release Builds" data-build-filter-scope>
-        {(hasBrandFilters || hasChannelFilters) && (
-          <div class="filter-bar rise" style="--i: 0">
-            {hasBrandFilters && (
-              <fieldset class="connected-group brand-filter-group">
-                <legend class="sr-only">Filter by project</legend>
-                <label class="segment brand-segment">
-                  <input type="radio" name="brand" value="all" checked data-brand-filter />
-                  <span>All ({builds.length})</span>
-                </label>
-                {brandFilters.map((bf) => (
-                  <label class="segment brand-segment">
-                    <input type="radio" name="brand" value={bf.id} data-brand-filter />
-                    <ReleaseLogo brand={bf.id} size="chip" />
-                    <span>
-                      {bf.label} ({bf.count})
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-            )}
+    groupCards.length > 0 && (
+      <section class="page groups" aria-label={`${info.title} groups`}>
+        <ReleaseGroupGrid groups={groupCards} ariaLabel={`${info.title} project groups`} />
 
-            {hasChannelFilters && (
-              <fieldset class="connected-group channel-filter-group">
-                <legend class="sr-only">Filter by release channel</legend>
-                <label class="segment">
-                  <input type="radio" name="channel" value="all" checked data-channel-filter />
-                  <span>All</span>
-                </label>
-                <label class="segment">
-                  <input type="radio" name="channel" value="official" data-channel-filter />
-                  <span>Official</span>
-                </label>
-                <label class="segment">
-                  <input type="radio" name="channel" value="test" data-channel-filter />
-                  <span>Test</span>
-                </label>
-              </fieldset>
-            )}
-
-            <span class="filter-count" data-filter-count>
-              {plural(builds.length, 'build')}
-            </span>
-          </div>
-        )}
-
-        <ul class="list-group" data-build-list>
-          {builds.map((build) => (
-            <BuildRow build={build} latest={build === latest} />
-          ))}
-        </ul>
-
-        <p class="empty filter-empty" data-filter-empty hidden>
-          No builds match this filter combination.
-        </p>
-
-        <p class="legend">
-          <strong>Official</strong> builds are tested for daily use. <strong>Test</strong> builds include newer changes
-          and may contain bugs.
-        </p>
         {repos.length > 0 && (
           <div class="sources">
             {repos.map((repo) => (
@@ -189,51 +150,6 @@ const iconFor = (kind: string) =>
   }
 
   {
-    curatedFiles.length > 0 && (
-      <section class="page curated" aria-labelledby="curated-heading">
-        {builds.length > 0 && (
-          <div class="curated-head">
-            <h2 id="curated-heading">Curated downloads</h2>
-            <p>Additional {info.title.toLowerCase()} from our guides, with flashing notes.</p>
-          </div>
-        )}
-
-        <ul class="list-group">
-          {curatedFiles.map((file, i) => {
-            const slug = curatedSlug(file.name);
-            const brand = detectReleaseBrand(`${file.name} ${file.summary} ${file.tag ?? ''}`, category);
-            return (
-              <li class="rise" style={`--i: ${i}`}>
-                <a
-                  class="list-row curated-row morph-host"
-                  href={url(curatedCategoryPath(device.id, category, file.name))}
-                  style={`view-transition-name: ${vtName('build', device.id, category, slug)}`}
-                >
-                  <span class="shape-icon" style={`${morphStyle(info.shape, 'Sunny')}; --i: ${i}`} aria-hidden="true">
-                    <Icon name={iconFor(file.kind)} fill />
-                  </span>
-                  <span class="file-copy">
-                    <span class="file-head">
-                      <span class="file-name">{file.name}</span>
-                      {file.tag && <span class="badge badge-official">{file.tag}</span>}
-                      {file.size && <span class="badge">{file.size}</span>}
-                    </span>
-                    <span class="file-summary">{file.summary}</span>
-                  </span>
-                  <span class="curated-trail" aria-hidden="true">
-                    <ReleaseLogo brand={brand} size="card" />
-                    <Icon name="arrow_forward" class="list-row-arrow" />
-                  </span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    )
-  }
-
-  {
     totalCount === 0 && (
       <section class="page">
         <p class="empty">No releases published here yet. Check back soon.</p>
@@ -241,78 +157,6 @@ const iconFor = (kind: string) =>
     )
   }
 </Base>
-
-<script>
-  function initCategoryBuildFilters() {
-    const scope = document.querySelector<HTMLElement>('[data-build-filter-scope]');
-    if (!scope || scope.dataset.bound === '1') return;
-    scope.dataset.bound = '1';
-
-    const brandInputs = scope.querySelectorAll<HTMLInputElement>('[data-brand-filter]');
-    const channelInputs = scope.querySelectorAll<HTMLInputElement>('[data-channel-filter]');
-    const rows = scope.querySelectorAll<HTMLElement>('.build-row');
-    const countEl = scope.querySelector<HTMLElement>('[data-filter-count]');
-    const emptyEl = scope.querySelector<HTMLElement>('[data-filter-empty]');
-
-    let activeBrand = 'all';
-    let activeChannel = 'all';
-
-    const apply = () => {
-      const reduced =
-        document.documentElement.dataset.motion === 'lite' ||
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let shown = 0;
-      rows.forEach((row) => {
-        const matchBrand = activeBrand === 'all' || row.dataset.brand === activeBrand;
-        const matchChannel = activeChannel === 'all' || row.dataset.channel === activeChannel;
-        const visible = matchBrand && matchChannel;
-        const wasHidden = row.hasAttribute('data-filtered-out');
-        row.toggleAttribute('data-filtered-out', !visible);
-        if (visible) {
-          if (wasHidden && !reduced) {
-            row.animate(
-              [
-                { opacity: 0, transform: 'translateY(10px) scale(0.97)' },
-                { opacity: 1, transform: 'none' },
-              ],
-              { duration: 320, delay: shown * 25, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'backwards' },
-            );
-          }
-          shown++;
-        }
-      });
-      if (countEl) countEl.textContent = `${shown} ${shown === 1 ? 'build' : 'builds'}`;
-      if (emptyEl) emptyEl.hidden = shown > 0;
-    };
-
-    brandInputs.forEach((input) => {
-      input.addEventListener('change', () => {
-        activeBrand = input.value;
-        apply();
-      });
-    });
-
-    channelInputs.forEach((input) => {
-      input.addEventListener('change', () => {
-        activeChannel = input.value;
-        apply();
-      });
-    });
-
-    const initialBrand = new URLSearchParams(location.search).get('brand')?.toLowerCase();
-    if (initialBrand) {
-      const target = scope.querySelector<HTMLInputElement>(`[data-brand-filter][value="${CSS.escape(initialBrand)}"]`);
-      if (target) {
-        target.checked = true;
-        activeBrand = initialBrand;
-        apply();
-      }
-    }
-  }
-
-  initCategoryBuildFilters();
-  document.addEventListener('astro:page-load', initCategoryBuildFilters);
-</script>
 
 <style>
   .intro {
@@ -395,184 +239,27 @@ const iconFor = (kind: string) =>
     --btn-fg: var(--on-accent);
   }
 
-  .builds,
-  .curated {
+  .groups {
     display: grid;
-    gap: 16px;
-  }
-
-  .filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 14px;
-  }
-
-  .brand-segment {
-    gap: 7px;
-  }
-
-  .filter-count {
-    margin-inline-start: auto;
-    font: var(--type-label-l);
-    color: var(--md-sys-color-on-surface-variant);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .filter-empty {
-    padding: 28px 20px;
-  }
-
-  .builds + .curated {
-    margin-block-start: 2.25rem;
-  }
-
-  .curated-head {
-    display: grid;
-    gap: 4px;
-  }
-
-  .curated-head h2 {
-    font: var(--type-headline-s-em);
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .curated-head p {
-    font: var(--type-body-m);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .curated-row {
-    align-items: start;
-  }
-
-  .curated-row .shape-icon {
-    --shape-icon-size: 52px;
-    --shape-bg: var(--md-sys-color-secondary-container);
-    --shape-fg: var(--md-sys-color-on-secondary-container);
-    margin-block-start: 2px;
-  }
-
-  .curated-row:hover .shape-icon {
-    --shape-bg: var(--md-sys-color-primary);
-    --shape-fg: var(--md-sys-color-on-primary);
-  }
-
-  .file-copy {
-    display: grid;
-    gap: 6px;
-    min-inline-size: 0;
-  }
-
-  .file-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .file-name {
-    font: var(--type-title-l-em);
-    color: var(--md-sys-color-on-surface);
-    overflow-wrap: anywhere;
-  }
-
-  .file-summary {
-    font: var(--type-body-m);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .file-note {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin-block-start: 4px;
-    padding: 10px 12px;
-    border-radius: var(--shape-m);
-    background-color: var(--md-sys-color-surface-container-high);
-    color: var(--md-sys-color-on-surface-variant);
-    font: var(--type-body-m);
-    --icon-size: 18px;
-  }
-
-  .file-note :global(.icon) {
-    color: var(--md-sys-color-primary);
-    margin-block-start: 2px;
-  }
-
-  .curated-trail {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
-  }
-
-  .curated-row:hover :global(.release-logo) {
-    scale: 1.06;
-  }
-
-  .empty {
-    padding: 48px 24px;
-    border-radius: var(--shape-xl);
-    background-color: var(--md-sys-color-surface-container-low);
-    text-align: center;
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .legend {
-    margin-block-start: 8px;
-    font: var(--type-body-m);
-    color: var(--md-sys-color-on-surface-variant);
-    max-inline-size: 60ch;
-  }
-
-  .legend strong {
-    color: var(--md-sys-color-on-surface);
-    font-weight: 600;
+    gap: 20px;
   }
 
   .sources {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 16px;
-    margin-inline-start: -12px;
+    justify-content: flex-start;
+    gap: 8px 16px;
   }
 
   .source {
-    justify-self: start;
+    --btn-fg: var(--md-sys-color-primary);
   }
 
-  @media (max-width: 40rem) {
-    .panel {
-      gap: 14px;
-      padding: 18px;
-      border-radius: var(--shape-xl);
-    }
-
-    .panel .shape-icon {
-      --shape-icon-size: 54px;
-    }
-
-    .panel .guide {
-      inline-size: 100%;
-    }
-
-    .curated-row {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-
-    .curated-row .shape-icon {
-      display: none;
-    }
-
-    .file-name {
-      font: var(--type-title-m-em);
-    }
-  }
-
-  @media (max-width: 30rem) {
-    .curated-trail :global(.list-row-arrow) {
-      display: none;
-    }
+  .empty {
+    padding: 36px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    text-align: center;
   }
 </style>

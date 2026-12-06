@@ -1,0 +1,29 @@
+---
+title: Flash a custom kernel on Galaxy A13
+description: Install SukiSU Ultra / Exynos 850 kernel builds on the Samsung Galaxy A13 (SM-A135F/M, a13).
+---
+
+{/* SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE. */}
+
+import { Aside } from '@astrojs/starlight/components';
+import InteractiveGuide from '../../../../components/mdx/InteractiveGuide.astro';
+
+Install **SukiSU Ultra** custom Exynos 850 kernel builds on the **Samsung Galaxy A13 (`SM-A135F` / `SM-A135M`, `a13`)**.
+
+<InteractiveGuide device="Samsung Galaxy A13 (SM-A135F/M · a13)" defaultTrack="kernel" />
+
+<Aside type="tip" title="Verify ROM compatibility">
+  Always check the release notes on [Galaxy A13 Kernels](/projects/android/a13/kernels/) to confirm whether a build targets Stock One UI or AOSP trees.
+</Aside>
+
+## Flashing steps
+
+1. Download the kernel zip from [Galaxy A13 Kernels](/projects/android/a13/kernels/).
+2. Reboot to custom recovery (`adb reboot recovery`) and back up `boot` if needed.
+3. Sideload or install the kernel zip:
+
+```sh
+adb sideload SukiSU-Ultra-a13.zip
+```
+
+4. Reboot to system and open the **SukiSU Manager** app to grant root access per app.

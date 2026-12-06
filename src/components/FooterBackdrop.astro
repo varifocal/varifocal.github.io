@@ -75,7 +75,7 @@ import { morphStyle } from '../lib/shapes';
     background-color: rgb(0 0 0 / 0.55);
   }
 
-  /* Soft blurred gradient veil across the barrier between main content and footer. */
+  /* Soft gradient veil across the barrier between main content and footer. */
   .seam {
     position: absolute;
     inset-block-start: 0;
@@ -85,29 +85,20 @@ import { morphStyle } from '../lib/shapes';
     pointer-events: none;
     background: linear-gradient(
       to bottom,
-      transparent 0%,
-      color-mix(in srgb, var(--md-sys-color-background) 55%, transparent) 24%,
-      color-mix(in srgb, #292929 32%, transparent) 58%,
-      transparent 100%
-    );
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    mask-image: linear-gradient(
-      to bottom,
-      transparent 0%,
-      rgb(0 0 0 / 0.45) 22%,
-      #000 46%,
-      rgb(0 0 0 / 0.6) 72%,
+      var(--md-sys-color-background) 0%,
+      color-mix(in srgb, var(--md-sys-color-background) 62%, transparent) 30%,
+      color-mix(in srgb, #292929 28%, transparent) 64%,
       transparent 100%
     );
   }
 
-  /* Passive floating, rotating, and morphing Material 3 shapes (paused offscreen). */
+  /* Passive floating and rotating Material 3 shapes (compositor-only, paused offscreen). */
   .m3-shape {
     position: absolute;
     aspect-ratio: 1;
     clip-path: var(--morph-from);
     background-color: #3b3b3b;
+    will-change: transform;
   }
 
   .backdrop:not([data-active]) .m3-shape {
@@ -121,8 +112,7 @@ import { morphStyle } from '../lib/shapes';
     background-color: #353535;
     animation:
       fb-spin 46s linear infinite,
-      fb-float-a 16s ease-in-out infinite alternate,
-      fb-morph 18s ease-in-out infinite alternate;
+      fb-float-a 16s ease-in-out infinite alternate;
   }
 
   .s-2 {
@@ -132,8 +122,7 @@ import { morphStyle } from '../lib/shapes';
     background-color: #2f2f2f;
     animation:
       fb-spin-rev 40s linear infinite,
-      fb-float-b 14s ease-in-out -4s infinite alternate,
-      fb-morph 15s ease-in-out -3s infinite alternate;
+      fb-float-b 14s ease-in-out -4s infinite alternate;
   }
 
   .s-3 {
@@ -144,8 +133,7 @@ import { morphStyle } from '../lib/shapes';
     opacity: 0.72;
     animation:
       fb-spin 54s linear infinite,
-      fb-float-c 19s ease-in-out -7s infinite alternate,
-      fb-morph 21s ease-in-out -6s infinite alternate;
+      fb-float-c 19s ease-in-out -7s infinite alternate;
   }
 
   .s-4 {
@@ -156,8 +144,7 @@ import { morphStyle } from '../lib/shapes';
     opacity: 0.85;
     animation:
       fb-spin-rev 32s linear infinite,
-      fb-float-a 13s ease-in-out -2s infinite alternate,
-      fb-morph 14s ease-in-out -5s infinite alternate;
+      fb-float-a 13s ease-in-out -2s infinite alternate;
   }
 
   .s-5 {
@@ -168,8 +155,7 @@ import { morphStyle } from '../lib/shapes';
     opacity: 0.55;
     animation:
       fb-spin 36s linear infinite,
-      fb-float-b 11s ease-in-out -5s infinite alternate,
-      fb-morph 16s ease-in-out -2s infinite alternate;
+      fb-float-b 11s ease-in-out -5s infinite alternate;
   }
 
   @keyframes fb-spin {

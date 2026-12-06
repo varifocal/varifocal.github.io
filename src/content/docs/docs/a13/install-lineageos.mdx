@@ -1,0 +1,38 @@
+---
+title: Install ROMs on Galaxy A13
+description: Install custom ROMs and Treble GSIs on the Samsung Galaxy A13 (SM-A135F/M, a13).
+---
+
+{/* SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE. */}
+
+import { Aside } from '@astrojs/starlight/components';
+import InteractiveGuide from '../../../../components/mdx/InteractiveGuide.astro';
+
+This guide covers unlocking, custom recovery, and ROM / GSI installation on the **Samsung Galaxy A13 (`SM-A135F` / `SM-A135M`, codename `a13`, Exynos 850)**.
+
+<InteractiveGuide device="Samsung Galaxy A13 (SM-A135F/M · a13)" defaultTrack="rom" />
+
+## Prerequisites
+
+- Unlocked bootloader via **Developer options -> OEM unlocking** and **Download Mode** (see [Unlock the bootloader](/docs/a12s/unlock-bootloader/) for Exynos 850 Samsung steps).
+- PC with **ADB**, **Odin3**, or **Heimdall**.
+- Latest builds and `vbmeta.tar` from [Galaxy A13 Downloads](/projects/android/a13/).
+
+<Aside type="caution" title="Verify SM-A135F/M (Exynos 850)">
+  Do not flash `a13` (Exynos 850) images onto the MediaTek Galaxy A13 5G (`SM-A136B` / `a13x`) or Snapdragon variants.
+</Aside>
+
+## Flashing steps
+
+1. Boot to **Download Mode** and flash the matching recovery + `vbmeta.tar`.
+2. Hold **Volume Up + Power** as the screen blanks to enter recovery directly.
+3. Run **Factory reset -> Format data / factory reset** before flashing any new ROM or GSI.
+4. Sideload the ROM zip via **Apply from ADB**:
+
+```sh
+adb sideload rom-a13.zip
+```
+
+5. Reboot to system and allow 2 to 4 minutes for first boot.
+
+Next: [Flash a custom kernel on Galaxy A13](../flash-kernel/).

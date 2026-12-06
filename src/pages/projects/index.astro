@@ -37,7 +37,7 @@ const filterOptions = [
   searchTitle="Projects"
   trail={[{ label: 'Projects', sub: 'GitHub repos', icon: 'deployed_code', chip: true, transitionName: 'section-projects' }]}
 >
-  <section class="page intro">
+  <section class="page intro" style="view-transition-name: section-projects-hero">
     <p class="eyebrow">GitHub · Open source</p>
     <h1 class="display">Projects</h1>
     <p class="lede">
@@ -47,7 +47,7 @@ const filterOptions = [
   </section>
 
   <section class="page hub-section" aria-label="Android ROM development">
-    <div class="android-hub morph-host rise" style="--i: 0; view-transition-name: section-android">
+    <div class="android-hub morph-host rise" style="--i: 0; view-transition-name: section-android-hero">
       <span
         class="hub-decor morph"
         style={`${morphStyle('Cookie12Sided', 'SoftBurst')}; --spin: 40s`}
@@ -191,6 +191,7 @@ const filterOptions = [
 
 <style>
   .intro {
+    view-transition-class: morph;
     display: grid;
     gap: 16px;
     padding-block: clamp(2rem, 6vw, 4rem) 2rem;

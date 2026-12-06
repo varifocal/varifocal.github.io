@@ -16,6 +16,24 @@ const motion = motionCss();
 <meta name="color-scheme" content="dark" />
 <link rel="preload" href={sansUrl} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={iconsUrl} as="font" type="font/woff2" crossorigin />
+<script
+  type="speculationrules"
+  is:inline
+  set:html={JSON.stringify({
+    prefetch: [
+      {
+        where: {
+          and: [
+            { href_matches: '/*' },
+            { not: { href_matches: '/downloads/*' } },
+            { not: { selector_matches: '[download], [target="_blank"]' } },
+          ],
+        },
+        eagerness: 'moderate',
+      },
+    ],
+  })}
+/>
 <style is:inline data-vf-bare-keep>
   /* Minimal readable styling active ONLY when Bare HTML fallback mode strips all CSS. */
   html[data-bare='1'] body {
@@ -72,6 +90,72 @@ const motion = motionCss();
   }
 </style>
 <style is:inline set:html={motion}></style>
+<script is:inline>
+  // Incoming cross-document button-to-page morph (must register before pagereveal fires).
+  window.addEventListener('pagereveal', (event) => {
+    const vt = event.viewTransition;
+    let active = false;
+    try {
+      active = sessionStorage.getItem('vf-btn-page') === '1';
+      if (active) sessionStorage.removeItem('vf-btn-page');
+    } catch {}
+    if (!vt || !active) return;
+    if (
+      document.documentElement.dataset.motion === 'lite' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
+    const selectors = [
+      'main .panel',
+      'main .hero',
+      'main .android-hub',
+      'main .blk-identity',
+      'main .blk-now',
+      'main .ig-shell',
+      'main .sl-container',
+      'main > section',
+      'main article',
+      'main',
+    ];
+    const seen = new Set();
+    const vh = window.innerHeight;
+    let best = null;
+    let bestArea = 0;
+
+    for (const sel of selectors) {
+      for (const el of document.querySelectorAll(sel)) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        const r = el.getBoundingClientRect();
+        if (r.width < 120 || r.height < 60) continue;
+        if (r.bottom <= 0 || r.top >= vh) continue;
+        const visH = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+        const area = r.width * visH;
+        if (area > bestArea) {
+          bestArea = area;
+          best = el;
+        }
+      }
+      if (best && sel === 'main .panel') break;
+    }
+    if (!best) return;
+
+    const prevName = best.style.getPropertyValue('view-transition-name');
+    const prevClass = best.style.getPropertyValue('view-transition-class');
+    best.style.setProperty('view-transition-name', 'vf-btn-page');
+    best.style.setProperty('view-transition-class', 'btn-page');
+    vt.finished
+      .catch(() => {})
+      .finally(() => {
+        if (prevName) best.style.setProperty('view-transition-name', prevName);
+        else best.style.removeProperty('view-transition-name');
+        if (prevClass) best.style.setProperty('view-transition-class', prevClass);
+        else best.style.removeProperty('view-transition-class');
+      });
+  });
+</script>
 <script is:inline>
   // Motion scheme + hardware/browser fallback bootstrap (runs before paint).
   (() => {

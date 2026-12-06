@@ -21,6 +21,12 @@ import LoadingIndicator from './LoadingIndicator.astro';
 
   const loader = document.querySelector<HTMLElement>('[data-nav-loader]');
   let timer = 0;
+  let pendingMorphEl: HTMLElement | null = null;
+  let pendingMorphAt = 0;
+
+  const isReducedMotion = () =>
+    document.documentElement.dataset.motion === 'lite' ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const hide = () => {
     clearTimeout(timer);
@@ -28,18 +34,54 @@ import LoadingIndicator from './LoadingIndicator.astro';
   };
 
   document.addEventListener('click', (event) => {
-    if (!loader || event.defaultPrevented || event.button !== 0) return;
+    if (event.defaultPrevented || event.button !== 0) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
-    const link = (event.target as Element).closest('a');
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a');
     if (!link || link.target || link.hasAttribute('download')) return;
 
     const to = new URL(link.href, location.href);
     if (to.origin !== location.origin) return;
     if (to.pathname === location.pathname && to.search === location.search) return;
 
-    clearTimeout(timer);
-    timer = window.setTimeout(() => (loader.hidden = false), 300);
+    // Record clicked internal button/link for button-to-page ViewTransition morph
+    // if it is not inside persistent chrome and does not already carry a dedicated VT name.
+    pendingMorphEl = null;
+    if (!isReducedMotion() && !link.closest('.top-bar, .floating-toolbar')) {
+      const ownVt = getComputedStyle(link).getPropertyValue('view-transition-name').trim();
+      const hasNamedRelative =
+        link.closest('[style*="view-transition-name"]') || link.querySelector('[style*="view-transition-name"]');
+      if ((!ownVt || ownVt === 'none') && !hasNamedRelative) {
+        pendingMorphEl = link;
+        pendingMorphAt = performance.now();
+      }
+    }
+
+    if (loader) {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => (loader.hidden = false), 300);
+    }
+  });
+
+  // Outgoing page: assign view-transition-name to the clicked button right before snapshot
+  window.addEventListener('pageswap', (event) => {
+    const vt = (event as Event & { viewTransition?: { finished: Promise<void> } }).viewTransition;
+    if (!vt || !pendingMorphEl || !pendingMorphEl.isConnected) return;
+    if (performance.now() - pendingMorphAt > 2000) return;
+
+    const el = pendingMorphEl;
+    pendingMorphEl = null;
+    el.style.setProperty('view-transition-name', 'vf-btn-page');
+    el.style.setProperty('view-transition-class', 'btn-page');
+    try {
+      sessionStorage.setItem('vf-btn-page', '1');
+    } catch {}
+    vt.finished
+      .catch(() => {})
+      .finally(() => {
+        el.style.removeProperty('view-transition-name');
+        el.style.removeProperty('view-transition-class');
+      });
   });
 
   // Coming back through the back/forward cache restores the old page as it

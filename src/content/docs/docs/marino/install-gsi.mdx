@@ -6,8 +6,11 @@ description: Enable Project Treble on the Lenovo K8 Plus (marino) with the Marin
 {/* SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE. */}
 
 import { Aside, Steps } from '@astrojs/starlight/components';
+import InteractiveGuide from '../../../../components/mdx/InteractiveGuide.astro';
 
 A Generic System Image (GSI) lets you boot newer Android versions (Android 10 and above) on Project Treble devices. Because the stock Lenovo K8 Plus (`marino`) partition layout is not Treble-ready out of the box, you flash the Marino LineageOS 15.1 activator zip once, then flash your chosen `system.img` in TWRP.
+
+<InteractiveGuide device="Lenovo K8 Plus (XT1902-2 · marino)" defaultTrack="gsi" />
 
 <Aside type="caution" title="Before you begin">
   - Formatting `Data` wipes everything on internal storage. Back up first.

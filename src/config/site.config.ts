@@ -30,6 +30,19 @@ export const site = {
 } as const;
 
 /**
+ * Master maintenance mode toggle.
+ * When `enabled` is true, `npm run build` and GitHub Actions skip compiling
+ * Astro/Starlight components and emit only a standalone Material 3 Expressive
+ * maintenance screen to `dist/`.
+ */
+export const maintenance = {
+  enabled: false,
+  title: 'Site under maintenance',
+  message: 'We are currently performing scheduled maintenance and will be back online shortly.',
+  eta: '',
+} as const;
+
+/**
  * Disfora embedded comments configuration (guest comments enabled in Disfora
  * dashboard, floating auth button disabled, isolated per-page threads).
  *

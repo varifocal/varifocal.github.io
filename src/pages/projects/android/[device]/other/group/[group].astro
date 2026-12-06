@@ -1,0 +1,327 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+import Base from '../../../../../../layouts/Base.astro';
+import Icon from '../../../../../../components/Icon.astro';
+import ReleaseLogo from '../../../../../../components/ReleaseLogo.astro';
+import {
+  detectReleaseBrand,
+  detectReleaseGroup,
+  groupLogoBrand,
+  releaseGroupMeta,
+  releaseGroupOrder,
+  type ReleaseGroupId,
+} from '../../../../../../lib/brands';
+import { extraFilePath, getDevices, curatedSlug, type Device } from '../../../../../../lib/data';
+import { plural } from '../../../../../../lib/format';
+import { morphStyle } from '../../../../../../lib/shapes';
+import { url, vtName } from '../../../../../../lib/url';
+
+export async function getStaticPaths() {
+  const devices = await getDevices();
+  const paths: Array<{
+    params: { device: string; group: ReleaseGroupId };
+    props: { device: Device; group: ReleaseGroupId };
+  }> = [];
+
+  for (const device of devices) {
+    const presentGroups = new Set<ReleaseGroupId>();
+    for (const item of device.data.extras) {
+      presentGroups.add(detectReleaseGroup(`${item.name} ${item.summary} ${item.tag ?? ''}`));
+    }
+    for (const group of releaseGroupOrder) {
+      if (presentGroups.has(group)) {
+        paths.push({
+          params: { device: device.id, group },
+          props: { device, group },
+        });
+      }
+    }
+  }
+
+  return paths;
+}
+
+interface Props {
+  device: Device;
+  group: ReleaseGroupId;
+}
+
+const { device, group } = Astro.props;
+const { name, codename, guide, extras } = device.data;
+const groupMeta = releaseGroupMeta[group];
+const logoBrand = groupLogoBrand(group);
+const items = extras.filter((item) => detectReleaseGroup(`${item.name} ${item.summary} ${item.tag ?? ''}`) === group);
+
+const iconFor = (kind: string) =>
+  kind === 'zip' || kind === 'tar'
+    ? 'folder_zip'
+    : kind === 'img' || kind === 'apk'
+      ? 'deployed_code'
+      : 'open_in_new';
+---
+
+<Base
+  title={`${groupMeta.label} · Other files & Root for ${name}`}
+  description={`${groupMeta.label} packages and utilities for ${device.data.brand} ${name} (${codename}).`}
+  searchTitle={`${groupMeta.label} for ${device.data.brand} ${name}`}
+  trail={[
+    { label: 'Android', href: '/projects/android/', transitionName: 'section-android' },
+    {
+      label: name,
+      sub: codename,
+      href: `/projects/android/${device.id}/`,
+      icon: 'smartphone',
+      chip: true,
+      transitionName: vtName('device', device.id),
+    },
+    {
+      label: 'Other files & Root',
+      href: `/projects/android/${device.id}/other/`,
+      icon: 'folder',
+      transitionName: vtName('crumb-other', device.id),
+    },
+    {
+      label: groupMeta.label,
+      icon: logoBrand ? 'deployed_code' : 'folder_open',
+      transitionName: vtName('crumb-other-group', device.id, group),
+    },
+  ]}
+>
+  <section class="page intro">
+    <header
+      class:list={['panel', `role-${groupMeta.role}`, 'morph-host']}
+      style={`view-transition-name: ${vtName('other-group', device.id, group)}`}
+    >
+      <span class="decor morph" style={`${morphStyle('Circle', 'Sunny')}; --spin: 36s`} aria-hidden="true"></span>
+      <span class="shape-icon" style={morphStyle('Cookie9Sided', 'Sunny')} aria-hidden="true">
+        {logoBrand ? <ReleaseLogo brand={logoBrand} size="hero" /> : <Icon name="folder_open" fill />}
+      </span>
+      <div class="panel-text">
+        <h1>{groupMeta.label}</h1>
+        <p>
+          Other files &amp; Root for {name} ({codename}) · {plural(items.length, 'file')}
+        </p>
+      </div>
+      <a class="btn btn-m guide" href={url(guide)}>
+        <Icon name="menu_book" />
+        Read the guide
+      </a>
+    </header>
+  </section>
+
+  <section class="page files" aria-label={`${groupMeta.label} files`}>
+    <ul class="list-group">
+      {
+        items.map((item, i) => {
+          const slug = curatedSlug(item.name);
+          const brand = detectReleaseBrand(`${item.name} ${item.summary} ${item.tag ?? ''} ${item.folder}`);
+          return (
+            <li class="rise" style={`--i: ${i}`}>
+              <a
+                class="list-row item-row morph-host"
+                href={url(extraFilePath(device.id, item.name))}
+                style={`view-transition-name: ${vtName('extra', device.id, slug)}`}
+              >
+                <span
+                  class="shape-icon"
+                  style={`${morphStyle(i % 2 === 0 ? 'Clover4Leaf' : 'Cookie9Sided', 'Sunny')}; --i: ${i}`}
+                  aria-hidden="true"
+                >
+                  <ReleaseLogo brand={brand} size="card" />
+                </span>
+                <span class="item-copy">
+                  <span class="item-head">
+                    <span class="item-name">{item.name}</span>
+                    {item.tag && <span class="badge badge-official">{item.tag}</span>}
+                    {item.size && <span class="badge">{item.size}</span>}
+                  </span>
+                  <span class="item-desc">{item.summary}</span>
+                </span>
+                <span class="item-trail" aria-hidden="true">
+                  <span class="trail-kind">
+                    <Icon name={iconFor(item.kind)} fill />
+                  </span>
+                  <Icon name="arrow_forward" class="list-row-arrow" />
+                </span>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+    <div class="actions button-group">
+      <a class="btn btn-outlined btn-m" href={url(`/projects/android/${device.id}/other/`)}>
+        <Icon name="arrow_back" />
+        All other file groups
+      </a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .intro {
+    display: grid;
+    gap: 20px;
+    padding-block: clamp(1.5rem, 4vw, 2.5rem) 2rem;
+  }
+
+  .panel {
+    view-transition-class: morph;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px 24px;
+    padding: clamp(24px, 4vw, 40px);
+    overflow: hidden;
+    border-radius: var(--shape-xxl);
+    background-color: var(--container);
+    color: var(--on-container);
+  }
+
+  .role-primary {
+    --container: var(--md-sys-color-primary-container);
+    --on-container: var(--md-sys-color-on-primary-container);
+    --accent: var(--md-sys-color-primary);
+    --on-accent: var(--md-sys-color-on-primary);
+  }
+
+  .role-secondary {
+    --container: var(--md-sys-color-secondary-container);
+    --on-container: var(--md-sys-color-on-secondary-container);
+    --accent: var(--md-sys-color-secondary);
+    --on-accent: var(--md-sys-color-on-secondary);
+  }
+
+  .role-tertiary {
+    --container: var(--md-sys-color-tertiary-container);
+    --on-container: var(--md-sys-color-on-tertiary-container);
+    --accent: var(--md-sys-color-tertiary);
+    --on-accent: var(--md-sys-color-on-tertiary);
+  }
+
+  .decor {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: -60%;
+    inset-inline-end: -6%;
+    block-size: 200%;
+    aspect-ratio: 1;
+    background-color: var(--accent);
+    opacity: 0.22;
+  }
+
+  .panel .shape-icon {
+    --shape-icon-size: 80px;
+    --shape-bg: var(--accent);
+    --shape-fg: var(--on-accent);
+  }
+
+  .panel .shape-icon :global(.release-logo) {
+    inline-size: 46px;
+    block-size: 46px;
+    padding: 0;
+    border-radius: 0;
+    --logo-bg: transparent;
+    --logo-fg: currentColor;
+    --logo-frame: color-mix(in srgb, currentColor 24%, transparent);
+    --logo-circle: color-mix(in srgb, currentColor 24%, transparent);
+  }
+
+  .panel-text {
+    flex: 1;
+    min-inline-size: min(100%, 14rem);
+  }
+
+  h1 {
+    font: var(--type-display-s-em);
+    font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+    letter-spacing: -0.015em;
+  }
+
+  .panel-text p {
+    font: var(--type-body-l);
+    margin-block-start: 4px;
+  }
+
+  .guide {
+    --btn-bg: var(--accent);
+    --btn-fg: var(--on-accent);
+  }
+
+  .files {
+    display: grid;
+    gap: 24px;
+  }
+
+  .item-row {
+    align-items: start;
+  }
+
+  .item-row .shape-icon {
+    --shape-icon-size: 56px;
+    --shape-bg: var(--md-sys-color-secondary-container);
+    --shape-fg: var(--md-sys-color-on-secondary-container);
+  }
+
+  .item-row .shape-icon :global(.release-logo) {
+    inline-size: 32px;
+    block-size: 32px;
+    padding: 0;
+    border-radius: 0;
+    --logo-bg: transparent;
+    --logo-fg: currentColor;
+    --logo-frame: color-mix(in srgb, currentColor 24%, transparent);
+    --logo-circle: color-mix(in srgb, currentColor 24%, transparent);
+  }
+
+  .item-copy {
+    display: grid;
+    gap: 4px;
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .item-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+  }
+
+  .item-name {
+    font: var(--type-title-m-em);
+  }
+
+  .item-desc {
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .item-trail {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    align-self: center;
+  }
+
+  .trail-kind {
+    display: grid;
+    place-items: center;
+    inline-size: 38px;
+    block-size: 38px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    --icon-size: 19px;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+</style>

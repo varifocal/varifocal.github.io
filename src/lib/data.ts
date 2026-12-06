@@ -174,6 +174,14 @@ export function extraFilePath(device: string, name: string): string {
   return `/projects/android/${device}/other/${curatedSlug(name)}/`;
 }
 
+export function categoryGroupPath(device: string, category: CategoryId, group: string): string {
+  return `/projects/android/${device}/${category}/group/${group}/`;
+}
+
+export function otherGroupPath(device: string, group: string): string {
+  return `/projects/android/${device}/other/group/${group}/`;
+}
+
 /** Which install guide covers a category. */
 export function guideFor(device: string, category: CategoryId): string | undefined {
   if (device === 'marino') {

@@ -266,10 +266,12 @@ const letters: [string, number, number, number, number, number, number, number][
     margin-inline-start: -0.02em;
     max-inline-size: 100%;
     transform-origin: 0% 100%;
+    will-change: transform, opacity;
   }
 
   .letter {
     display: inline-block;
+    will-change: transform, opacity;
     font-family: var(--font-sans);
     font-style: normal;
     font-size: calc(var(--size) * 1em);

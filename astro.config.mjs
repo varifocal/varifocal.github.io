@@ -37,6 +37,7 @@ export default defineConfig({
       },
       components: {
         EditLink: './src/components/starlight/EditLink.astro',
+        Footer: './src/components/starlight/Footer.astro',
         Head: './src/components/starlight/Head.astro',
         Header: './src/components/starlight/Header.astro',
         PageFrame: './src/components/starlight/PageFrame.astro',

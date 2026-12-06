@@ -866,9 +866,9 @@ starlight-toc a[aria-current='true'] {
 }
 
 mobile-starlight-toc nav {
-  background-color: color-mix(in srgb, var(--md-sys-color-background) 92%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background-color: color-mix(in srgb, var(--md-sys-color-background) 95%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   border-color: transparent;
 }
 

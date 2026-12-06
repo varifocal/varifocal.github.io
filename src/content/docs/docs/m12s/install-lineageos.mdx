@@ -1,0 +1,38 @@
+---
+title: Install ROMs on Galaxy M12
+description: Install crDroid 13.1 or Project Infinity X 4.2 (Android 17) on the Samsung Galaxy M12 (SM-M127F, m12s).
+---
+
+{/* SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE. */}
+
+import { Aside } from '@astrojs/starlight/components';
+import InteractiveGuide from '../../../../components/mdx/InteractiveGuide.astro';
+
+This guide covers clean-flashing Android 17 custom ROMs (**Project Infinity X 4.2** or **crDroid 13.1**) on the **Samsung Galaxy M12 (`SM-M127F` / `m12s`)**.
+
+<InteractiveGuide device="Samsung Galaxy M12 (SM-M127F · m12s)" defaultTrack="rom" />
+
+## Prerequisites
+
+- Unlocked bootloader (see [Unlock the bootloader](/docs/a12s/unlock-bootloader/) — the Exynos 850 Download Mode unlock steps are identical).
+- Stock One UI 5.1 (Android 13) vendor/bootloader base installed before flashing.
+- Matching recovery + `vbmeta.tar` and ROM zip from [Galaxy M12 ROMs](/projects/android/m12s/roms/).
+
+<Aside type="caution" title="First install requires Format Data">
+  Moving from Stock One UI or switching between ROMs requires **Factory reset -> Format data / factory reset** in recovery to clear stock encryption keys.
+</Aside>
+
+## Flashing steps
+
+1. Boot into **Download Mode** (`Volume Up + Volume Down` while plugging in USB) and flash `recovery.img` + `vbmeta.tar` using Odin or Heimdall.
+2. Immediately hold **Volume Up + Power** to boot into the custom recovery.
+3. Choose **Factory reset -> Format data / factory reset** and confirm.
+4. Select **Apply update -> Apply from ADB** and sideload the ROM archive:
+
+```sh
+adb sideload rom-m12s.zip
+```
+
+5. If flashing optional addons (GApps or Magisk), reboot back to recovery when prompted before sideloading them, then select **Reboot system now**.
+
+Next: [Flash a custom kernel on Galaxy M12](../flash-kernel/).

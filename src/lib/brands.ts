@@ -31,6 +31,42 @@ export const releaseBrandMeta: Record<ReleaseBrand, { label: string }> = {
   tool: { label: 'Android Package' },
 };
 
+/** Grouping identifiers for category and extra-file subpages; unrecognized items fall into 'uncategorized'. */
+export type ReleaseGroupId = Exclude<ReleaseBrand, 'tool'> | 'uncategorized';
+
+export const releaseGroupOrder: ReleaseGroupId[] = [
+  'lineageos',
+  'evox',
+  'infinity',
+  'crdroid',
+  'penguin',
+  'muru',
+  'sukisu',
+  'kernelsu',
+  'twrp',
+  'magisk',
+  'gapps',
+  'uncategorized',
+];
+
+export const releaseGroupMeta: Record<
+  ReleaseGroupId,
+  { label: string; desc: string; role: 'primary' | 'secondary' | 'tertiary' }
+> = {
+  lineageos: { label: 'LineageOS', desc: 'LineageOS builds and packages.', role: 'primary' },
+  evox: { label: 'Evolution X', desc: 'Evolution X ROM builds.', role: 'secondary' },
+  infinity: { label: 'Project Infinity X', desc: 'Project Infinity X ROM builds.', role: 'tertiary' },
+  crdroid: { label: 'crDroid', desc: 'crDroid ROM builds.', role: 'primary' },
+  penguin: { label: 'Penguin OS', desc: 'Penguin OS ROM builds.', role: 'secondary' },
+  muru: { label: 'Muru', desc: 'Muru custom kernel releases.', role: 'tertiary' },
+  sukisu: { label: 'SukiSU Ultra', desc: 'SukiSU Ultra kernel builds.', role: 'primary' },
+  kernelsu: { label: 'KernelSU', desc: 'KernelSU builds and modules.', role: 'secondary' },
+  twrp: { label: 'TWRP', desc: 'Team Win Recovery Project images.', role: 'primary' },
+  magisk: { label: 'Magisk', desc: 'Magisk, Zygisk, and root modules.', role: 'primary' },
+  gapps: { label: 'Open GApps', desc: 'Google Apps packages and Play helpers.', role: 'tertiary' },
+  uncategorized: { label: 'No category', desc: 'Uncategorized builds, files, and utilities.', role: 'secondary' },
+};
+
 /** Detects the best matching Android project logo from a release title, tag, or category. */
 export function detectReleaseBrand(text: string, fallbackCategory?: string): ReleaseBrand {
   const s = text.toLowerCase();
@@ -48,4 +84,14 @@ export function detectReleaseBrand(text: string, fallbackCategory?: string): Rel
   if (fallbackCategory === 'recoveries') return 'twrp';
   if (fallbackCategory === 'kernels') return 'kernelsu';
   return 'tool';
+}
+
+/** Detects the release group for category/more grouping, falling back to 'uncategorized'. */
+export function detectReleaseGroup(text: string): ReleaseGroupId {
+  const brand = detectReleaseBrand(text);
+  return brand === 'tool' ? 'uncategorized' : brand;
+}
+
+export function groupLogoBrand(group: ReleaseGroupId): ReleaseBrand | null {
+  return group === 'uncategorized' ? null : group;
 }
