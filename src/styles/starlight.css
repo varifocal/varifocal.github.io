@@ -321,28 +321,6 @@
   padding-block-start: 0.5rem;
 }
 
-.content-panel + .content-panel .sl-markdown-content > :nth-child(1),
-.content-panel + .content-panel .sl-markdown-content > :nth-child(2),
-.content-panel + .content-panel .sl-markdown-content > :nth-child(3),
-.content-panel + .content-panel .sl-markdown-content > :nth-child(4),
-.content-panel + .content-panel .sl-markdown-content > :nth-child(5),
-.content-panel + .content-panel .sl-markdown-content > :nth-child(6) {
-  animation:
-    vf-rise var(--spring-default-spatial) both,
-    vf-fade var(--spring-default-effects) both;
-}
-
-.content-panel + .content-panel .sl-markdown-content > :nth-child(1) { animation-delay: 40ms; }
-.content-panel + .content-panel .sl-markdown-content > :nth-child(2) { animation-delay: 80ms; }
-.content-panel + .content-panel .sl-markdown-content > :nth-child(3) { animation-delay: 120ms; }
-.content-panel + .content-panel .sl-markdown-content > :nth-child(4) { animation-delay: 160ms; }
-.content-panel + .content-panel .sl-markdown-content > :nth-child(5) { animation-delay: 200ms; }
-.content-panel + .content-panel .sl-markdown-content > :nth-child(6) { animation-delay: 240ms; }
-
-:root[data-motion='lite'] .content-panel + .content-panel .sl-markdown-content > * {
-  animation: none;
-}
-
 /* Strict Material 3 Expressive Markdown typography, containment & color roles */
 .sl-markdown-content {
   view-transition-name: docs-content;

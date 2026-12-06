@@ -280,31 +280,24 @@
   animation: vf-vt-in var(--spring-default-effects) both;
 }
 
-/* Docs main content: clean vertical fade-up on enter, fade-out on leave (never slide from left). */
+/* Docs main content: pure isolated fade-in / fade-out (hero .panel above still morphs from left). */
 ::view-transition-group(docs-content) {
   animation: none;
+  z-index: 5;
+}
+
+::view-transition-old(docs-content),
+::view-transition-new(docs-content) {
+  block-size: 100%;
+  inline-size: 100%;
+  object-fit: none;
+  object-position: top left;
 }
 
 ::view-transition-old(docs-content) {
-  animation:
-    vf-vt-out var(--spring-fast-effects) both,
-    vf-docs-out var(--spring-fast-spatial) both;
+  animation: vf-vt-out var(--spring-fast-effects) both;
 }
 
 ::view-transition-new(docs-content) {
-  animation:
-    vf-vt-in var(--spring-default-effects) both,
-    vf-docs-in var(--spring-default-spatial) both;
-}
-
-@keyframes vf-docs-in {
-  from {
-    translate: 0 20px;
-  }
-}
-
-@keyframes vf-docs-out {
-  to {
-    translate: 0 -12px;
-  }
+  animation: vf-vt-in var(--spring-default-effects) both;
 }
