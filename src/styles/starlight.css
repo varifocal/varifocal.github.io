@@ -349,6 +349,7 @@
   color: var(--md-sys-color-on-surface);
   font: var(--type-body-l);
   letter-spacing: var(--track-body-l);
+  line-height: 1.7;
   overflow-wrap: break-word;
   font-variation-settings: var(--font-rond-body);
 }
@@ -357,10 +358,15 @@
   margin-top: 0 !important;
 }
 
+.sl-markdown-content > * + * {
+  margin-top: 1.25rem;
+}
+
 .sl-markdown-content :is(p, li):not(:where(.not-content *)) {
   color: var(--md-sys-color-on-surface);
   font: var(--type-body-l);
   letter-spacing: var(--track-body-l);
+  line-height: 1.7;
 }
 
 .sl-markdown-content :is(ul, ol):not(:where(.not-content *)) {
@@ -368,7 +374,7 @@
 }
 
 .sl-markdown-content li + li:not(:where(.not-content *)) {
-  margin-top: 0.5rem;
+  margin-top: 0.75rem;
 }
 
 .sl-markdown-content li:not(:where(.not-content *))::marker {
@@ -398,9 +404,9 @@
 .sl-markdown-content > h2:not(:where(.not-content *)),
 .sl-markdown-content section > h2:not(:where(.not-content *)) {
   position: relative;
-  margin-top: 2.25rem;
-  margin-bottom: 1rem;
-  padding-bottom: 0.65rem;
+  margin-top: 3rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 
@@ -418,18 +424,26 @@
 }
 
 .sl-markdown-content .sl-heading-wrapper.level-h3 {
-  margin-top: 1.75rem;
-  margin-bottom: 0.6rem;
+  margin-top: 2.25rem;
+  margin-bottom: 0.85rem;
 }
 
 .sl-markdown-content .sl-heading-wrapper.level-h4 {
-  margin-top: 1.35rem;
-  margin-bottom: 0.45rem;
+  margin-top: 1.75rem;
+  margin-bottom: 0.65rem;
 }
 
 .sl-markdown-content .sl-heading-wrapper.level-h5 {
-  margin-top: 1.1rem;
-  margin-bottom: 0.35rem;
+  margin-top: 1.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.sl-markdown-content :is(.card-grid, .starlight-aside, .expressive-code) {
+  margin-block: 1.65rem;
+}
+
+.sl-markdown-content .card-grid {
+  gap: 1.15rem;
 }
 
 .sl-markdown-content h2:not(:where(.not-content *)) {

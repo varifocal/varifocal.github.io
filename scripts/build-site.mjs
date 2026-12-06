@@ -32,7 +32,7 @@ function readMaintenanceConfig() {
     message: readStringField(
       maintBlock,
       'message',
-      'Sorry for the disappointing visit. We are reworking things behind the scenes and will be back shortly.',
+      'Sorry for the disappointing visit. I am reworking things behind the scenes and will be back shortly.',
     ),
     eta: readStringField(maintBlock, 'eta', ''),
   };
@@ -483,7 +483,7 @@ function renderOopsHtml({ siteName, title, message, eta }) {
         <article class="card">
           <div class="card-copy">
             <h2>Back online soon</h2>
-            <p>We are polishing pages, docs, and Material 3 Expressive details behind the scenes. Thanks for your patience.</p>
+            <p>I am polishing pages, docs, and Material 3 Expressive details behind the scenes. Thanks for your patience.</p>
           </div>
           <div class="actions">
             <button type="button" class="btn btn-filled" onclick="location.href='/'">Try again</button>
