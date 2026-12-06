@@ -37,8 +37,8 @@ export const site = {
  */
 export const maintenance = {
   enabled: false,
-  title: 'Site under maintenance',
-  message: 'We are currently performing scheduled maintenance and will be back online shortly.',
+  title: 'Site is being reworked',
+  message: 'Sorry for the disappointing visit. We are reworking things behind the scenes and will be back shortly.',
   eta: '',
 } as const;
 
