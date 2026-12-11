@@ -7,10 +7,6 @@
  * Classifies every route on the site into a semantic node and returns a
  * deliberate M3 Expressive transition type for every main and edge-case route
  * pair, falling back cleanly to 'organic' whenever no explicit pair applies.
- *
- * Also exported as a self-contained inline snippet (`transitionResolverJs`)
- * so SharedHead.astro can run it synchronously inside `pagereveal` before the
- * browser captures the incoming View Transition snapshot.
  */
 
 export type TransitionType =
@@ -43,7 +39,6 @@ window.__vfResolveTransition = function(fromRaw, toRaw, source) {
     if (p === '/') return { kind: 'home', tab: 0, depth: 0 };
     if (p === '/projects/') return { kind: 'projects', tab: 1, depth: 1 };
     if (p === '/projects/android/') return { kind: 'android-hub', tab: 2, depth: 1 };
-    if (p === '/projects/android/test/') return { kind: 'android-test', tab: 2, depth: 2 };
 
     const a = p.match(/^\\/projects\\/android\\/([^/]+)\\/(.*)$/);
     if (a) {
@@ -81,24 +76,16 @@ window.__vfResolveTransition = function(fromRaw, toRaw, source) {
   if (f.kind === 'blog-board' && t.kind === 'blog-index') return 'tab-left';
 
   // Build detail expand / collapse
-  if (t.kind === 'android-build' && (f.kind === 'android-group' || f.kind === 'android-category' || f.kind === 'android-test' || f.kind === 'docs-meta')) {
+  if (t.kind === 'android-build' && (f.kind === 'android-group' || f.kind === 'android-category' || f.kind === 'docs-meta')) {
     return 'detail-expand';
   }
-  if (f.kind === 'android-build' && (t.kind === 'android-group' || t.kind === 'android-category' || t.kind === 'android-test' || t.kind === 'docs-meta')) {
+  if (f.kind === 'android-build' && (t.kind === 'android-group' || t.kind === 'android-category' || t.kind === 'docs-meta')) {
     return 'detail-collapse';
   }
 
   // Blog post expand / collapse
   if (f.kind === 'blog-index' && t.kind === 'blog-post') return 'detail-expand';
   if (f.kind === 'blog-post' && t.kind === 'blog-index') return 'detail-collapse';
-
-  // Test builds sheet rise / dismiss
-  if (t.kind === 'android-test' && (f.kind === 'android-hub' || f.kind === 'android-device' || f.kind === 'home')) {
-    return 'sheet-up';
-  }
-  if (f.kind === 'android-test' && (t.kind === 'android-hub' || t.kind === 'android-device' || t.kind === 'home')) {
-    return 'sheet-down';
-  }
 
   // Docs & reference crossfade between sibling articles
   if ((f.kind === 'docs-article' || f.kind === 'docs-meta') && (t.kind === 'docs-article' || t.kind === 'docs-meta')) {

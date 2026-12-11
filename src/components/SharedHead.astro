@@ -3,8 +3,8 @@
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 /**
  * Head tags every page needs, Starlight or not: font preloads, M3 Expressive
- * spring motion tokens, zero-FOUC theme + smart potato detection bootstrap,
- * and hardcoded cross-document route-pair View Transition hook.
+ * spring motion tokens, smart potato detection bootstrap, and hardcoded
+ * cross-document route-pair View Transition hook.
  */
 import sansUrl from '../assets/fonts/google-sans-flex.woff2?url';
 import iconsUrl from '../assets/fonts/material-symbols-rounded.woff2?url';
@@ -15,7 +15,7 @@ const motion = motionCss();
 ---
 
 <meta name="theme-color" content="#1a1313" />
-<meta name="color-scheme" content="dark light" />
+<meta name="color-scheme" content="dark" />
 <link rel="preload" href={sansUrl} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={iconsUrl} as="font" type="font/woff2" crossorigin />
 <script
@@ -93,9 +93,10 @@ const motion = motionCss();
 <style is:inline set:html={motion}></style>
 <script is:inline set:html={transitionResolverJs}></script>
 <script is:inline>
-  // Pre-paint Theme + Smart Potato Detection + Route-Pair Transition bootstrap.
+  // Pre-paint Smart Potato Detection + Route-Pair Transition bootstrap.
   (() => {
     const root = document.documentElement;
+    root.dataset.theme = 'dark';
     const read = (store, key) => {
       try {
         return window[store].getItem(key);
@@ -109,17 +110,7 @@ const motion = motionCss();
       } catch {}
     };
 
-    // 1. Theme bootstrap (zero FOUC)
-    const rawTheme = read('localStorage', 'vf-theme') || 'dark';
-    const themePref = rawTheme === 'light' || rawTheme === 'auto' ? rawTheme : 'dark';
-    const resolvedTheme =
-      themePref === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : themePref;
-    root.dataset.themePref = themePref;
-    root.dataset.theme = resolvedTheme;
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', resolvedTheme === 'light' ? '#fff8f7' : '#1a1313');
-
-    // 2. Explicit URL recovery override (?mode=bare | lite | full | auto)
+    // 1. Explicit URL recovery override (?mode=bare | lite | full | auto)
     try {
       const modeParam = new URLSearchParams(location.search).get('mode');
       if (modeParam === 'bare') {
@@ -136,7 +127,7 @@ const motion = motionCss();
       }
     } catch {}
 
-    // 3. Bare HTML fallback
+    // 2. Bare HTML fallback
     const stripStyles = () => {
       root.dataset.bare = '1';
       root.dataset.motion = 'lite';
@@ -150,7 +141,7 @@ const motion = motionCss();
       window.addEventListener('load', stripStyles);
     }
 
-    // 4. Smart multi-signal potato detection
+    // 3. Smart multi-signal potato detection
     const nav = navigator;
     let score = 0;
     let reason = 'capable';
@@ -210,7 +201,7 @@ const motion = motionCss();
     root.dataset.motionPref = validPref;
     root.dataset.motion = root.dataset.bare === '1' ? 'lite' : validPref === 'auto' ? autoMode : validPref;
 
-    // 5. Incoming cross-document View Transition handler (hardcoded route-pairs + organic fallback)
+    // 4. Incoming cross-document View Transition handler (hardcoded route-pairs + organic fallback)
     window.addEventListener('pagereveal', (event) => {
       const vt = event.viewTransition;
       if (!vt) return;

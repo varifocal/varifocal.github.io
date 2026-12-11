@@ -1,20 +1,20 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
-import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Base from '../layouts/Base.astro';
 import BuildBadges from '../components/BuildBadges.astro';
 import Icon from '../components/Icon.astro';
+import ReleaseLogo from '../components/ReleaseLogo.astro';
+import { detectReleaseBrand, detectReleaseGroup } from '../lib/brands';
 import { categories } from '../lib/categories';
-import { detectReleaseGroup } from '../lib/brands';
 import { buildPath, getBuilds, getDevices, latestOfficial } from '../lib/data';
-import { formatDate } from '../lib/format';
+import { formatDate, plural } from '../lib/format';
 import { morphStyle } from '../lib/shapes';
 import { url } from '../lib/url';
 
-// Every published build across devices, newest first, grouped by month.
 const [builds, devices] = await Promise.all([getBuilds(), getDevices()]);
 const deviceName = new Map(devices.map((device) => [device.id, device.data.name]));
-const month = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 const latestIds = new Set<string>();
 const byGroupKey = new Map<string, typeof builds>();
@@ -30,127 +30,433 @@ for (const list of byGroupKey.values()) {
 
 const groups = new Map<string, typeof builds>();
 for (const build of builds) {
-  const key = month.format(build.data.publishedAt);
+  const key = monthFmt.format(build.data.publishedAt);
   groups.set(key, [...(groups.get(key) ?? []), build]);
 }
+
+const activeDevices = devices.filter((d) => builds.some((b) => b.data.device === d.id));
+const latestDate = builds[0]?.data.publishedAt ? formatDate(builds[0].data.publishedAt) : '—';
 ---
 
-<StarlightPage
-  frontmatter={{
-    title: 'Changelog',
-    description: 'Every ROM, recovery and kernel release, newest first.',
-    tableOfContents: false,
-  }}
+<Base
+  title="Changelog"
+  description="Every ROM, recovery and kernel release shipped by Varifocal, newest first."
+  trail={[
+    { label: 'Help', href: '/support/' },
+    { label: 'Changelog', icon: 'history', chip: true, transitionName: 'section-changelog' },
+  ]}
 >
-  <p>
-    Every build shipped for every phone, newest first. Open any entry for its notes, zips, and SHA-256 hashes.
-  </p>
+  <section class="page cl-head">
+    <header class="cl-banner morph-host rise">
+      <span class="cl-decor morph" style={`${morphStyle('Clover4Leaf', 'Sunny')}; --spin: 48s`} aria-hidden="true"></span>
+      <div class="cl-banner-copy">
+        <p class="eyebrow">Release stream</p>
+        <h1 class="display">Changelog</h1>
+        <p class="lede">
+          Every ROM, kernel, and recovery build shipped across devices — newest first, with direct links to checksums and zips.
+        </p>
+      </div>
+      <dl class="cl-stats">
+        <div>
+          <dt>Total builds</dt>
+          <dd>{builds.length}</dd>
+        </div>
+        <div>
+          <dt>Devices</dt>
+          <dd>{activeDevices.length}</dd>
+        </div>
+        <div>
+          <dt>Last shipped</dt>
+          <dd>{latestDate}</dd>
+        </div>
+      </dl>
+    </header>
 
-  <div class="not-content timeline">
+    <div class="cl-controls" data-cl-controls>
+      <div class="filter-pills" role="group" aria-label="Filter changelog by device">
+        <button type="button" class="filter-pill is-active state" data-cl-device="all">All devices</button>
+        {
+          activeDevices.map((d) => (
+            <button type="button" class="filter-pill state" data-cl-device={d.id}>
+              <Icon name="smartphone" />
+              <span>{d.data.name}</span>
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="filter-pills" role="group" aria-label="Filter changelog by channel">
+        <button type="button" class="filter-pill is-active state" data-cl-channel="all">All</button>
+        <button type="button" class="filter-pill state" data-cl-channel="official">Releases</button>
+        <button type="button" class="filter-pill state" data-cl-channel="test">Test</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="page cl-stream" data-cl-scope aria-label="Release timeline">
     {
       [...groups].map(([label, entries]) => (
-        <section>
-          <h2>{label}</h2>
-          <ol class="list-group">
-            {entries.map((build, i) => (
-              <li>
-                <a class="list-row morph-host" href={url(buildPath(build))}>
-                  <span
-                    class:list={['shape-icon', build.data.prerelease ? 'test' : 'official']}
-                    style={`${morphStyle(build.data.prerelease ? 'Clover4Leaf' : 'Cookie9Sided', 'Sunny')}; --i: ${i}`}
-                    aria-hidden="true"
-                  >
-                    <Icon name={build.data.prerelease ? 'science' : 'verified'} fill />
-                  </span>
-                  <span class="what">
-                    <span class="title">{build.data.title}</span>
-                    {build.data.subtitle && <span class="sub">{build.data.subtitle}</span>}
-                    <span class="tags">
-                      <BuildBadges prerelease={build.data.prerelease} latest={latestIds.has(build.id)} />
-                      <span class="where">
-                        {categories[build.data.category].singular} for {deviceName.get(build.data.device)} ·{' '}
-                        {formatDate(build.data.publishedAt)}
+        <div class="cl-month" data-cl-month>
+          <div class="cl-month-rail">
+            <span class="cl-month-dot" aria-hidden="true" />
+            <h2>{label}</h2>
+            <span class="cl-month-count">{plural(entries.length, 'build')}</span>
+          </div>
+
+          <ol class="cl-list">
+            {entries.map((build) => {
+              const brand = detectReleaseBrand(
+                `${build.data.title} ${build.data.subtitle ?? ''} ${build.data.tag}`,
+                build.data.category,
+              );
+              const isLatest = latestIds.has(build.id);
+              const channel = build.data.prerelease ? 'test' : 'official';
+              return (
+                <li data-cl-entry data-device={build.data.device} data-channel={channel}>
+                  <a class="cl-card state" href={url(buildPath(build))}>
+                    <ReleaseLogo brand={brand} size="card" class="cl-logo" />
+                    <span class="cl-copy">
+                      <span class="cl-top-line">
+                        <span class="cl-title">{build.data.title}</span>
+                        <BuildBadges prerelease={build.data.prerelease} latest={isLatest} />
+                      </span>
+                      {build.data.subtitle && <span class="cl-sub">{build.data.subtitle}</span>}
+                      <span class="cl-meta">
+                        <span>{deviceName.get(build.data.device)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{categories[build.data.category].singular}</span>
+                        <span aria-hidden="true">·</span>
+                        <time>{formatDate(build.data.publishedAt)}</time>
                       </span>
                     </span>
-                  </span>
-                  <Icon name="arrow_forward" class="list-row-arrow" />
-                </a>
-              </li>
-            ))}
+                    <Icon name="arrow_forward" class="cl-arrow" />
+                  </a>
+                </li>
+              );
+            })}
           </ol>
-        </section>
+        </div>
       ))
     }
-  </div>
-</StarlightPage>
 
-<style>
-  .timeline {
-    display: grid;
-    gap: 2.5rem;
-    margin-block-start: 2rem;
+    <p class="cl-empty" data-cl-empty hidden>No builds match that device and channel combination.</p>
+  </section>
+</Base>
+
+<script>
+  function initChangelogFilters() {
+    const scope = document.querySelector<HTMLElement>('[data-cl-scope]');
+    const controls = document.querySelector<HTMLElement>('[data-cl-controls]');
+    const emptyEl = document.querySelector<HTMLElement>('[data-cl-empty]');
+    if (!scope || !controls || scope.dataset.bound === '1') return;
+    scope.dataset.bound = '1';
+
+    let activeDevice = 'all';
+    let activeChannel = 'all';
+
+    const apply = () => {
+      let total = 0;
+      scope.querySelectorAll<HTMLElement>('[data-cl-month]').forEach((month) => {
+        let count = 0;
+        month.querySelectorAll<HTMLElement>('[data-cl-entry]').forEach((li) => {
+          const ok =
+            (activeDevice === 'all' || li.dataset.device === activeDevice) &&
+            (activeChannel === 'all' || li.dataset.channel === activeChannel);
+          li.hidden = !ok;
+          if (ok) {
+            count++;
+            total++;
+          }
+        });
+        month.hidden = count === 0;
+      });
+      if (emptyEl) emptyEl.hidden = total > 0;
+    };
+
+    controls.addEventListener('click', (event) => {
+      const devBtn = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-cl-device]');
+      if (devBtn) {
+        activeDevice = devBtn.dataset.clDevice ?? 'all';
+        controls.querySelectorAll<HTMLButtonElement>('[data-cl-device]').forEach((b) => {
+          b.classList.toggle('is-active', b === devBtn);
+        });
+        apply();
+        return;
+      }
+      const chBtn = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-cl-channel]');
+      if (chBtn) {
+        activeChannel = chBtn.dataset.clChannel ?? 'all';
+        controls.querySelectorAll<HTMLButtonElement>('[data-cl-channel]').forEach((b) => {
+          b.classList.toggle('is-active', b === chBtn);
+        });
+        apply();
+      }
+    });
   }
 
-  h2 {
-    margin-block-end: 1rem;
+  initChangelogFilters();
+  document.addEventListener('astro:after-swap', initChangelogFilters);
+</script>
+
+<style>
+  .cl-head {
+    display: grid;
+    gap: 18px;
+    padding-block: clamp(1.25rem, 3.5vw, 2.25rem) 1.5rem;
+  }
+
+  .cl-banner {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding: clamp(24px, 4vw, 40px);
+    border-radius: var(--shape-xxl);
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    overflow: hidden;
+  }
+
+  .cl-decor {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: -40%;
+    inset-inline-end: -8%;
+    inline-size: min(26rem, 60%);
+    aspect-ratio: 1;
+    background-color: var(--md-sys-color-secondary);
+    opacity: 0.16;
+    pointer-events: none;
+  }
+
+  .cl-banner-copy {
+    display: grid;
+    gap: 8px;
+    max-inline-size: 38rem;
+  }
+
+  .cl-banner .eyebrow,
+  .cl-banner .display,
+  .cl-banner .lede {
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .cl-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0;
+  }
+
+  .cl-stats > div {
+    display: grid;
+    gap: 2px;
+    min-inline-size: 6.5rem;
+    padding: 12px 16px;
+    border-radius: var(--shape-xl);
+    background-color: color-mix(in srgb, var(--md-sys-color-on-secondary-container) 10%, transparent);
+  }
+
+  .cl-stats dt {
+    font: var(--type-label-m);
+    opacity: 0.85;
+  }
+
+  .cl-stats dd {
+    margin: 0;
     font: var(--type-title-l-em);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cl-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+  }
+
+  .filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 40px;
+    padding: 0 15px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--type-label-l-em);
+    cursor: pointer;
+    --icon-size: 17px;
+    transition:
+      background-color var(--spring-fast-effects),
+      color var(--spring-fast-effects),
+      border-color var(--spring-fast-effects);
+  }
+
+  .filter-pill:hover {
+    background-color: var(--md-sys-color-surface-container-high);
     color: var(--md-sys-color-on-surface);
   }
 
-  .official {
-    --shape-bg: var(--md-sys-color-tertiary-container);
-    --shape-fg: var(--md-sys-color-on-tertiary-container);
+  .filter-pill.is-active {
+    border-color: transparent;
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
   }
 
-  .test {
-    --shape-bg: var(--md-sys-color-secondary-container);
-    --shape-fg: var(--md-sys-color-on-secondary-container);
-  }
-
-  .what {
+  .cl-stream {
     display: grid;
-    gap: 2px;
+    gap: 2.5rem;
+    padding-block-end: 2rem;
+  }
+
+  .cl-month {
+    display: grid;
+    gap: 14px;
+    padding-inline-start: clamp(14px, 2.5vw, 24px);
+    border-inline-start: 2px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 65%, transparent);
+  }
+
+  .cl-month-rail {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .cl-month-dot {
+    position: absolute;
+    inset-inline-start: calc(-1 * clamp(14px, 2.5vw, 24px) - 7px);
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-primary);
+    box-shadow: 0 0 0 4px var(--md-sys-color-background);
+  }
+
+  .cl-month-rail h2 {
+    font: var(--type-headline-s-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .cl-month-count {
+    padding: 3px 10px;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--type-label-m-em);
+  }
+
+  .cl-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cl-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
+    color: var(--md-sys-color-on-surface);
+    transition:
+      background-color var(--spring-default-effects),
+      border-color var(--spring-default-effects);
+  }
+
+  .cl-card:hover {
+    background-color: var(--md-sys-color-surface-container-high);
+    border-color: color-mix(in srgb, var(--md-sys-color-primary) 35%, var(--md-sys-color-outline-variant));
+  }
+
+  .cl-copy {
+    display: grid;
+    gap: 4px;
     min-inline-size: 0;
   }
 
-  .title {
-    font: var(--type-title-l-em);
-    color: var(--md-sys-color-on-surface);
+  .cl-top-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
   }
 
-  .sub {
+  .cl-title {
+    font: var(--type-title-m-em);
+    color: var(--md-sys-color-on-surface);
+    overflow-wrap: anywhere;
+  }
+
+  .cl-sub {
     font: var(--type-body-m);
     color: var(--md-sys-color-on-surface-variant);
     overflow-wrap: anywhere;
   }
 
-  .tags {
+  .cl-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 12px;
-    margin-block-start: 6px;
-    font: var(--type-label-l);
+    gap: 6px;
+    margin-block-start: 2px;
+    font: var(--type-label-m);
     color: var(--md-sys-color-on-surface-variant);
+    text-transform: capitalize;
   }
 
-  .where::first-letter {
-    text-transform: uppercase;
+  .cl-arrow {
+    color: var(--md-sys-color-outline);
+    --icon-size: 20px;
+    transition:
+      translate var(--spring-fast-spatial),
+      color var(--spring-fast-effects);
   }
 
-  @media (max-width: 34rem) {
-    .list-row {
-      grid-template-columns: minmax(0, 1fr);
+  .cl-card:hover .cl-arrow {
+    color: var(--md-sys-color-primary);
+    translate: 4px 0;
+  }
+
+  .cl-empty {
+    padding: 28px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    text-align: center;
+  }
+
+  @media (max-width: 40rem) {
+    .cl-banner {
+      padding: 22px;
+      border-radius: var(--shape-xl);
     }
 
-    .list-row .shape-icon,
-    .list-row-arrow {
+    .cl-card {
+      grid-template-columns: auto minmax(0, 1fr);
+      padding: 14px 16px;
+      gap: 12px;
+    }
+
+    .cl-arrow {
       display: none;
-    }
-
-    .title {
-      font: var(--type-title-m-em);
-      overflow-wrap: anywhere;
     }
   }
 </style>

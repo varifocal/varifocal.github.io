@@ -10,7 +10,7 @@ import CopyButton from '../../../../../components/CopyButton.astro';
 import DisforaComments from '../../../../../components/DisforaComments.astro';
 import Icon from '../../../../../components/Icon.astro';
 import ReleaseLogo from '../../../../../components/ReleaseLogo.astro';
-import { detectReleaseBrand, detectReleaseGroup, releaseBrandMeta, releaseGroupMeta } from '../../../../../lib/brands';
+import { detectReleaseBrand, detectReleaseGroup, groupLogoBrand, releaseBrandMeta, releaseGroupMeta } from '../../../../../lib/brands';
 import { categories, categoryIds, type CategoryId } from '../../../../../lib/categories';
 import {
   curatedSlug,
@@ -150,7 +150,8 @@ const curatedIcon = (kind: string) =>
     {
       label: releaseGroupLabel,
       href: `/projects/android/${device.id}/${category}/group/${releaseGroup}/`,
-      icon: prerelease ? 'science' : info.icon,
+      releaseBrand: groupLogoBrand(releaseGroup) ?? releaseBrand,
+      chip: true,
       transitionName: vtName('crumb-cat-group', device.id, category, releaseGroup),
     },
   ]}

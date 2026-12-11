@@ -3,28 +3,20 @@
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 import Icon from './Icon.astro';
 import LoadingIndicator from './LoadingIndicator.astro';
-import { quickDestinations } from '../lib/site';
-import { url } from '../lib/url';
 
 /**
- * Rebuilt Material 3 Expressive site search dialog.
- * - Powered by our build-time `/search-index.json` endpoint (works in dev, preview, and production).
- * - Covers every device, ROM, kernel, recovery, test build, doc guide, blog post, project, and page.
- * - Instant weighted multi-token + fuzzy matching, live category filter chips, safe DOM <mark>
- *   highlighting, FLIP container transform (with instant lite/reduced-motion fallback),
- *   and full keyboard & Android touch accessibility.
+ * Native Material 3 Expressive Search View.
+ * Clean docked/floating search sheet backed by `/search-index.json`,
+ * with instant weighted matching, understated category chips, and full
+ * keyboard + Android touch support.
  */
-
-const suggestions = ['LineageOS', 'a12s', 'test', 'kernel', 'TWRP', 'marino'] as const;
-const quickJumps = quickDestinations.slice(0, 4);
-const filterTabs = [
+const quickPicks = ['a12s', 'LineageOS', 'Evolution X', 'Muru', 'TWRP', 'marino'] as const;
+const filters = [
   { id: 'all', label: 'All' },
   { id: 'device', label: 'Devices' },
-  { id: 'build', label: 'ROMs & Kernels' },
-  { id: 'test', label: 'Test Builds' },
+  { id: 'build', label: 'Builds' },
   { id: 'guide', label: 'Guides' },
   { id: 'blog', label: 'Blog' },
-  { id: 'page', label: 'Pages' },
 ] as const;
 ---
 
@@ -40,56 +32,58 @@ const filterTabs = [
   <Icon name="search" />
 </button>
 
-<dialog class="search" aria-label="Search the site" data-search>
+<dialog class="search" aria-label="Search Varifocal" data-search>
   <div class="search-inner" data-search-inner>
     <form class="bar" method="dialog" role="search">
-      <Icon name="search" class="lead" />
+      <span class="lead-wrap" aria-hidden="true">
+        <Icon name="search" class="lead" />
+      </span>
       <input
         type="search"
         name="q"
-        placeholder="Search devices, ROMs, kernels, test builds, guides…"
+        placeholder="Search ROMs, phones, guides…"
         autocomplete="off"
         spellcheck="false"
         enterkeyhint="go"
         role="combobox"
-        aria-label="Search the site"
+        aria-label="Search Varifocal"
         aria-expanded="false"
         aria-autocomplete="list"
         aria-controls="vf-search-results"
         data-search-input
       />
       <button
-        class="btn btn-icon btn-xs clear"
+        class="clear-btn state"
         type="button"
         aria-label="Clear search"
         title="Clear search"
         data-search-clear
         hidden
       >
-        <Icon name="close" />
+        Clear
       </button>
       <button
         class="btn btn-icon btn-s close"
         type="button"
         aria-label="Close search"
-        title="Close search"
+        title="Close"
         data-search-close
       >
         <Icon name="close" />
       </button>
     </form>
 
-    <div class="filter-strip" role="tablist" aria-label="Filter search results" data-search-filters>
+    <div class="filter-row filter-pills" role="tablist" aria-label="Filter results" data-search-filters>
       {
-        filterTabs.map((tab, i) => (
+        filters.map((f, i) => (
           <button
             type="button"
             role="tab"
-            class:list={['filter-chip', i === 0 && 'is-active']}
+            class:list={['filter-pill', 'state', i === 0 && 'is-active']}
             aria-selected={i === 0 ? 'true' : 'false'}
-            data-search-filter={tab.id}
+            data-search-filter={f.id}
           >
-            {tab.label}
+            {f.label}
           </button>
         ))
       }
@@ -97,57 +91,26 @@ const filterTabs = [
 
     <div class="body">
       <div class="loading" data-search-loading hidden>
-        <LoadingIndicator label="Loading search index" />
-        <p>Loading search index…</p>
+        <LoadingIndicator label="Loading search" />
       </div>
 
       <ol class="results" id="vf-search-results" role="listbox" aria-label="Search results" data-search-results></ol>
 
-      <div class="empty-panel" data-search-empty>
-        <div class="chips-block">
-          <p class="block-label">Try searching</p>
-          <div class="chips">
-            {
-              suggestions.map((term) => (
-                <button type="button" class="btn btn-xs btn-tonal chip-btn" data-search-chip={term}>
-                  {term}
-                </button>
-              ))
-            }
-          </div>
-        </div>
-
-        <div class="jumps-block">
-          <p class="block-label">Quick jumps</p>
-          <ul class="jumps-grid">
-            {
-              quickJumps.map((item) => (
-                <li>
-                  <a class="jump-card state" href={url(item.href)} data-vt-source="search">
-                    <span class="jump-icon" aria-hidden="true">
-                      <Icon name={item.icon} fill />
-                    </span>
-                    <span class="jump-copy">
-                      <span class="jump-title">{item.label}</span>
-                      <span class="jump-sub">{item.sub}</span>
-                    </span>
-                    <Icon name="arrow_forward" class="jump-arrow" />
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
+      <div class="idle-state" data-search-empty>
+        <div class="search-chips">
+          {
+            quickPicks.map((term) => (
+              <button type="button" class="search-chip state" data-search-chip={term}>
+                <Icon name="search" />
+                <span>{term}</span>
+              </button>
+            ))
+          }
         </div>
       </div>
 
       <p class="status" data-search-status aria-live="polite" hidden></p>
     </div>
-
-    <footer class="foot" aria-hidden="true">
-      <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
-      <span><kbd>↵</kbd> open</span>
-      <span><kbd>Esc</kbd> close</span>
-    </footer>
   </div>
 </dialog>
 
@@ -155,6 +118,7 @@ const filterTabs = [
   import { warmIndicators } from '../scripts/loading';
 
   type SearchKind = 'device' | 'build' | 'test' | 'guide' | 'blog' | 'page';
+  type FilterId = 'all' | 'device' | 'build' | 'guide' | 'blog';
 
   interface SearchEntry {
     id: string;
@@ -193,7 +157,24 @@ const filterTabs = [
     let shellAnim: Animation | null = null;
     let innerAnim: Animation | null = null;
     let activeIdx = -1;
-    let activeFilter: 'all' | SearchKind = 'all';
+    let activeFilter: FilterId = 'all';
+
+    const iconForKind = (kind: SearchKind): string => {
+      switch (kind) {
+        case 'device':
+          return 'smartphone';
+        case 'test':
+          return 'science';
+        case 'build':
+          return 'download';
+        case 'guide':
+          return 'menu_book';
+        case 'blog':
+          return 'description';
+        default:
+          return 'description';
+      }
+    };
 
     const isReduced = () =>
       document.documentElement.dataset.motion === 'lite' ||
@@ -203,13 +184,10 @@ const filterTabs = [
       if (tSec <= 0) return 0;
       const wn = Math.sqrt(stiffness);
       if (dampingRatio < 1) {
-        const wd = wn * Math.sqrt(1 - dampingRatio * dampingRatio);
+        const sq = Math.sqrt(1 - dampingRatio * dampingRatio);
+        const wd = wn * sq;
         const decay = Math.exp(-dampingRatio * wn * tSec);
-        return (
-          1 -
-          decay *
-            (Math.cos(wd * tSec) + (dampingRatio / Math.sqrt(1 - dampingRatio * dampingRatio)) * Math.sin(wd * tSec))
-        );
+        return 1 - decay * (Math.cos(wd * tSec) + (dampingRatio / sq) * Math.sin(wd * tSec));
       }
       const decay = Math.exp(-wn * tSec);
       return 1 - decay * (1 + wn * tSec);
@@ -257,8 +235,6 @@ const filterTabs = [
 
     function scoreEntry(entry: PreparedEntry, tokens: string[], rawQuery: string): number {
       let score = 0;
-
-      // Bonus for full-phrase match in title
       if (entry.titleLc === rawQuery) score += 160;
       else if (entry.titleLc.startsWith(rawQuery)) score += 95;
       else if (entry.titleLc.includes(rawQuery)) score += 60;
@@ -274,7 +250,7 @@ const filterTabs = [
         else if (entry.kwLc.includes(tok)) tokenScore = 16;
         else if (tok.length >= 3 && isSubsequence(tok, entry.titleLc)) tokenScore = 9;
 
-        if (tokenScore === 0) return 0; // All tokens must match somewhere
+        if (tokenScore === 0) return 0;
         score += tokenScore;
       }
 
@@ -282,10 +258,6 @@ const filterTabs = [
     }
 
     function appendHighlighted(container: HTMLElement, text: string, tokens: string[]) {
-      if (!tokens.length) {
-        container.textContent = text;
-        return;
-      }
       const escaped = tokens
         .filter((t) => t.length >= 2)
         .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
@@ -335,7 +307,6 @@ const filterTabs = [
       list!.replaceChildren(
         ...results.map((result, i) => {
           const item = document.createElement('li');
-          item.style.setProperty('--i', String(Math.min(i, 8)));
           item.setAttribute('role', 'none');
 
           const link = document.createElement('a');
@@ -350,29 +321,42 @@ const filterTabs = [
             link.rel = 'noopener noreferrer';
           }
 
+          const lead = document.createElement('span');
+          lead.className = `res-icon tone-${result.tone}`;
+          lead.setAttribute('aria-hidden', 'true');
+          const glyph = document.createElement('span');
+          glyph.className = 'icon';
+          glyph.textContent = iconForKind(result.kind);
+          lead.append(glyph);
+
           const copy = document.createElement('span');
           copy.className = 'result-copy';
 
-          const badge = document.createElement('span');
-          badge.className = `kind tone-${result.tone}`;
-          badge.textContent = result.badge;
+          const titleRow = document.createElement('span');
+          titleRow.className = 'title-row';
 
           const title = document.createElement('span');
           title.className = 'title';
           appendHighlighted(title, result.title, tokens);
 
+          const badge = document.createElement('span');
+          badge.className = 'kind';
+          badge.textContent = result.badge;
+
+          titleRow.append(title, badge);
+
           const excerpt = document.createElement('span');
           excerpt.className = 'excerpt';
           appendHighlighted(excerpt, result.subtitle, tokens);
 
-          copy.append(badge, title, excerpt);
+          copy.append(titleRow, excerpt);
 
           const arrow = document.createElement('span');
           arrow.className = 'icon result-arrow';
           arrow.setAttribute('aria-hidden', 'true');
-          arrow.textContent = /^https?:\/\//i.test(result.url) ? 'open_in_new' : 'arrow_forward';
+          arrow.textContent = /^https?:\/\//i.test(result.url) ? 'arrow_outward' : 'arrow_forward';
 
-          link.append(copy, arrow);
+          link.append(lead, copy, arrow);
           link.addEventListener('pointerenter', () => setActiveResult(i));
           item.append(link);
           return item;
@@ -383,6 +367,12 @@ const filterTabs = [
         input!.removeAttribute('aria-activedescendant');
         input!.setAttribute('aria-expanded', 'false');
       }
+    }
+
+    function matchesFilter(entry: PreparedEntry, filter: FilterId): boolean {
+      if (filter === 'all') return true;
+      if (filter === 'build') return entry.kind === 'build' || entry.kind === 'test';
+      return entry.kind === filter;
     }
 
     async function runSearch() {
@@ -405,18 +395,17 @@ const filterTabs = [
         entries = await loadIndex();
       } catch {
         status!.hidden = false;
-        status!.textContent = 'Could not load the search index. Try refreshing the page.';
+        status!.textContent = 'Could not load search right now.';
         emptyPanel!.hidden = false;
         return;
       }
 
-      const pool = activeFilter === 'all' ? entries : entries.filter((e) => e.kind === activeFilter);
+      const pool = entries.filter((e) => matchesFilter(e, activeFilter));
       const rawLc = raw.toLowerCase();
       const tokens = rawLc.split(/\s+/).filter(Boolean);
 
       let matched: PreparedEntry[];
       if (tokens.length === 0) {
-        // User clicked a filter tab with no query: show top items in that category
         matched = [...pool].sort((a, b) => b.priority - a.priority || a.title.localeCompare(b.title));
       } else {
         matched = pool
@@ -426,18 +415,14 @@ const filterTabs = [
           .map((item) => item.entry);
       }
 
-      const shown = matched.slice(0, 18);
+      const shown = matched.slice(0, 16);
       render(shown, tokens);
 
-      status!.hidden = false;
       if (matched.length === 0) {
-        status!.textContent = raw
-          ? `Nothing found for "${raw}"${activeFilter !== 'all' ? ' in this category' : ''}.`
-          : 'No items in this category yet.';
-      } else if (matched.length > shown.length) {
-        status!.textContent = `Showing top ${shown.length} of ${matched.length} results`;
+        status!.hidden = false;
+        status!.textContent = raw ? `Nothing matched "${raw}".` : 'Nothing here yet.';
       } else {
-        status!.textContent = `${matched.length} result${matched.length === 1 ? '' : 's'}`;
+        status!.hidden = true;
       }
     }
 
@@ -467,9 +452,9 @@ const filterTabs = [
         source.style.visibility = 'hidden';
 
         const isStandard = document.documentElement.dataset.motion === 'standard';
-        const dur = isStandard ? 260 : 380;
-        const stiffness = isStandard ? 760 : 440;
-        const damping = isStandard ? 0.92 : 0.78;
+        const dur = isStandard ? 250 : 360;
+        const stiffness = isStandard ? 760 : 450;
+        const damping = isStandard ? 0.9 : 0.76;
         const steps = 16;
         const frames: Keyframe[] = [];
         for (let i = 0; i <= steps; i++) {
@@ -493,11 +478,10 @@ const filterTabs = [
         shellAnim = dialog!.animate(frames, { duration: dur, easing: 'linear' });
         innerAnim = inner!.animate(
           [
-            { opacity: 0, transform: 'scale(0.95)' },
-            { opacity: 0, transform: 'scale(0.95)', offset: 0.14 },
+            { opacity: 0, transform: 'scale(0.96)' },
             { opacity: 1, transform: 'scale(1)' },
           ],
-          { duration: Math.round(dur * 0.7), easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'both' },
+          { duration: Math.round(dur * 0.65), easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'both' },
         );
 
         requestAnimationFrame(() => {
@@ -519,9 +503,7 @@ const filterTabs = [
         warmIndicators();
         try {
           await loadIndex();
-        } catch {
-          // Handled cleanly in runSearch().
-        }
+        } catch {}
         loading!.hidden = true;
       }
       if (input!.value.trim() || activeFilter !== 'all') {
@@ -542,9 +524,7 @@ const filterTabs = [
         if (dialog!.open) dialog!.close();
         if (source) {
           source.style.visibility = '';
-          if (source.isConnected) {
-            source.focus({ preventScroll: true });
-          }
+          if (source.isConnected) source.focus({ preventScroll: true });
         }
         originBtn = null;
       };
@@ -569,9 +549,9 @@ const filterTabs = [
       innerAnim = inner!.animate(
         [
           { opacity: 1, transform: 'scale(1)' },
-          { opacity: 0, transform: 'scale(0.95)' },
+          { opacity: 0, transform: 'scale(0.96)' },
         ],
-        { duration: 100, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+        { duration: 95, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
       );
 
       dialog!.style.willChange = 'transform, border-radius';
@@ -585,16 +565,10 @@ const filterTabs = [
           {
             transform: `translate3d(${flip.dx.toFixed(2)}px, ${flip.dy.toFixed(2)}px, 0) scale(${flip.sx.toFixed(4)}, ${flip.sy.toFixed(4)})`,
             borderRadius: `${flip.rx.toFixed(1)}px / ${flip.ry.toFixed(1)}px`,
-            opacity: 0.9,
-            offset: 0.88,
-          },
-          {
-            transform: `translate3d(${flip.dx.toFixed(2)}px, ${flip.dy.toFixed(2)}px, 0) scale(${flip.sx.toFixed(4)}, ${flip.sy.toFixed(4)})`,
-            borderRadius: `${flip.rx.toFixed(1)}px / ${flip.ry.toFixed(1)}px`,
             opacity: 0,
           },
         ],
-        { duration: 240, easing: 'cubic-bezier(0.3, 0, 0.15, 1)', fill: 'forwards' },
+        { duration: 220, easing: 'cubic-bezier(0.3, 0, 0.15, 1)', fill: 'forwards' },
       );
 
       shellAnim.onfinish = () => {
@@ -622,8 +596,7 @@ const filterTabs = [
     filterStrip.addEventListener('click', (event) => {
       const tab = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-search-filter]');
       if (!tab) return;
-      const next = (tab.dataset.searchFilter || 'all') as 'all' | SearchKind;
-      activeFilter = next;
+      activeFilter = (tab.dataset.searchFilter || 'all') as FilterId;
       filterStrip.querySelectorAll<HTMLButtonElement>('[data-search-filter]').forEach((btn) => {
         const isCurrent = btn === tab;
         btn.classList.toggle('is-active', isCurrent);
@@ -640,9 +613,7 @@ const filterTabs = [
       });
     });
 
-    input.addEventListener('input', () => {
-      runSearch();
-    });
+    input.addEventListener('input', runSearch);
 
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
@@ -714,28 +685,23 @@ const filterTabs = [
 
   .search::backdrop {
     background-color: rgb(0 0 0 / 0);
-    transition: background-color 220ms cubic-bezier(0.2, 0, 0, 1);
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1);
   }
 
   .search[data-state='open']::backdrop {
-    background-color: rgb(0 0 0 / 0.62);
-  }
-
-  .search[data-state='closing']::backdrop {
-    background-color: rgb(0 0 0 / 0);
-    transition-duration: 180ms;
+    background-color: rgb(0 0 0 / 0.56);
   }
 
   @media (min-width: 40rem) {
     .search {
       inset: 8vh 0 auto;
       margin-inline: auto;
-      inline-size: min(44rem, 100% - 32px);
+      inline-size: min(40rem, 100% - 32px);
       block-size: auto;
-      max-block-size: 84vh;
-      border-radius: var(--md-sys-shape-corner-extra-large);
-      border: 1px solid var(--md-sys-color-outline-variant);
-      box-shadow: var(--md-sys-elevation-level4);
+      max-block-size: 80vh;
+      border-radius: 28px;
+      border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 75%, transparent);
+      box-shadow: var(--elevation-3);
     }
   }
 
@@ -750,12 +716,11 @@ const filterTabs = [
   .bar {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     min-block-size: 64px;
     padding-block-start: env(safe-area-inset-top);
-    padding-inline: 18px 12px;
-    border-block-end: 1px solid var(--md-sys-color-outline-variant);
-    background-color: var(--md-sys-color-surface-container);
+    padding-inline: 16px 12px;
+    border-block-end: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
     flex-shrink: 0;
   }
 
@@ -766,16 +731,21 @@ const filterTabs = [
     }
   }
 
-  .bar .lead {
-    color: var(--md-sys-color-primary);
+  .lead-wrap {
+    display: grid;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    color: var(--md-sys-color-on-surface-variant);
     --icon-size: 22px;
+    flex-shrink: 0;
   }
 
   input {
     flex: 1;
     min-inline-size: 0;
     block-size: 100%;
-    padding-inline: 8px;
+    padding-inline: 4px;
     border: 0;
     background: none;
     font: var(--type-body-l);
@@ -797,285 +767,204 @@ const filterTabs = [
     --btn-fg: var(--md-sys-color-on-surface-variant);
   }
 
-  .clear[hidden] {
+  .clear-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    block-size: 32px;
+    border: 0;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--type-label-m);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color var(--spring-fast-effects), color var(--spring-fast-effects);
+  }
+
+  .clear-btn:hover {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .clear-btn[hidden] {
     display: none;
   }
 
   .close {
+    --btn-bg: transparent;
     --btn-fg: var(--md-sys-color-on-surface-variant);
   }
 
-  .filter-strip {
+  .filter-row {
     display: flex;
     align-items: center;
     gap: 6px;
     padding: 10px 16px;
     overflow-x: auto;
     scrollbar-width: none;
-    border-block-end: 1px solid var(--md-sys-color-outline-variant);
-    background-color: var(--md-sys-color-surface-container);
     flex-shrink: 0;
   }
 
-  .filter-strip::-webkit-scrollbar {
+  .filter-row::-webkit-scrollbar {
     display: none;
   }
 
-  .filter-chip {
-    flex-shrink: 0;
+  .filter-pill {
+    display: inline-flex;
+    align-items: center;
     min-block-size: 34px;
-    padding-inline: 14px;
-    border: 1px solid var(--md-sys-color-outline-variant);
+    padding: 0 14px;
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
     border-radius: var(--shape-full);
-    background-color: var(--md-sys-color-surface-container-low);
+    background: transparent;
     color: var(--md-sys-color-on-surface-variant);
     font: var(--type-label-m-em);
-    letter-spacing: var(--track-label-m);
-    cursor: pointer;
     white-space: nowrap;
+    cursor: pointer;
     transition:
       background-color var(--spring-fast-effects),
       color var(--spring-fast-effects),
       border-color var(--spring-fast-effects);
   }
 
-  .filter-chip:hover {
-    background-color: var(--md-sys-color-surface-container-highest);
+  .filter-pill:hover {
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
     color: var(--md-sys-color-on-surface);
   }
 
-  .filter-chip.is-active {
+  .filter-pill.is-active {
+    border-color: transparent;
     background-color: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
-    border-color: transparent;
-  }
-
-  @media (pointer: coarse) {
-    .filter-chip {
-      min-block-size: 40px;
-      padding-inline: 16px;
-    }
   }
 
   .body {
-    flex: 1;
+    flex: 1 1 auto;
     min-block-size: 0;
     overflow-y: auto;
-    padding: 14px;
+    padding: 4px 12px 16px;
     overscroll-behavior: contain;
-    display: grid;
-    align-content: start;
-    gap: 12px;
   }
 
   .loading {
     display: grid;
-    justify-items: center;
-    gap: 12px;
-    padding-block: 24px;
-    font: var(--type-body-m);
-    color: var(--md-sys-color-on-surface-variant);
+    place-items: center;
+    padding: 28px;
   }
 
-  .loading[hidden],
-  .empty-panel[hidden],
-  .status[hidden] {
-    display: none;
+  .idle-state {
+    padding: 8px 6px 12px;
   }
 
-  .results {
-    display: grid;
-    gap: 3px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .results:empty {
-    display: none;
-  }
-
-  .results :global(li) {
-    animation:
-      vf-rise var(--spring-fast-spatial) both,
-      vf-fade var(--spring-fast-effects) both;
-    animation-delay: calc(var(--i) * 16ms);
-  }
-
-  :root[data-motion='lite'] .results :global(li) {
-    animation: none;
-  }
-
-  .results :global(.result) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
-    min-block-size: 60px;
-    padding: 12px 16px;
-    border-radius: var(--md-sys-shape-corner-small);
-    background-color: var(--md-sys-color-surface-container-low);
-    color: var(--md-sys-color-on-surface);
-    text-decoration: none;
-    transition: background-color var(--spring-fast-effects);
-  }
-
-  .results :global(li:first-child .result) {
-    border-start-start-radius: var(--md-sys-shape-corner-large);
-    border-start-end-radius: var(--md-sys-shape-corner-large);
-  }
-
-  .results :global(li:last-child .result) {
-    border-end-start-radius: var(--md-sys-shape-corner-large);
-    border-end-end-radius: var(--md-sys-shape-corner-large);
-  }
-
-  .results :global(.result:hover),
-  .results :global(.result:focus-visible),
-  .results :global(.result[data-active]) {
-    background-color: var(--md-sys-color-surface-container-highest);
-  }
-
-  .results :global(.result-copy) {
-    display: grid;
-    gap: 3px;
-    min-inline-size: 0;
-  }
-
-  .results :global(.kind) {
-    justify-self: start;
-    padding: 2px 9px;
-    border-radius: var(--shape-full);
-    font: var(--type-label-s);
-    letter-spacing: var(--track-label-s);
-    font-variation-settings: var(--font-rond-ui);
-  }
-
-  .results :global(.tone-primary) {
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
-  }
-
-  .results :global(.tone-secondary) {
-    background-color: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
-  }
-
-  .results :global(.tone-tertiary) {
-    background-color: var(--md-sys-color-tertiary-container);
-    color: var(--md-sys-color-on-tertiary-container);
-  }
-
-  .results :global(.title) {
-    font: var(--type-title-m-em);
-    letter-spacing: var(--track-title-m);
-    color: var(--md-sys-color-on-surface);
-    overflow-wrap: anywhere;
-  }
-
-  .results :global(.excerpt) {
-    font: var(--type-body-s);
-    letter-spacing: var(--track-body-s);
-    color: var(--md-sys-color-on-surface-variant);
-    overflow-wrap: anywhere;
-  }
-
-  .results :global(mark) {
-    padding: 0 3px;
-    border-radius: 4px;
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
-  }
-
-  .results :global(.result-arrow) {
-    color: var(--md-sys-color-outline);
-    --icon-size: 20px;
-    transition:
-      translate var(--spring-fast-spatial),
-      color var(--spring-fast-effects);
-  }
-
-  .results :global(.result:hover .result-arrow),
-  .results :global(.result[data-active] .result-arrow) {
-    translate: 4px 0;
-    color: var(--md-sys-color-primary);
-  }
-
-  .empty-panel {
-    display: grid;
-    gap: 18px;
-    padding: 4px 2px;
-  }
-
-  .chips-block,
-  .jumps-block {
-    display: grid;
-    gap: 10px;
-  }
-
-  .block-label {
-    margin: 0;
-    padding-inline: 4px;
-    font: var(--type-label-m-em);
-    letter-spacing: var(--track-label-m);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .chips {
+  .search-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
   }
 
-  .jumps-grid {
+  .search-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 38px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
+    font: var(--type-label-l);
+    cursor: pointer;
+    --icon-size: 16px;
+    transition: background-color var(--spring-fast-effects);
+  }
+
+  .search-chip:hover {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .results {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
-    gap: 8px;
+    gap: 4px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .jump-card {
+  .results :global(.result) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px;
-    padding: 12px 14px;
+    padding: 10px 12px;
     border-radius: var(--shape-l);
-    background-color: var(--md-sys-color-surface-container-low);
     color: var(--md-sys-color-on-surface);
     text-decoration: none;
     transition: background-color var(--spring-fast-effects);
   }
 
-  .jump-card:hover {
+  .results :global(.result:hover),
+  .results :global(.result[data-active]) {
     background-color: var(--md-sys-color-surface-container-highest);
   }
 
-  .jump-icon {
-    display: inline-grid;
+  .results :global(.res-icon) {
+    display: grid;
     place-items: center;
-    inline-size: 38px;
-    block-size: 38px;
+    inline-size: 40px;
+    block-size: 40px;
     border-radius: var(--shape-m);
-    background-color: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
+    background-color: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface-variant);
     --icon-size: 20px;
+    flex-shrink: 0;
   }
 
-  .jump-copy {
+  .results :global(.res-icon.tone-primary) {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+
+  .results :global(.res-icon.tone-secondary) {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .results :global(.res-icon.tone-tertiary) {
+    background-color: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+  }
+
+  .results :global(.result-copy) {
     display: grid;
     gap: 2px;
     min-inline-size: 0;
   }
 
-  .jump-title {
-    font: var(--type-title-s-em);
-    color: var(--md-sys-color-on-surface);
+  .results :global(.title-row) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-inline-size: 0;
   }
 
-  .jump-sub {
+  .results :global(.title) {
+    font: var(--type-title-s-em);
+    color: var(--md-sys-color-on-surface);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .results :global(.kind) {
+    font: var(--type-label-s);
+    color: var(--md-sys-color-on-surface-variant);
+    flex-shrink: 0;
+  }
+
+  .results :global(.excerpt) {
     font: var(--type-body-s);
     color: var(--md-sys-color-on-surface-variant);
     white-space: nowrap;
@@ -1083,45 +972,22 @@ const filterTabs = [
     text-overflow: ellipsis;
   }
 
-  .jump-arrow {
+  .results :global(mark) {
+    background-color: color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent);
+    color: var(--md-sys-color-on-surface);
+    border-radius: 4px;
+    padding: 0 2px;
+  }
+
+  .results :global(.result-arrow) {
     color: var(--md-sys-color-outline);
     --icon-size: 18px;
   }
 
   .status {
-    margin: 0;
-    padding: 6px 4px;
+    padding: 24px 12px;
     text-align: center;
-    font: var(--type-label-m);
+    font: var(--type-body-m);
     color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .foot {
-    display: none;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 16px;
-    padding: 10px 18px;
-    border-block-start: 1px solid var(--md-sys-color-outline-variant);
-    background-color: var(--md-sys-color-surface-container);
-    font: var(--type-label-s);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .foot kbd {
-    display: inline-block;
-    padding: 2px 6px;
-    margin-inline-end: 3px;
-    border-radius: 6px;
-    border: 1px solid var(--md-sys-color-outline-variant);
-    background-color: var(--md-sys-color-surface-container-high);
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-  }
-
-  @media (min-width: 40rem) {
-    .foot {
-      display: flex;
-    }
   }
 </style>

@@ -1,0 +1,623 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { morphStyle } from '../lib/shapes';
+import { socials } from '../lib/site';
+import { url } from '../lib/url';
+
+const telegram = socials.find((s) => s.icon === 'telegram')!;
+
+interface FaqItem {
+  id: string;
+  q: string;
+  a: string;
+  code?: string[];
+  link?: { label: string; href: string; external?: boolean };
+}
+
+interface FaqGroup {
+  id: string;
+  label: string;
+  icon: string;
+  role: 'primary' | 'secondary' | 'tertiary';
+  blurb: string;
+  items: FaqItem[];
+}
+
+const groups: FaqGroup[] = [
+  {
+    id: 'devices',
+    label: 'Devices',
+    icon: 'smartphone',
+    role: 'primary',
+    blurb: 'Supported models, board codenames, and hardware compatibility.',
+    items: [
+      {
+        id: 'supported-phones',
+        q: 'Which phones are supported?',
+        a: 'Right now the site covers the Samsung Galaxy A12 (SM-A127F, codename a12s — Exynos 850), Galaxy M12 (m12s), Galaxy A13 (a13), and Lenovo K8 Plus (XT1902-2, codename marino). Any new device added later shows up straight on the Android downloads page.',
+        link: { label: 'Browse Android downloads', href: url('/projects/android/') },
+      },
+      {
+        id: 'codename-a12s',
+        q: 'Why does the site say a12s instead of Galaxy A12?',
+        a: 'a12s is Samsung’s internal board codename for the Exynos 850 SM-A127F. Device trees, kernel configs, and ROM zips always use board codenames (like lineage-24.0-20261130-UNOFFICIAL-a12s.zip) to keep it separate from the MediaTek Galaxy A12.',
+      },
+      {
+        id: 'sm-a125f',
+        q: 'Does any of this work on the SM-A125F?',
+        a: 'No. The SM-A125F runs a MediaTek Helio P35 SoC with completely different partitions. Never flash an a12s ROM, kernel, or recovery on an SM-A125F.',
+      },
+      {
+        id: 'check-model',
+        q: 'How do I check my exact model number?',
+        a: 'Open Settings → About phone → Model number. Download Mode also prints the exact model string in the top-left corner of the screen.',
+      },
+    ],
+  },
+  {
+    id: 'builds',
+    label: 'Builds & Downloads',
+    icon: 'download',
+    role: 'secondary',
+    blurb: 'Release channels, Pixeldrain mirrors, Google Apps, and SHA-256 verification.',
+    items: [
+      {
+        id: 'official-vs-test',
+        q: 'What is the difference between Latest, Older, and Test builds?',
+        a: 'Latest is the newest standard release for a ROM or kernel group, tested for daily use. Older marks previous standard releases kept for rollback. Test builds are GitHub pre-releases carrying early bring-up changes that may still have rough edges.',
+      },
+      {
+        id: 'pixeldrain-mirrors',
+        q: 'Why do some ROMs download from Pixeldrain instead of GitHub?',
+        a: 'GitHub caps individual release assets at 2 GiB. Full GApps ROMs like Evolution X 12.4 (2.66 GiB) exceed that cap, so the release links directly to a mirror while keeping the SHA-256 checksum on GitHub so you can still verify the file.',
+      },
+      {
+        id: 'gapps-included',
+        q: 'Do these ROMs include Google Apps?',
+        a: 'LineageOS 24.0 and 23.2 ship clean without Google Apps. Evolution X 12.4 includes Google Apps (WITH_GMS=true) built directly into the ROM zip.',
+      },
+      {
+        id: 'updater-empty',
+        q: 'Why does the built-in Updater app show no updates?',
+        a: 'These are unofficial builds and do not pull from LineageOS’s official OTA servers. Sideload newer builds cleanly by following the updating guide.',
+        link: { label: 'Read the updating guide', href: url('/docs/a12s/updating/') },
+      },
+      {
+        id: 'verify-sha256',
+        q: 'How do I verify a download before flashing?',
+        a: 'Every release page lists a SHA-256 hash next to the file. Run one of these commands on your computer and check that the hash matches:',
+        code: ['sha256sum <filename>', 'certutil -hashfile <filename> SHA256'],
+      },
+    ],
+  },
+  {
+    id: 'safety',
+    label: 'Safety & Stock',
+    icon: 'warning',
+    role: 'tertiary',
+    blurb: 'Knox, Play Integrity, encryption, and returning to stock firmware.',
+    items: [
+      {
+        id: 'knox-warranty',
+        q: 'Does unlocking the bootloader void warranty or trip Knox?',
+        a: 'On Samsung phones, unlocking the bootloader permanently trips the hardware Knox fuse. Samsung Wallet, Secure Folder, and some Samsung Health features stop working permanently even if you return to stock later.',
+      },
+      {
+        id: 'banking-apps',
+        q: 'Will banking and payment apps work?',
+        a: 'Not guaranteed. Apps that enforce strong Play Integrity or hardware bootloader attestation can refuse to run on unlocked devices. Check your must-have banking apps before unlocking.',
+      },
+      {
+        id: 'encryption-status',
+        q: 'Is user data encrypted?',
+        a: 'Current LineageOS 24.0 (user) and LineageOS 23.2 (release-3) builds run with SELinux enforcing and File-Based Encryption (FBE) enabled. Early bring-up build release-1 (rom38) was permissive and unencrypted — always check the Build info table on the release page.',
+      },
+      {
+        id: 'return-to-stock',
+        q: 'How do I go back to stock Samsung firmware?',
+        a: 'Download stock SM-A127F firmware for your region (for example from SamFW) and flash it in Odin using CSC (not HOME_CSC) for a clean wipe. Only relock the bootloader after stock One UI boots normally.',
+      },
+    ],
+  },
+  {
+    id: 'site',
+    label: 'This Site',
+    icon: 'tune',
+    role: 'primary',
+    blurb: 'Motion profiles, low-end device support, and fixing typos in guides.',
+    items: [
+      {
+        id: 'motion-button',
+        q: 'What does the Motion button in the footer do?',
+        a: 'It switches between Material 3 motion profiles: Expressive (full bouncy spring physics and page transitions), Standard (calmer springs), Lite (no motion for slower devices or reduced-motion), and Auto (detects hardware, reduced-motion, and live frame rate automatically).',
+      },
+      {
+        id: 'fix-guide',
+        q: 'How do I fix a typo or error in a guide?',
+        a: 'Tap the pencil button in the top-right corner of any docs page or blog post to open the exact MDX file on GitHub and submit a quick pull request, or drop a message on Telegram.',
+        link: { label: 'Message on Telegram', href: telegram.href, external: true },
+      },
+    ],
+  },
+];
+
+const totalQuestions = groups.reduce((acc, g) => acc + g.items.length, 0);
+---
+
+<Base
+  title="FAQ"
+  description="Direct answers to common questions about Varifocal ROMs, kernels, Knox, Play Integrity, and flashing."
+  trail={[
+    { label: 'Help', href: '/support/' },
+    { label: 'FAQ', icon: 'help', chip: true, transitionName: 'section-faq' },
+  ]}
+>
+  <section class="page faq-hero-wrap">
+    <header class="faq-hero morph-host rise">
+      <span class="hero-decor morph" style={`${morphStyle('Cookie12Sided', 'SoftBurst')}; --spin: 44s`} aria-hidden="true"></span>
+      <div class="hero-left">
+        <p class="eyebrow">Quick answers · {totalQuestions} topics</p>
+        <h1 class="display">Frequently asked questions</h1>
+        <p class="lede">
+          Straight answers about supported phones, GApps, Knox, Play Integrity, and flashing — without digging through ten Telegram pinned messages.
+        </p>
+      </div>
+      <div class="faq-search-box">
+        <Icon name="search" class="faq-search-icon" />
+        <input
+          type="search"
+          placeholder="Filter questions (e.g. Knox, GApps, Odin)…"
+          aria-label="Filter FAQ questions"
+          data-faq-filter-input
+        />
+      </div>
+    </header>
+
+    <div class="filter-pills" role="tablist" aria-label="Filter FAQ by topic" data-faq-tabs>
+      <button type="button" role="tab" class="filter-pill is-active state" aria-selected="true" data-faq-tab="all">
+        All ({totalQuestions})
+      </button>
+      {
+        groups.map((g) => (
+          <button type="button" role="tab" class="filter-pill state" aria-selected="false" data-faq-tab={g.id}>
+            <Icon name={g.icon} />
+            <span>{g.label}</span>
+          </button>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="page faq-body" data-faq-scope>
+    {
+      groups.map((group) => (
+        <div class="faq-section" data-faq-group={group.id}>
+          <div class:list={['faq-sec-head', `role-${group.role}`]}>
+            <span class="sec-badge" aria-hidden="true">
+              <Icon name={group.icon} fill />
+            </span>
+            <div>
+              <h2>{group.label}</h2>
+              <p>{group.blurb}</p>
+            </div>
+          </div>
+
+          <div class="faq-stack">
+            {group.items.map((item) => (
+              <details
+                class="faq-item"
+                id={item.id}
+                data-faq-card
+                data-faq-text={`${item.q} ${item.a} ${(item.code ?? []).join(' ')}`.toLowerCase()}
+              >
+                <summary class="faq-summary state">
+                  <span class="faq-q">{item.q}</span>
+                  <span class="faq-plus" aria-hidden="true">
+                    <Icon name="add" />
+                  </span>
+                </summary>
+                <div class="faq-answer">
+                  <p>{item.a}</p>
+                  {item.code && (
+                    <div class="faq-codes">
+                      {item.code.map((cmd) => (
+                        <code>{cmd}</code>
+                      ))}
+                    </div>
+                  )}
+                  {item.link && (
+                    <a
+                      class="btn btn-s btn-tonal faq-cta"
+                      href={item.link.href}
+                      rel={item.link.external ? 'noopener noreferrer' : undefined}
+                    >
+                      <span>{item.link.label}</span>
+                      <Icon name={item.link.external ? 'arrow_outward' : 'arrow_forward'} />
+                    </a>
+                  )}
+                </div>
+              </details>
+            ))}
+          </div>
+        </div>
+      ))
+    }
+
+    <p class="faq-empty" data-faq-empty hidden>No questions match that filter. Try another keyword or ask on Telegram.</p>
+
+    <aside class="faq-caution" role="note">
+      <span class="caution-icon" aria-hidden="true">
+        <Icon name="warning" fill />
+      </span>
+      <p>
+        <strong>Flash at your own risk.</strong> These builds come with no warranty and are not affiliated with Samsung, Google, LineageOS, or Evolution X.
+      </p>
+    </aside>
+  </section>
+</Base>
+
+<script>
+  function initFaqPage() {
+    const scope = document.querySelector<HTMLElement>('[data-faq-scope]');
+    const tabsWrap = document.querySelector<HTMLElement>('[data-faq-tabs]');
+    const input = document.querySelector<HTMLInputElement>('[data-faq-filter-input]');
+    const emptyEl = document.querySelector<HTMLElement>('[data-faq-empty]');
+    if (!scope || !tabsWrap || !input || scope.dataset.bound === '1') return;
+    scope.dataset.bound = '1';
+
+    let activeGroup = 'all';
+
+    const apply = () => {
+      const q = input.value.trim().toLowerCase();
+      let totalVisible = 0;
+
+      scope.querySelectorAll<HTMLElement>('[data-faq-group]').forEach((sec) => {
+        const groupMatch = activeGroup === 'all' || sec.dataset.faqGroup === activeGroup;
+        let secVisible = 0;
+
+        sec.querySelectorAll<HTMLElement>('[data-faq-card]').forEach((card) => {
+          const text = card.dataset.faqText ?? '';
+          const match = groupMatch && (!q || text.includes(q));
+          card.hidden = !match;
+          if (match) {
+            secVisible++;
+            totalVisible++;
+          }
+        });
+
+        sec.hidden = secVisible === 0;
+      });
+
+      if (emptyEl) emptyEl.hidden = totalVisible > 0;
+    };
+
+    tabsWrap.addEventListener('click', (event) => {
+      const btn = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-faq-tab]');
+      if (!btn) return;
+      activeGroup = btn.dataset.faqTab ?? 'all';
+      tabsWrap.querySelectorAll<HTMLButtonElement>('[data-faq-tab]').forEach((t) => {
+        const active = t === btn;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-selected', String(active));
+      });
+      apply();
+    });
+
+    input.addEventListener('input', apply);
+  }
+
+  initFaqPage();
+  document.addEventListener('astro:after-swap', initFaqPage);
+</script>
+
+<style>
+  .faq-hero-wrap {
+    display: grid;
+    gap: 18px;
+    padding-block: clamp(1.25rem, 3.5vw, 2.25rem) 1.25rem;
+  }
+
+  .faq-hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: 20px;
+    padding: clamp(24px, 4vw, 40px);
+    border-radius: var(--shape-xxl);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    overflow: hidden;
+  }
+
+  .hero-decor {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: -45%;
+    inset-inline-end: -10%;
+    inline-size: min(28rem, 65%);
+    aspect-ratio: 1;
+    background-color: var(--md-sys-color-primary);
+    opacity: 0.16;
+    pointer-events: none;
+  }
+
+  .hero-left {
+    display: grid;
+    gap: 8px;
+    max-inline-size: 46rem;
+  }
+
+  .faq-hero .eyebrow,
+  .faq-hero .lede {
+    color: var(--md-sys-color-on-primary-container);
+    opacity: 0.9;
+  }
+
+  .faq-hero .display {
+    color: var(--md-sys-color-on-primary-container);
+  }
+
+  .faq-search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-inline-size: 32rem;
+    min-block-size: 50px;
+    padding-inline: 16px;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
+  }
+
+  .faq-search-icon {
+    color: var(--md-sys-color-primary);
+    --icon-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .faq-search-box input {
+    flex: 1;
+    min-inline-size: 0;
+    border: 0;
+    background: none;
+    font: var(--type-body-l);
+    color: var(--md-sys-color-on-surface);
+    outline: none;
+  }
+
+  .faq-search-box input::placeholder {
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-block-size: 42px;
+    padding: 0 16px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--type-label-l-em);
+    cursor: pointer;
+    --icon-size: 18px;
+    transition:
+      background-color var(--spring-fast-effects),
+      color var(--spring-fast-effects),
+      border-color var(--spring-fast-effects);
+  }
+
+  .filter-pill:hover {
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .filter-pill.is-active {
+    border-color: transparent;
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .faq-body {
+    display: grid;
+    gap: 2.5rem;
+    padding-block-end: 2rem;
+  }
+
+  .faq-section {
+    display: grid;
+    gap: 14px;
+  }
+
+  .faq-sec-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .sec-badge {
+    display: grid;
+    place-items: center;
+    inline-size: 46px;
+    block-size: 46px;
+    border-radius: var(--shape-l);
+    background-color: var(--sec-bg);
+    color: var(--sec-fg);
+    --icon-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .role-primary {
+    --sec-bg: var(--md-sys-color-primary-container);
+    --sec-fg: var(--md-sys-color-on-primary-container);
+  }
+
+  .role-secondary {
+    --sec-bg: var(--md-sys-color-secondary-container);
+    --sec-fg: var(--md-sys-color-on-secondary-container);
+  }
+
+  .role-tertiary {
+    --sec-bg: var(--md-sys-color-tertiary-container);
+    --sec-fg: var(--md-sys-color-on-tertiary-container);
+  }
+
+  .faq-sec-head h2 {
+    font: var(--type-headline-s-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .faq-sec-head p {
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .faq-stack {
+    display: grid;
+    gap: 10px;
+  }
+
+  .faq-item {
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
+    overflow: hidden;
+    transition:
+      background-color var(--spring-default-effects),
+      border-color var(--spring-default-effects);
+  }
+
+  .faq-item[open] {
+    background-color: var(--md-sys-color-surface-container);
+    border-color: color-mix(in srgb, var(--md-sys-color-primary) 35%, var(--md-sys-color-outline-variant));
+  }
+
+  .faq-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-block-size: 60px;
+    padding: 14px 18px 14px 22px;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .faq-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-q {
+    font: var(--type-title-m-em);
+    color: var(--md-sys-color-on-surface);
+    line-height: 1.35;
+  }
+
+  .faq-plus {
+    display: grid;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface-variant);
+    --icon-size: 20px;
+    flex-shrink: 0;
+    transition:
+      rotate var(--spring-fast-spatial),
+      background-color var(--spring-fast-effects),
+      color var(--spring-fast-effects);
+  }
+
+  .faq-item[open] .faq-plus {
+    rotate: 45deg;
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+
+  .faq-answer {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    padding: 0 22px 20px;
+    font: var(--type-body-l);
+    line-height: 1.68;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .faq-codes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .faq-codes code {
+    padding: 6px 12px;
+    border-radius: var(--shape-m);
+    background-color: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    color: var(--md-sys-color-on-surface);
+    overflow-wrap: anywhere;
+  }
+
+  .faq-empty {
+    padding: 28px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    text-align: center;
+    font: var(--type-body-l);
+  }
+
+  .faq-caution {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px 20px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+    font: var(--type-body-m);
+    line-height: 1.55;
+  }
+
+  .caution-icon {
+    display: grid;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    border-radius: var(--shape-full);
+    background-color: color-mix(in srgb, var(--md-sys-color-on-tertiary-container) 14%, transparent);
+    --icon-size: 20px;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 40rem) {
+    .faq-hero {
+      padding: 22px;
+      border-radius: var(--shape-xl);
+    }
+
+    .faq-summary {
+      padding: 12px 14px 12px 16px;
+    }
+
+    .faq-answer {
+      padding: 0 16px 16px;
+    }
+  }
+</style>

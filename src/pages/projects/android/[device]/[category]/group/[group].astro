@@ -121,7 +121,9 @@ const iconFor = (kind: string) =>
     },
     {
       label: groupMeta.label,
-      icon: logoBrand ? info.icon : 'folder_open',
+      releaseBrand: logoBrand ?? undefined,
+      icon: logoBrand ? undefined : 'folder_open',
+      chip: true,
       transitionName: vtName('crumb-cat-group', device.id, category, group),
     },
   ]}
@@ -249,7 +251,7 @@ const iconFor = (kind: string) =>
     <div class="actions button-group">
       <a class="btn btn-outlined btn-m" href={url(`/projects/android/${device.id}/${category}/`)}>
         <Icon name="arrow_back" />
-        All {info.title.toLowerCase()} groups
+        All {info.title}
       </a>
     </div>
   </section>

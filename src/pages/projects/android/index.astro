@@ -5,12 +5,9 @@ import Base from '../../../layouts/Base.astro';
 import DeviceCard from '../../../components/DeviceCard.astro';
 import Icon from '../../../components/Icon.astro';
 import { getBuilds, getDevices } from '../../../lib/data';
-import { plural } from '../../../lib/format';
 import { socials } from '../../../lib/site';
-import { url } from '../../../lib/url';
 
 const [devices, builds] = await Promise.all([getDevices(), getBuilds()]);
-const testBuilds = builds.filter((b) => b.data.prerelease);
 const telegram = socials.find((social) => social.icon === 'telegram')!;
 ---
 
@@ -29,22 +26,6 @@ const telegram = socials.find((social) => social.icon === 'telegram')!;
     <p class="lede">
       ROMs, custom kernels, recoveries, install guides, and SHA-256 checksums — everything open and ready to flash.
     </p>
-    {
-      testBuilds.length > 0 && (
-        <div class="hub-bar">
-          <a class="test-pill state" href={url('/projects/android/test/')}>
-            <span class="test-pill-icon" aria-hidden="true">
-              <Icon name="science" fill />
-            </span>
-            <span class="test-pill-copy">
-              <strong>Test builds</strong>
-              <span>{plural(testBuilds.length, 'open pre-release')} across devices</span>
-            </span>
-            <Icon name="arrow_forward" class="test-pill-arrow" />
-          </a>
-        </div>
-      )
-    }
   </section>
 
   <section class="page" aria-label="Devices">
@@ -81,67 +62,6 @@ const telegram = socials.find((social) => social.icon === 'telegram')!;
     display: grid;
     gap: 12px;
     padding-block: clamp(1.25rem, 3.5vw, 2.25rem) clamp(1.5rem, 3vw, 2rem);
-  }
-
-  .hub-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-block-start: 6px;
-  }
-
-  .test-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    min-block-size: 52px;
-    padding: 6px 16px 6px 8px;
-    border-radius: var(--shape-full);
-    background-color: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
-    transition:
-      background-color var(--spring-default-effects),
-      scale var(--spring-fast-spatial);
-  }
-
-  .test-pill:active {
-    scale: 0.97;
-  }
-
-  .test-pill-icon {
-    display: grid;
-    place-items: center;
-    inline-size: 38px;
-    block-size: 38px;
-    border-radius: var(--shape-full);
-    background-color: var(--md-sys-color-secondary);
-    color: var(--md-sys-color-on-secondary);
-    --icon-size: 20px;
-  }
-
-  .test-pill-copy {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 8px;
-    font: var(--type-label-l);
-  }
-
-  .test-pill-copy strong {
-    font: var(--type-label-l-em);
-  }
-
-  .test-pill-copy span {
-    opacity: 0.88;
-  }
-
-  .test-pill-arrow {
-    --icon-size: 18px;
-    transition: translate var(--spring-fast-spatial);
-  }
-
-  .test-pill:hover .test-pill-arrow {
-    translate: 4px 0;
   }
 
   .soon {
