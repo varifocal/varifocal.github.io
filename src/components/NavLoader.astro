@@ -5,7 +5,8 @@ import LoadingIndicator from './LoadingIndicator.astro';
 
 /**
  * Shows a contained loading indicator under the top bar when following a
- * link takes longer than 300ms. Fast navigations never see it.
+ * link takes longer than 300ms, and stamps the hardcoded route-pair
+ * View Transition before `pageswap` snapshots the outgoing page.
  */
 ---
 
@@ -22,7 +23,9 @@ import LoadingIndicator from './LoadingIndicator.astro';
   const loader = document.querySelector<HTMLElement>('[data-nav-loader]');
   let timer = 0;
   let pendingMorphEl: HTMLElement | null = null;
-  let pendingMorphAt = 0;
+  let pendingToHref = '';
+  let pendingSource = '';
+  let pendingAt = 0;
 
   const isReducedMotion = () =>
     document.documentElement.dataset.motion === 'lite' ||
@@ -44,16 +47,17 @@ import LoadingIndicator from './LoadingIndicator.astro';
     if (to.origin !== location.origin) return;
     if (to.pathname === location.pathname && to.search === location.search) return;
 
-    // Record clicked internal button/link for button-to-page ViewTransition morph
-    // if it is not inside persistent chrome and does not already carry a dedicated VT name.
+    pendingToHref = to.href;
+    pendingSource = link.closest('[data-search]') ? 'search' : '';
+    pendingAt = performance.now();
     pendingMorphEl = null;
+
     if (!isReducedMotion() && !link.closest('.top-bar, .floating-toolbar')) {
       const ownVt = getComputedStyle(link).getPropertyValue('view-transition-name').trim();
       const hasNamedRelative =
         link.closest('[style*="view-transition-name"]') || link.querySelector('[style*="view-transition-name"]');
       if ((!ownVt || ownVt === 'none') && !hasNamedRelative) {
         pendingMorphEl = link;
-        pendingMorphAt = performance.now();
       }
     }
 
@@ -63,11 +67,36 @@ import LoadingIndicator from './LoadingIndicator.astro';
     }
   });
 
-  // Outgoing page: assign view-transition-name to the clicked button right before snapshot
+  // Outgoing page: stamp hardcoded route-pair transition right before snapshot
   window.addEventListener('pageswap', (event) => {
-    const vt = (event as Event & { viewTransition?: { finished: Promise<void> } }).viewTransition;
-    if (!vt || !pendingMorphEl || !pendingMorphEl.isConnected) return;
-    if (performance.now() - pendingMorphAt > 2000) return;
+    const swapEvent = event as Event & {
+      viewTransition?: { finished: Promise<void> };
+      activation?: { entry?: { url?: string } };
+    };
+    const vt = swapEvent.viewTransition;
+    if (!vt || isReducedMotion()) return;
+
+    const toHref =
+      swapEvent.activation?.entry?.url || (performance.now() - pendingAt < 2500 ? pendingToHref : '');
+    const source = performance.now() - pendingAt < 2500 ? pendingSource : '';
+    const resolver = (window as Window & { __vfResolveTransition?: (a: string, b: string, s: string) => string })
+      .__vfResolveTransition;
+    const routeType = toHref && resolver ? resolver(location.href, toHref, source) : 'organic';
+
+    document.documentElement.dataset.vtRoute = routeType;
+    try {
+      sessionStorage.setItem('vf-vt-route', JSON.stringify({ type: routeType, at: Date.now() }));
+    } catch {}
+
+    vt.finished
+      .catch(() => {})
+      .finally(() => {
+        delete document.documentElement.dataset.vtRoute;
+      });
+
+    // Organic fallback: button-to-page morph only when routeType === 'organic'
+    if (routeType !== 'organic' || !pendingMorphEl || !pendingMorphEl.isConnected) return;
+    if (performance.now() - pendingAt > 2000) return;
 
     const el = pendingMorphEl;
     pendingMorphEl = null;
@@ -84,8 +113,6 @@ import LoadingIndicator from './LoadingIndicator.astro';
       });
   });
 
-  // Coming back through the back/forward cache restores the old page as it
-  // was, loader included.
   addEventListener('pageshow', hide);
   addEventListener('pagehide', hide);
 </script>

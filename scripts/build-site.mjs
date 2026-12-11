@@ -543,4 +543,27 @@ const result = spawnSync(astroBin, ['build'], {
   shell: process.platform === 'win32',
 });
 
+if (result.status === 0) {
+  // Normalize any stale Expressive Code stylesheet hash emitted during content-layer renderMarkdown()
+  // so every build release notes page links to the actual emitted dist/_astro/ec.*.css bundle.
+  const astroAssetsDir = path.join(distDir, '_astro');
+  if (fs.existsSync(astroAssetsDir)) {
+    const ecCss = fs.readdirSync(astroAssetsDir).find((f) => /^ec\.[a-z0-9]+\.css$/i.test(f));
+    if (ecCss) {
+      const walk = (dir) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walk(full);
+          else if (entry.name.endsWith('.html')) {
+            const html = fs.readFileSync(full, 'utf8');
+            const fixed = html.replace(/\/_astro\/ec\.[a-z0-9]+\.css/gi, `/_astro/${ecCss}`);
+            if (fixed !== html) fs.writeFileSync(full, fixed, 'utf8');
+          }
+        }
+      };
+      walk(distDir);
+    }
+  }
+}
+
 process.exit(result.status ?? 1);

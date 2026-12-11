@@ -1,0 +1,607 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+import Base from '../layouts/Base.astro';
+import BrandIcon, { type BrandIconName } from '../components/BrandIcon.astro';
+import CopyButton from '../components/CopyButton.astro';
+import Icon from '../components/Icon.astro';
+import { morphStyle } from '../lib/shapes';
+import { url } from '../lib/url';
+
+interface Channel {
+  title: string;
+  handle: string;
+  desc: string;
+  href: string;
+  brandIcon?: BrandIconName;
+  icon?: string;
+  role: 'primary' | 'secondary' | 'tertiary' | 'neutral';
+  featured?: boolean;
+}
+
+const channels: Channel[] = [
+  {
+    title: 'Telegram',
+    handle: 't.me/Varifocal',
+    desc: 'Fastest place to reach me, grab early test builds, and troubleshoot with other users.',
+    href: 'https://t.me/Varifocal',
+    brandIcon: 'telegram',
+    role: 'primary',
+    featured: true,
+  },
+  {
+    title: 'Discord',
+    handle: 'discord.gg/rmVETGuNx6',
+    desc: 'Testing feedback, build chat, and questions.',
+    href: 'https://discord.gg/rmVETGuNx6',
+    brandIcon: 'discord',
+    role: 'secondary',
+  },
+  {
+    title: 'GitHub',
+    handle: 'github.com/varifocal',
+    desc: 'Personal repos, web tools, and site source code.',
+    href: 'https://github.com/varifocal',
+    brandIcon: 'github',
+    role: 'neutral',
+  },
+  {
+    title: 'a12s-dev Org',
+    handle: 'github.com/a12s-dev',
+    desc: 'Device trees, Exynos 850 kernels, and vendor blobs.',
+    href: 'https://github.com/a12s-dev',
+    brandIcon: 'github',
+    role: 'neutral',
+  },
+  {
+    title: 'Email',
+    handle: 'varifocall@gmail.com',
+    desc: 'Longer reports or private questions.',
+    href: 'mailto:varifocall@gmail.com',
+    icon: 'mail',
+    role: 'tertiary',
+  },
+];
+
+const bugSteps = [
+  {
+    num: '1',
+    title: 'Your exact model number',
+    text: 'Check Settings → About phone (for example SM-A127F/DS).',
+  },
+  {
+    num: '2',
+    title: 'Exact release tag and build',
+    text: 'Include the build tag like release-4, evox-12.4-20261201, or Muru v2.0 muru-balanced-los.',
+  },
+  {
+    num: '3',
+    title: 'How to reproduce it',
+    text: 'What you did, what you expected to happen, and what actually broke.',
+  },
+  {
+    num: '4',
+    title: 'Fresh logs right after it happens',
+    text: 'Capture logcat (and dmesg if rooted) with USB debugging turned on. Send logcat.txt even if dmesg fails.',
+  },
+];
+
+const adbCommands = [
+  { label: 'Capture Android logcat', cmd: 'adb logcat -d > logcat.txt' },
+  { label: 'Capture kernel dmesg (requires root on user builds)', cmd: 'adb shell dmesg > dmesg.txt' },
+];
+---
+
+<Base
+  title="Support"
+  description="Where to ask for help, sponsor build compute via ServerHive, report bugs, and contribute."
+  trail={[{ label: 'Support', icon: 'support_agent', chip: true, transitionName: 'section-support' }]}
+>
+  <section class="page sup-intro">
+    <header class="sup-hero morph-host rise">
+      <span class="sup-decor morph" style={`${morphStyle('Sunny', 'Cookie9Sided')}; --spin: 46s`} aria-hidden="true"></span>
+      <div class="sup-hero-copy">
+        <p class="eyebrow">Community &amp; Help</p>
+        <h1 class="display">Need a hand?</h1>
+        <p class="lede">
+          Check the <a href={url('/faq/')}>FAQ</a> or device <a href={url('/docs/')}>install guides</a> first. Still stuck or spotted a bug? Jump into one of the channels below.
+        </p>
+      </div>
+      <div class="sup-quick-links button-group">
+        <a class="btn btn-m btn-filled" href={url('/faq/')}>
+          <Icon name="help" />
+          <span>Read FAQ</span>
+        </a>
+        <a class="btn btn-m btn-tonal" href={url('/docs/')}>
+          <Icon name="menu_book" />
+          <span>Install guides</span>
+        </a>
+      </div>
+    </header>
+  </section>
+
+  <section class="page sup-section" aria-labelledby="channels-h">
+    <div class="sec-title">
+      <h2 id="channels-h">Where to find me</h2>
+      <p>Pick whichever platform you already use. Telegram is usually the quickest.</p>
+    </div>
+
+    <div class="channel-grid">
+      {
+        channels.map((ch) => (
+          <a
+            class:list={['support-channel', `role-${ch.role}`, { featured: ch.featured }, 'state']}
+            href={ch.href}
+            rel={ch.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
+          >
+            <span class="ch-icon" aria-hidden="true">
+              {ch.brandIcon ? <BrandIcon name={ch.brandIcon} /> : <Icon name={ch.icon!} fill />}
+            </span>
+            <span class="ch-copy">
+              <span class="ch-top">
+                <span class="ch-title">{ch.title}</span>
+                <span class="ch-handle">{ch.handle}</span>
+              </span>
+              <span class="ch-desc">{ch.desc}</span>
+            </span>
+            <Icon name="arrow_outward" class="ch-arrow" />
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="page sup-section" aria-labelledby="sponsor-h">
+    <div class="support-sponsor morph-host">
+      <span class="sponsor-decor morph" style={`${morphStyle('Cookie12Sided', 'SoftBurst')}; --spin: 50s`} aria-hidden="true"></span>
+      <span class="shape-icon sponsor-icon" style={morphStyle('Cookie9Sided', 'Sunny')} aria-hidden="true">
+        <Icon name="bolt" fill />
+      </span>
+      <div class="sponsor-copy">
+        <p class="sponsor-kicker">Build servers · ServerHive</p>
+        <h2 id="sponsor-h">Sponsor ROM &amp; kernel compute</h2>
+        <p>
+          Compiling full Android 17 ROMs like LineageOS 24.0 and Evolution X 12.4 from source takes high-core-count CPUs, plenty of RAM, and fast NVMe storage. You can fund build server time directly through ServerHive.
+        </p>
+      </div>
+      <a
+        class="btn btn-l sponsor-btn"
+        href="https://t.me/ServerHive_bot?start=dev_SDPMYQ"
+        rel="noopener noreferrer"
+      >
+        <BrandIcon name="telegram" />
+        <span>Sponsor via ServerHive</span>
+        <Icon name="arrow_outward" />
+      </a>
+    </div>
+  </section>
+
+  <section class="page sup-section" aria-labelledby="bugs-h">
+    <div class="sec-title">
+      <h2 id="bugs-h">Reporting a bug that actually gets fixed</h2>
+      <p>
+        "Camera broken" without details is almost impossible to trace. Check the release’s Known Issues first, then include these four things:
+      </p>
+    </div>
+
+    <ol class="bug-grid">
+      {
+        bugSteps.map((step) => (
+          <li class="support-step">
+            <span class="step-num" aria-hidden="true">{step.num}</span>
+            <div class="step-copy">
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="adb-panel">
+      <div class="adb-head">
+        <Icon name="terminal" />
+        <span>Grab logs with ADB</span>
+      </div>
+      <div class="adb-rows">
+        {
+          adbCommands.map((item) => (
+            <div class="adb-row">
+              <div class="adb-text">
+                <span class="adb-label">{item.label}</span>
+                <code>{item.cmd}</code>
+              </div>
+              <CopyButton text={item.cmd} label={`Copy ${item.cmd}`} />
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sup-intro {
+    padding-block: clamp(1.25rem, 3.5vw, 2.25rem) 1.5rem;
+  }
+
+  .sup-hero {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding: clamp(24px, 4vw, 42px);
+    border-radius: var(--shape-xxl);
+    background-color: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+    overflow: hidden;
+  }
+
+  .sup-decor {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: -40%;
+    inset-inline-end: -8%;
+    inline-size: min(26rem, 62%);
+    aspect-ratio: 1;
+    background-color: var(--md-sys-color-tertiary);
+    opacity: 0.16;
+    pointer-events: none;
+  }
+
+  .sup-hero-copy {
+    display: grid;
+    gap: 8px;
+    max-inline-size: 40rem;
+  }
+
+  .sup-hero .eyebrow,
+  .sup-hero .display,
+  .sup-hero .lede {
+    color: var(--md-sys-color-on-tertiary-container);
+  }
+
+  .sup-hero .lede a {
+    color: inherit;
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .sup-quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .sup-section {
+    display: grid;
+    gap: 18px;
+    padding-block: 1rem 1.75rem;
+  }
+
+  .sec-title {
+    display: grid;
+    gap: 4px;
+  }
+
+  .sec-title h2 {
+    font: var(--type-headline-m-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .sec-title p {
+    font: var(--type-body-l);
+    color: var(--md-sys-color-on-surface-variant);
+    max-inline-size: 56ch;
+  }
+
+  .channel-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  @media (min-width: 44rem) {
+    .channel-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .support-channel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 20px;
+    border-radius: var(--shape-xl);
+    background-color: var(--ch-bg, var(--md-sys-color-surface-container-low));
+    color: var(--ch-fg, var(--md-sys-color-on-surface));
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
+    transition:
+      background-color var(--spring-default-effects),
+      border-color var(--spring-default-effects);
+  }
+
+  .support-channel.featured {
+    grid-column: 1 / -1;
+  }
+
+  .support-channel.role-primary {
+    --ch-bg: var(--md-sys-color-primary-container);
+    --ch-fg: var(--md-sys-color-on-primary-container);
+    --ch-icon-bg: var(--md-sys-color-primary);
+    --ch-icon-fg: var(--md-sys-color-on-primary);
+    border-color: transparent;
+  }
+
+  .support-channel.role-secondary {
+    --ch-bg: var(--md-sys-color-secondary-container);
+    --ch-fg: var(--md-sys-color-on-secondary-container);
+    --ch-icon-bg: var(--md-sys-color-secondary);
+    --ch-icon-fg: var(--md-sys-color-on-secondary);
+    border-color: transparent;
+  }
+
+  .support-channel.role-tertiary {
+    --ch-icon-bg: var(--md-sys-color-tertiary-container);
+    --ch-icon-fg: var(--md-sys-color-on-tertiary-container);
+  }
+
+  .support-channel.role-neutral {
+    --ch-icon-bg: var(--md-sys-color-surface-container-highest);
+    --ch-icon-fg: var(--md-sys-color-on-surface);
+  }
+
+  .support-channel:hover {
+    border-color: color-mix(in srgb, var(--md-sys-color-primary) 40%, var(--md-sys-color-outline-variant));
+  }
+
+  .ch-icon {
+    display: grid;
+    place-items: center;
+    inline-size: 48px;
+    block-size: 48px;
+    border-radius: var(--shape-l);
+    background-color: var(--ch-icon-bg);
+    color: var(--ch-icon-fg);
+    --icon-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .ch-copy {
+    display: grid;
+    gap: 3px;
+    min-inline-size: 0;
+  }
+
+  .ch-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+  }
+
+  .ch-title {
+    font: var(--type-title-l-em);
+  }
+
+  .ch-handle {
+    font: var(--type-label-m);
+    opacity: 0.8;
+    overflow-wrap: anywhere;
+  }
+
+  .ch-desc {
+    font: var(--type-body-m);
+    opacity: 0.88;
+  }
+
+  .ch-arrow {
+    --icon-size: 20px;
+    opacity: 0.75;
+    transition: translate var(--spring-fast-spatial);
+  }
+
+  .support-channel:hover .ch-arrow {
+    opacity: 1;
+    translate: 3px -3px;
+  }
+
+  /* Sponsor Spotlight ------------------------------------------------------ */
+  .support-sponsor {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px 26px;
+    padding: clamp(22px, 3.8vw, 36px);
+    border-radius: var(--shape-xxl);
+    background-color: var(--md-sys-color-surface-container);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 30%, var(--md-sys-color-outline-variant));
+    overflow: hidden;
+  }
+
+  .sponsor-decor {
+    position: absolute;
+    z-index: -1;
+    inset-block-end: -55%;
+    inset-inline-end: -8%;
+    inline-size: min(24rem, 58%);
+    aspect-ratio: 1;
+    background-color: var(--md-sys-color-primary);
+    opacity: 0.1;
+    pointer-events: none;
+  }
+
+  .sponsor-icon {
+    --shape-icon-size: 64px;
+    --shape-bg: var(--md-sys-color-primary-container);
+    --shape-fg: var(--md-sys-color-on-primary-container);
+  }
+
+  .sponsor-copy {
+    display: grid;
+    gap: 6px;
+    flex: 1 1 20rem;
+    min-inline-size: 0;
+  }
+
+  .sponsor-kicker {
+    font: var(--type-label-l-em);
+    color: var(--md-sys-color-primary);
+  }
+
+  .sponsor-copy h2 {
+    font: var(--type-headline-s-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .sponsor-copy p:last-child {
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+    line-height: 1.6;
+  }
+
+  .sponsor-btn {
+    --btn-bg: var(--md-sys-color-primary);
+    --btn-fg: var(--md-sys-color-on-primary);
+  }
+
+  /* Bug Checklist & ADB Commands ------------------------------------------- */
+  .bug-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .support-step {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: 20px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
+  }
+
+  .step-num {
+    display: grid;
+    place-items: center;
+    inline-size: 38px;
+    block-size: 38px;
+    line-height: 1;
+    border-radius: 0;
+    clip-path: var(--m3e-shape-cookie6);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    font: var(--type-title-s-em);
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .support-step:nth-child(4n + 2) .step-num {
+    clip-path: var(--m3e-shape-softburst);
+  }
+
+  .support-step:nth-child(4n + 3) .step-num {
+    clip-path: var(--m3e-shape-clover4);
+  }
+
+  .support-step:nth-child(4n + 4) .step-num {
+    clip-path: var(--m3e-shape-cookie9);
+  }
+
+  .step-copy {
+    display: grid;
+    gap: 4px;
+  }
+
+  .step-copy h3 {
+    font: var(--type-title-m-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .step-copy p {
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+    line-height: 1.55;
+  }
+
+  .adb-panel {
+    display: grid;
+    overflow: hidden;
+    border-radius: var(--code-radius);
+    background-color: var(--code-bg);
+    border: 1px solid var(--code-border);
+  }
+
+  .adb-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 40px;
+    padding: 0 1rem;
+    background-color: var(--code-header-bg);
+    border-block-end: 1px solid var(--code-border);
+    font: var(--type-label-m-em);
+    color: var(--md-sys-color-on-surface-variant);
+    --icon-size: 17px;
+  }
+
+  .adb-rows {
+    display: grid;
+  }
+
+  .adb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0.85rem 1rem;
+  }
+
+  .adb-row + .adb-row {
+    border-block-start: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
+  }
+
+  .adb-text {
+    display: grid;
+    gap: 4px;
+    min-inline-size: 0;
+  }
+
+  .adb-label {
+    font: var(--type-label-s);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .adb-text code {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    color: var(--md-sys-color-on-surface);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 40rem) {
+    .sup-hero,
+    .support-sponsor {
+      padding: 20px;
+      border-radius: var(--shape-xl);
+    }
+
+    .sponsor-btn {
+      inline-size: 100%;
+    }
+  }
+</style>

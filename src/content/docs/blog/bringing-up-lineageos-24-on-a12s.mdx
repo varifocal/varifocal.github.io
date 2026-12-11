@@ -13,9 +13,9 @@ tags:
 
 import { Callout, DownloadCard, SpecGrid } from '../../../components/mdx';
 
-Getting Android 17 onto a 2021 budget Samsung phone running a 4.19 kernel takes less magic than people assume, and far more deleting of old hacks. Most of our time on LineageOS 24.0 for the Galaxy A12 (`SM-A127F`, codename `a12s`) went into stripping out bring-up shortcuts that broke once SELinux went enforcing and the build switched from `userdebug` to `user`.
+Getting Android 17 onto a 2021 budget Samsung phone running a 4.19 kernel takes less magic than people assume, and far more deleting of old hacks. Most of my time on LineageOS 24.0 for the Galaxy A12 (`SM-A127F`, codename `a12s`) went into stripping out bring-up shortcuts that broke once SELinux went enforcing and the build switched from `userdebug` to `user`.
 
-If you maintain an older Exynos 850 tree or want to know what sits behind `release-4`, these notes walk through the three real blockers we hit, the wrong turns along the way, and the upstream LineageOS Gerrit changes that came out of it.
+If you maintain an older Exynos 850 tree or want to know what sits behind `release-4`, these notes walk through the three real blockers I hit, the wrong turns along the way, and the upstream LineageOS Gerrit changes that came out of it.
 
 <SpecGrid
   title="Release 4 build baseline"
@@ -37,9 +37,9 @@ The first big snag was the camera provider refusing to enumerate sensors after m
 
 The shared `exynos3830` N23 camera code in `hardware/samsung_slsi-linaro/camera` only registered sensor metadata for devices already shipping on that HAL. Without a matching `ExynosCameraSensorInfo` class, `createExynosCameraSensorInfo()` aborts the provider process on startup before `cameraserver` can register even the working rear main sensor. Zero cameras show up in `dumpsys media.camera`.
 
-### How we fixed it
+### How I fixed it
 
-We added dedicated `ExynosCameraSensorGC5035` sensor metadata and separate front sensor info structs (`ExynosCameraSensor4HAFront` and `ExynosCameraSensorSR846Front`) directly in `hardware/samsung_slsi-linaro/camera`, then shipped those as upstream patches rather than hiding them in prebuilt binaries. On the first Gerrit review round, a maintainer rightly pointed out that a generic `setFrontLensInfo()` helper obscured which sensor owned which lens values, so patchset 2 split them into explicit structs.
+I added dedicated `ExynosCameraSensorGC5035` sensor metadata and separate front sensor info structs (`ExynosCameraSensor4HAFront` and `ExynosCameraSensorSR846Front`) directly in `hardware/samsung_slsi-linaro/camera`, then shipped those as upstream patches rather than hiding them in prebuilt binaries. On the first Gerrit review round, a maintainer rightly pointed out that a generic `setFrontLensInfo()` helper obscured which sensor owned which lens values, so patchset 2 split them into explicit structs.
 
 Both changes are live on LineageOS Gerrit:
 
@@ -59,11 +59,11 @@ Inside `hardware/samsung_slsi-linaro/graphics` (`libhwc2.1`, `ExynosDisplay`), t
 1. Passing a negative float into a `uint32_t` brightness conversion triggers C++ undefined behavior instead of clamping cleanly.
 2. When the sysfs stream hits `-EIO` (which happens briefly around panel power transitions), `std::ofstream` sets its failbit and stops writing subsequent brightness changes unless `mBrightnessOfs.clear()` runs on the error path.
 
-Patchset 1 of our Gerrit commit blamed `UINT32_MAX` wraparound on arm64, which reviewer feedback caught right away. Checking the actual arm64 conversion showed the real issue was the UB plus the uncleared stream failbit.
+Patchset 1 of my Gerrit commit blamed `UINT32_MAX` wraparound on arm64, which reviewer feedback caught right away. Checking the actual arm64 conversion showed the real issue was the UB plus the uncleared stream failbit.
 
 ### The clean fix
 
-We reverted the aftermarket kernel display overrides (`f60b1b359`), dropped the HWC3 `setPowerOn` caching workaround (`2068781`), reverted the device brightness overlay overrides (`4ef9626`), and fixed the error path directly in `ExynosDisplay` ([Gerrit 515963](https://review.lineageos.org/c/LineageOS/android_hardware_samsung_slsi-linaro_graphics/+/515963)). Stock panel curves came back on their own.
+I reverted the aftermarket kernel display overrides (`f60b1b359`), dropped the HWC3 `setPowerOn` caching workaround (`2068781`), reverted the device brightness overlay overrides (`4ef9626`), and fixed the error path directly in `ExynosDisplay` ([Gerrit 515963](https://review.lineageos.org/c/LineageOS/android_hardware_samsung_slsi-linaro_graphics/+/515963)). Stock panel curves came back on their own.
 
 <Callout tone="tip" title="Delete workarounds once the root fix lands">
   Keeping an old panel hack alongside the real HWC3 fix creates two layers fighting over `/sys/class/backlight`. Reverting the workarounds took ten minutes and cleared up the remaining flicker on wake.
@@ -71,7 +71,7 @@ We reverted the aftermarket kernel display overrides (`f60b1b359`), dropped the 
 
 ## Moving from bring-up to a Charter-compliant user build
 
-A booting `userdebug` zip is half the job. Turning it into something you can hand to other people, and eventually submit upstream, meant auditing every shortcut we took while chasing bootloops.
+A booting `userdebug` zip is half the job. Turning it into something you can hand to other people, and eventually submit upstream, meant auditing every shortcut I took while chasing bootloops.
 
 Here is what came out of the tree before tagging `release-4`:
 
@@ -83,7 +83,7 @@ Here is what came out of the tree before tagging `release-4`:
 # - gralloc3 compat handle (replaced by native gralloc4 Mali r38p1 in 6761a21)
 ```
 
-On the common tree (`8874633`), we synced `proprietary-files.txt` to all 178 blobs extracted from stock `A127FXXSDDXJ5`, regenerated `setup-makefiles.py` so anyone can reproduce the vendor repo without manual edits, set `VENDOR_SECURITY_PATCH` to `2024-10-01`, and wired both `camera` and `codec2` into `lineage.dependencies`. We also switched the notch cutout and status bar height back to the stock `A127F` center cutout (`7a8dd87`) with symmetric corner padding (`76b1581`).
+On the common tree (`8874633`), I synced `proprietary-files.txt` to all 178 blobs extracted from stock `A127FXXSDDXJ5`, regenerated `setup-makefiles.py` so anyone can reproduce the vendor repo without manual edits, set `VENDOR_SECURITY_PATCH` to `2024-10-01`, and wired both `camera` and `codec2` into `lineage.dependencies`. I also switched the notch cutout and status bar height back to the stock `A127F` center cutout (`7a8dd87`) with symmetric corner padding (`76b1581`).
 
 The rest was mostly verification. On the final `user` build (`ro.build.type=user`, `ro.debuggable=0`, `ro.adb.secure=1`), `recovery.img` flashed cleanly via `heimdall --RECOVERY` and sideloaded the `1.06 GiB` ROM zip without touching any bootloader or radio partition. Still waiting on Gerrit review for the three hardware CLs, so `lineage-24.0` currently carries them as local patches in the tree.
 

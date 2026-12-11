@@ -1,0 +1,31 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+import Default from '@astrojs/starlight/components/Pagination.astro';
+import { stripBase } from '../../lib/url';
+
+/**
+ * Prevents prev/next pagination from crossing between Docs, Blog, and Help (FAQ).
+ */
+const path = stripBase(Astro.url.pathname);
+const isBlog = path.startsWith('/blog/');
+const route = Astro.locals.starlightRoute;
+
+if (route?.pagination) {
+  const belongsHere = (href?: string) => {
+    if (!href) return false;
+    const clean = stripBase(href);
+    if (clean.startsWith('/faq')) return false;
+    return isBlog ? clean.startsWith('/blog/') : clean.startsWith('/docs/');
+  };
+
+  if (route.pagination.prev && !belongsHere(route.pagination.prev.href)) {
+    route.pagination.prev = undefined;
+  }
+  if (route.pagination.next && !belongsHere(route.pagination.next.href)) {
+    route.pagination.next = undefined;
+  }
+}
+---
+
+<Default />

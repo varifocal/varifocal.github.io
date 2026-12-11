@@ -3,20 +3,21 @@
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 import Icon from './Icon.astro';
 import LoadingIndicator from './LoadingIndicator.astro';
-import { quickDestinations } from '../lib/site';
-import { url } from '../lib/url';
 
 /**
- * Material 3 Expressive site search dialog.
- * - Expands straight out of the top-bar search button via FLIP Container
- *   Transform and collapses smoothly back into it on close.
- * - Queries the build-time Pagefind index with clickable suggestion chips,
- *   instant quick-jump shortcuts (driven by site.config.ts), inline clear
- *   button, and full ArrowUp / ArrowDown / Enter / Escape keyboard navigation.
+ * Native Material 3 Expressive Search View.
+ * Clean docked/floating search sheet backed by `/search-index.json`,
+ * with instant weighted matching, understated category chips, and full
+ * keyboard + Android touch support.
  */
-
-const suggestions = ['LineageOS', 'kernel', 'TWRP', 'blog', 'marino', 'bootloader'] as const;
-const quickJumps = quickDestinations.slice(0, 4);
+const quickPicks = ['a12s', 'LineageOS', 'Evolution X', 'Muru', 'TWRP', 'marino'] as const;
+const filters = [
+  { id: 'all', label: 'All' },
+  { id: 'device', label: 'Devices' },
+  { id: 'build', label: 'Builds' },
+  { id: 'guide', label: 'Guides' },
+  { id: 'blog', label: 'Blog' },
+] as const;
 ---
 
 <button
@@ -31,117 +32,110 @@ const quickJumps = quickDestinations.slice(0, 4);
   <Icon name="search" />
 </button>
 
-<dialog class="search" aria-label="Search the site" data-search>
+<dialog class="search" aria-label="Search Varifocal" data-search>
   <div class="search-inner" data-search-inner>
     <form class="bar" method="dialog" role="search">
-      <Icon name="search" class="lead" />
+      <span class="lead-wrap" aria-hidden="true">
+        <Icon name="search" class="lead" />
+      </span>
       <input
         type="search"
         name="q"
-        placeholder="Search builds, devices, guides, repos…"
+        placeholder="Search ROMs, phones, guides…"
         autocomplete="off"
         spellcheck="false"
         enterkeyhint="go"
-        aria-label="Search"
+        role="combobox"
+        aria-label="Search Varifocal"
+        aria-expanded="false"
         aria-autocomplete="list"
         aria-controls="vf-search-results"
         data-search-input
       />
       <button
-        class="btn btn-icon btn-xs clear"
+        class="clear-btn state"
         type="button"
         aria-label="Clear search"
         title="Clear search"
         data-search-clear
         hidden
       >
-        <Icon name="close" />
+        Clear
       </button>
-      <button class="btn btn-icon btn-s close" type="button" aria-label="Close search" title="Close search" data-search-close>
+      <button
+        class="btn btn-icon btn-s close"
+        type="button"
+        aria-label="Close search"
+        title="Close"
+        data-search-close
+      >
         <Icon name="close" />
       </button>
     </form>
 
+    <div class="filter-row filter-pills" role="tablist" aria-label="Filter results" data-search-filters>
+      {
+        filters.map((f, i) => (
+          <button
+            type="button"
+            role="tab"
+            class:list={['filter-pill', 'state', i === 0 && 'is-active']}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            data-search-filter={f.id}
+          >
+            {f.label}
+          </button>
+        ))
+      }
+    </div>
+
     <div class="body">
       <div class="loading" data-search-loading hidden>
         <LoadingIndicator label="Loading search" />
-        <p>Warming up search index…</p>
       </div>
 
-      <ul class="skeleton" data-search-skeleton hidden aria-hidden="true">
-        <li></li>
-        <li></li>
-        <li></li>
-      </ul>
+      <ol class="results" id="vf-search-results" role="listbox" aria-label="Search results" data-search-results></ol>
 
-      <ol class="results" id="vf-search-results" role="listbox" data-search-results></ol>
-
-      <div class="empty-panel" data-search-empty>
-        <div class="chips-block">
-          <p class="block-label">Try searching</p>
-          <div class="chips">
-            {
-              suggestions.map((term) => (
-                <button type="button" class="btn btn-xs btn-tonal chip-btn" data-search-chip={term}>
-                  {term}
-                </button>
-              ))
-            }
-          </div>
-        </div>
-
-        <div class="jumps-block">
-          <p class="block-label">Quick jumps</p>
-          <ul class="jumps-grid">
-            {
-              quickJumps.map((item) => (
-                <li>
-                  <a class="jump-card state" href={url(item.href)}>
-                    <span class="jump-icon" aria-hidden="true">
-                      <Icon name={item.icon} fill />
-                    </span>
-                    <span class="jump-copy">
-                      <span class="jump-title">{item.label}</span>
-                      <span class="jump-sub">{item.sub}</span>
-                    </span>
-                    <Icon name="arrow_forward" class="jump-arrow" />
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
+      <div class="idle-state" data-search-empty>
+        <div class="search-chips">
+          {
+            quickPicks.map((term) => (
+              <button type="button" class="search-chip state" data-search-chip={term}>
+                <Icon name="search" />
+                <span>{term}</span>
+              </button>
+            ))
+          }
         </div>
       </div>
 
       <p class="status" data-search-status aria-live="polite" hidden></p>
     </div>
-
-    <footer class="foot" aria-hidden="true">
-      <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
-      <span><kbd>↵</kbd> open</span>
-      <span><kbd>Esc</kbd> close</span>
-    </footer>
   </div>
 </dialog>
 
 <script>
   import { warmIndicators } from '../scripts/loading';
 
-  interface PagefindResult {
+  type SearchKind = 'device' | 'build' | 'test' | 'guide' | 'blog' | 'page';
+  type FilterId = 'all' | 'device' | 'build' | 'guide' | 'blog';
+
+  interface SearchEntry {
+    id: string;
     url: string;
-    excerpt: string;
-    meta: { title?: string };
-    sub_results?: { title: string; url: string; excerpt: string }[];
+    title: string;
+    subtitle: string;
+    kind: SearchKind;
+    badge: string;
+    tone: 'primary' | 'secondary' | 'tertiary';
+    keywords: string;
+    priority: number;
   }
 
-  interface Pagefind {
-    options(options: Record<string, unknown>): Promise<void>;
-    init(): Promise<void>;
-    debouncedSearch(
-      query: string,
-      options?: Record<string, unknown>,
-      wait?: number,
-    ): Promise<{ results: { data(): Promise<PagefindResult> }[] } | null>;
+  interface PreparedEntry extends SearchEntry {
+    titleLc: string;
+    subLc: string;
+    kwLc: string;
   }
 
   const base = import.meta.env.BASE_URL;
@@ -151,19 +145,36 @@ const quickJumps = quickDestinations.slice(0, 4);
   const clearBtn = dialog?.querySelector<HTMLButtonElement>('[data-search-clear]');
   const closeBtn = dialog?.querySelector<HTMLButtonElement>('[data-search-close]');
   const loading = dialog?.querySelector<HTMLElement>('[data-search-loading]');
-  const skeleton = dialog?.querySelector<HTMLElement>('[data-search-skeleton]');
   const list = dialog?.querySelector<HTMLOListElement>('[data-search-results]');
   const emptyPanel = dialog?.querySelector<HTMLElement>('[data-search-empty]');
   const status = dialog?.querySelector<HTMLElement>('[data-search-status]');
+  const filterStrip = dialog?.querySelector<HTMLElement>('[data-search-filters]');
 
-  if (dialog && inner && input && clearBtn && closeBtn && loading && skeleton && list && emptyPanel && status) {
-    let pagefind: Promise<Pagefind> | undefined;
+  if (dialog && inner && input && clearBtn && closeBtn && loading && list && emptyPanel && status && filterStrip) {
+    let indexPromise: Promise<PreparedEntry[]> | undefined;
     let originBtn: HTMLElement | null = null;
     let closing = false;
     let shellAnim: Animation | null = null;
     let innerAnim: Animation | null = null;
     let activeIdx = -1;
-    let queryId = 0;
+    let activeFilter: FilterId = 'all';
+
+    const iconForKind = (kind: SearchKind): string => {
+      switch (kind) {
+        case 'device':
+          return 'smartphone';
+        case 'test':
+          return 'science';
+        case 'build':
+          return 'download';
+        case 'guide':
+          return 'menu_book';
+        case 'blog':
+          return 'description';
+        default:
+          return 'description';
+      }
+    };
 
     const isReduced = () =>
       document.documentElement.dataset.motion === 'lite' ||
@@ -173,13 +184,10 @@ const quickJumps = quickDestinations.slice(0, 4);
       if (tSec <= 0) return 0;
       const wn = Math.sqrt(stiffness);
       if (dampingRatio < 1) {
-        const wd = wn * Math.sqrt(1 - dampingRatio * dampingRatio);
+        const sq = Math.sqrt(1 - dampingRatio * dampingRatio);
+        const wd = wn * sq;
         const decay = Math.exp(-dampingRatio * wn * tSec);
-        return (
-          1 -
-          decay *
-            (Math.cos(wd * tSec) + (dampingRatio / Math.sqrt(1 - dampingRatio * dampingRatio)) * Math.sin(wd * tSec))
-        );
+        return 1 - decay * (Math.cos(wd * tSec) + (dampingRatio / sq) * Math.sin(wd * tSec));
       }
       const decay = Math.exp(-wn * tSec);
       return 1 - decay * (1 + wn * tSec);
@@ -201,28 +209,75 @@ const quickJumps = quickDestinations.slice(0, 4);
       return { dx, dy, sx, sy, rx, ry };
     }
 
-    function loadPagefind(): Promise<Pagefind> {
-      pagefind ??= (async () => {
-        const bundle = `${base.replace(/\/$/, '')}/pagefind/pagefind.js`;
-        const module: Pagefind = await import(/* @vite-ignore */ bundle);
-        await module.options({ baseUrl: base });
-        await module.init();
-        return module;
+    function loadIndex(): Promise<PreparedEntry[]> {
+      indexPromise ??= (async () => {
+        const indexUrl = `${base.replace(/\/$/, '')}/search-index.json`;
+        const res = await fetch(indexUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const raw: SearchEntry[] = await res.json();
+        return raw.map((item) => ({
+          ...item,
+          titleLc: item.title.toLowerCase(),
+          subLc: item.subtitle.toLowerCase(),
+          kwLc: item.keywords.toLowerCase(),
+        }));
       })();
-      return pagefind;
+      return indexPromise;
     }
 
-    function kind(urlStr: string): { label: string; tone: string } {
-      const path = urlStr.slice(base.length - 1);
-      if (path.startsWith('/about/')) return { label: 'About', tone: 'tertiary' };
-      if (path.startsWith('/blog/')) return { label: 'Blog', tone: 'tertiary' };
-      if (path.startsWith('/projects/android/')) return { label: 'Download', tone: 'primary' };
-      if (path.startsWith('/projects/')) return { label: 'Project', tone: 'secondary' };
-      if (path.startsWith('/docs/')) return { label: 'Guide', tone: 'primary' };
-      if (path.startsWith('/faq/')) return { label: 'FAQ', tone: 'tertiary' };
-      if (path.startsWith('/changelog/')) return { label: 'Changelog', tone: 'secondary' };
-      if (path.startsWith('/support/')) return { label: 'Support', tone: 'tertiary' };
-      return { label: 'Site', tone: 'secondary' };
+    function isSubsequence(needle: string, haystack: string): boolean {
+      let ni = 0;
+      for (let hi = 0; hi < haystack.length && ni < needle.length; hi++) {
+        if (haystack[hi] === needle[ni]) ni++;
+      }
+      return ni === needle.length;
+    }
+
+    function scoreEntry(entry: PreparedEntry, tokens: string[], rawQuery: string): number {
+      let score = 0;
+      if (entry.titleLc === rawQuery) score += 160;
+      else if (entry.titleLc.startsWith(rawQuery)) score += 95;
+      else if (entry.titleLc.includes(rawQuery)) score += 60;
+
+      for (const tok of tokens) {
+        let tokenScore = 0;
+        if (entry.titleLc === tok) tokenScore = 75;
+        else if (entry.titleLc.startsWith(tok)) tokenScore = 58;
+        else if (entry.titleLc.includes(` ${tok}`) || entry.titleLc.includes(`-${tok}`) || entry.titleLc.includes(`(${tok}`))
+          tokenScore = 48;
+        else if (entry.titleLc.includes(tok)) tokenScore = 36;
+        else if (entry.subLc.includes(tok)) tokenScore = 24;
+        else if (entry.kwLc.includes(tok)) tokenScore = 16;
+        else if (tok.length >= 3 && isSubsequence(tok, entry.titleLc)) tokenScore = 9;
+
+        if (tokenScore === 0) return 0;
+        score += tokenScore;
+      }
+
+      return score + entry.priority * 0.25;
+    }
+
+    function appendHighlighted(container: HTMLElement, text: string, tokens: string[]) {
+      const escaped = tokens
+        .filter((t) => t.length >= 2)
+        .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      if (!escaped.length) {
+        container.textContent = text;
+        return;
+      }
+      const re = new RegExp(`(${escaped.join('|')})`, 'gi');
+      const parts = text.split(re);
+      for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (!part) continue;
+        if (i % 2 === 1) {
+          const mark = document.createElement('mark');
+          mark.textContent = part;
+          container.append(mark);
+        } else {
+          container.append(document.createTextNode(part));
+        }
+      }
     }
 
     function setActiveResult(nextIdx: number) {
@@ -230,8 +285,10 @@ const quickJumps = quickDestinations.slice(0, 4);
       if (links.length === 0) {
         activeIdx = -1;
         input!.removeAttribute('aria-activedescendant');
+        input!.setAttribute('aria-expanded', 'false');
         return;
       }
+      input!.setAttribute('aria-expanded', 'true');
       const wrapped = ((nextIdx % links.length) + links.length) % links.length;
       activeIdx = wrapped;
       links.forEach((link, i) => {
@@ -245,12 +302,11 @@ const quickJumps = quickDestinations.slice(0, 4);
       });
     }
 
-    function render(results: PagefindResult[]) {
+    function render(results: PreparedEntry[], tokens: string[]) {
       activeIdx = -1;
       list!.replaceChildren(
         ...results.map((result, i) => {
           const item = document.createElement('li');
-          item.style.setProperty('--i', String(i));
           item.setAttribute('role', 'none');
 
           const link = document.createElement('a');
@@ -258,80 +314,116 @@ const quickJumps = quickDestinations.slice(0, 4);
           link.id = `vf-sr-${i}`;
           link.setAttribute('role', 'option');
           link.setAttribute('aria-selected', 'false');
+          link.setAttribute('data-vt-source', 'search');
           link.href = result.url;
+          if (/^https?:\/\//i.test(result.url)) {
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+          }
+
+          const lead = document.createElement('span');
+          lead.className = `res-icon tone-${result.tone}`;
+          lead.setAttribute('aria-hidden', 'true');
+          const glyph = document.createElement('span');
+          glyph.className = 'icon';
+          glyph.textContent = iconForKind(result.kind);
+          lead.append(glyph);
 
           const copy = document.createElement('span');
           copy.className = 'result-copy';
 
-          const meta = kind(result.url);
-          const badge = document.createElement('span');
-          badge.className = `kind tone-${meta.tone}`;
-          badge.textContent = meta.label;
+          const titleRow = document.createElement('span');
+          titleRow.className = 'title-row';
 
           const title = document.createElement('span');
           title.className = 'title';
-          title.textContent = result.meta.title ?? result.url;
+          appendHighlighted(title, result.title, tokens);
 
-          // Pagefind escapes page text and only adds <mark> around matches.
+          const badge = document.createElement('span');
+          badge.className = 'kind';
+          badge.textContent = result.badge;
+
+          titleRow.append(title, badge);
+
           const excerpt = document.createElement('span');
           excerpt.className = 'excerpt';
-          excerpt.innerHTML = result.sub_results?.[0]?.excerpt ?? result.excerpt;
+          appendHighlighted(excerpt, result.subtitle, tokens);
 
-          copy.append(badge, title, excerpt);
+          copy.append(titleRow, excerpt);
 
           const arrow = document.createElement('span');
           arrow.className = 'icon result-arrow';
           arrow.setAttribute('aria-hidden', 'true');
-          arrow.textContent = 'arrow_forward';
+          arrow.textContent = /^https?:\/\//i.test(result.url) ? 'arrow_outward' : 'arrow_forward';
 
-          link.append(copy, arrow);
+          link.append(lead, copy, arrow);
           link.addEventListener('pointerenter', () => setActiveResult(i));
           item.append(link);
           return item;
         }),
       );
       if (results.length > 0) setActiveResult(0);
+      else {
+        input!.removeAttribute('aria-activedescendant');
+        input!.setAttribute('aria-expanded', 'false');
+      }
     }
 
-    async function search() {
-      const text = input!.value.trim();
-      const id = ++queryId;
-      clearBtn!.hidden = text.length === 0;
+    function matchesFilter(entry: PreparedEntry, filter: FilterId): boolean {
+      if (filter === 'all') return true;
+      if (filter === 'build') return entry.kind === 'build' || entry.kind === 'test';
+      return entry.kind === filter;
+    }
 
-      if (!text) {
+    async function runSearch() {
+      const raw = input!.value.trim();
+      clearBtn!.hidden = raw.length === 0;
+
+      if (!raw && activeFilter === 'all') {
         list!.replaceChildren();
-        skeleton!.hidden = true;
         emptyPanel!.hidden = false;
         status!.hidden = true;
         activeIdx = -1;
+        input!.setAttribute('aria-expanded', 'false');
         return;
       }
 
       emptyPanel!.hidden = true;
-      skeleton!.hidden = list!.childElementCount > 0;
-      let engine: Pagefind;
+
+      let entries: PreparedEntry[];
       try {
-        engine = await loadPagefind();
+        entries = await loadIndex();
       } catch {
-        skeleton!.hidden = true;
         status!.hidden = false;
-        status!.textContent = 'Live search runs on the published site. Use Quick jumps below in local dev.';
+        status!.textContent = 'Could not load search right now.';
         emptyPanel!.hidden = false;
         return;
       }
 
-      const found = await engine.debouncedSearch(text, {}, 130);
-      if (!found || id !== queryId) return;
+      const pool = entries.filter((e) => matchesFilter(e, activeFilter));
+      const rawLc = raw.toLowerCase();
+      const tokens = rawLc.split(/\s+/).filter(Boolean);
 
-      const results = await Promise.all(found.results.slice(0, 8).map((result) => result.data()));
-      if (id !== queryId) return;
+      let matched: PreparedEntry[];
+      if (tokens.length === 0) {
+        matched = [...pool].sort((a, b) => b.priority - a.priority || a.title.localeCompare(b.title));
+      } else {
+        matched = pool
+          .map((entry) => ({ entry, score: scoreEntry(entry, tokens, rawLc) }))
+          .filter((item) => item.score > 0)
+          .sort((a, b) => b.score - a.score || a.entry.title.localeCompare(b.entry.title))
+          .map((item) => item.entry);
+      }
 
-      skeleton!.hidden = true;
-      render(results);
-      status!.hidden = false;
-      status!.textContent = results.length
-        ? `${found.results.length} result${found.results.length === 1 ? '' : 's'}`
-        : `Nothing found for "${text}".`;
+      const shown = matched.slice(0, 16);
+      render(shown, tokens);
+
+      if (matched.length === 0) {
+        status!.hidden = false;
+        status!.textContent = raw ? `Nothing matched "${raw}".` : 'Nothing here yet.';
+      } else {
+        status!.hidden = true;
+      }
     }
 
     async function open(trigger?: HTMLElement | null) {
@@ -360,10 +452,10 @@ const quickJumps = quickDestinations.slice(0, 4);
         source.style.visibility = 'hidden';
 
         const isStandard = document.documentElement.dataset.motion === 'standard';
-        const dur = isStandard ? 280 : 400;
-        const stiffness = isStandard ? 760 : 440;
-        const damping = isStandard ? 0.92 : 0.78;
-        const steps = 26;
+        const dur = isStandard ? 250 : 360;
+        const stiffness = isStandard ? 760 : 450;
+        const damping = isStandard ? 0.9 : 0.76;
+        const steps = 16;
         const frames: Keyframe[] = [];
         for (let i = 0; i <= steps; i++) {
           const frac = i / steps;
@@ -378,7 +470,7 @@ const quickJumps = quickDestinations.slice(0, 4);
             offset: frac,
             transform: `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`,
             borderRadius: `${rx.toFixed(1)}px / ${ry.toFixed(1)}px`,
-            opacity: Math.min(1, 0.72 + frac * 1.4),
+            opacity: Math.min(1, 0.75 + frac * 1.4),
           });
         }
 
@@ -386,11 +478,10 @@ const quickJumps = quickDestinations.slice(0, 4);
         shellAnim = dialog!.animate(frames, { duration: dur, easing: 'linear' });
         innerAnim = inner!.animate(
           [
-            { opacity: 0, transform: 'scale(0.94)' },
-            { opacity: 0, transform: 'scale(0.94)', offset: 0.14 },
+            { opacity: 0, transform: 'scale(0.96)' },
             { opacity: 1, transform: 'scale(1)' },
           ],
-          { duration: Math.round(dur * 0.7), easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'both' },
+          { duration: Math.round(dur * 0.65), easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'both' },
         );
 
         requestAnimationFrame(() => {
@@ -407,15 +498,16 @@ const quickJumps = quickDestinations.slice(0, 4);
         dialog!.dataset.state = 'open';
       }
 
-      if (!pagefind) {
+      if (!indexPromise) {
         loading!.hidden = false;
         warmIndicators();
         try {
-          await loadPagefind();
-        } catch {
-          // Handled cleanly when typing.
-        }
+          await loadIndex();
+        } catch {}
         loading!.hidden = true;
+      }
+      if (input!.value.trim() || activeFilter !== 'all') {
+        runSearch();
       }
     }
 
@@ -432,19 +524,7 @@ const quickJumps = quickDestinations.slice(0, 4);
         if (dialog!.open) dialog!.close();
         if (source) {
           source.style.visibility = '';
-          if (source.isConnected) {
-            source.focus({ preventScroll: true });
-            if (!isReduced()) {
-              source.animate(
-                [
-                  { transform: 'scale(0.92)' },
-                  { transform: 'scale(1.06)', offset: 0.55 },
-                  { transform: 'scale(1)' },
-                ],
-                { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
-              );
-            }
-          }
+          if (source.isConnected) source.focus({ preventScroll: true });
         }
         originBtn = null;
       };
@@ -469,9 +549,9 @@ const quickJumps = quickDestinations.slice(0, 4);
       innerAnim = inner!.animate(
         [
           { opacity: 1, transform: 'scale(1)' },
-          { opacity: 0, transform: 'scale(0.94)' },
+          { opacity: 0, transform: 'scale(0.96)' },
         ],
-        { duration: 110, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+        { duration: 95, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
       );
 
       dialog!.style.willChange = 'transform, border-radius';
@@ -485,16 +565,10 @@ const quickJumps = quickDestinations.slice(0, 4);
           {
             transform: `translate3d(${flip.dx.toFixed(2)}px, ${flip.dy.toFixed(2)}px, 0) scale(${flip.sx.toFixed(4)}, ${flip.sy.toFixed(4)})`,
             borderRadius: `${flip.rx.toFixed(1)}px / ${flip.ry.toFixed(1)}px`,
-            opacity: 0.9,
-            offset: 0.88,
-          },
-          {
-            transform: `translate3d(${flip.dx.toFixed(2)}px, ${flip.dy.toFixed(2)}px, 0) scale(${flip.sx.toFixed(4)}, ${flip.sy.toFixed(4)})`,
-            borderRadius: `${flip.rx.toFixed(1)}px / ${flip.ry.toFixed(1)}px`,
             opacity: 0,
           },
         ],
-        { duration: 270, easing: 'cubic-bezier(0.3, 0, 0.15, 1)', fill: 'forwards' },
+        { duration: 220, easing: 'cubic-bezier(0.3, 0, 0.15, 1)', fill: 'forwards' },
       );
 
       shellAnim.onfinish = () => {
@@ -515,19 +589,31 @@ const quickJumps = quickDestinations.slice(0, 4);
 
     clearBtn.addEventListener('click', () => {
       input.value = '';
-      search();
+      runSearch();
       input.focus();
+    });
+
+    filterStrip.addEventListener('click', (event) => {
+      const tab = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-search-filter]');
+      if (!tab) return;
+      activeFilter = (tab.dataset.searchFilter || 'all') as FilterId;
+      filterStrip.querySelectorAll<HTMLButtonElement>('[data-search-filter]').forEach((btn) => {
+        const isCurrent = btn === tab;
+        btn.classList.toggle('is-active', isCurrent);
+        btn.setAttribute('aria-selected', String(isCurrent));
+      });
+      runSearch();
     });
 
     dialog.querySelectorAll<HTMLButtonElement>('[data-search-chip]').forEach((chip) => {
       chip.addEventListener('click', () => {
         input.value = chip.dataset.searchChip ?? '';
         input.focus();
-        search();
+        runSearch();
       });
     });
 
-    input.addEventListener('input', search);
+    input.addEventListener('input', runSearch);
 
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
@@ -599,28 +685,23 @@ const quickJumps = quickDestinations.slice(0, 4);
 
   .search::backdrop {
     background-color: rgb(0 0 0 / 0);
-    transition: background-color 220ms cubic-bezier(0.2, 0, 0, 1);
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1);
   }
 
   .search[data-state='open']::backdrop {
-    background-color: rgb(0 0 0 / 0.62);
-  }
-
-  .search[data-state='closing']::backdrop {
-    background-color: rgb(0 0 0 / 0);
-    transition-duration: 180ms;
+    background-color: rgb(0 0 0 / 0.56);
   }
 
   @media (min-width: 40rem) {
     .search {
-      inset: 9vh 0 auto;
+      inset: 8vh 0 auto;
       margin-inline: auto;
-      inline-size: min(42rem, 100% - 32px);
+      inline-size: min(40rem, 100% - 32px);
       block-size: auto;
-      max-block-size: 82vh;
-      border-radius: var(--md-sys-shape-corner-extra-large);
-      border: 1px solid var(--md-sys-color-outline-variant);
-      box-shadow: var(--md-sys-elevation-level4);
+      max-block-size: 80vh;
+      border-radius: 28px;
+      border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 75%, transparent);
+      box-shadow: var(--elevation-3);
     }
   }
 
@@ -635,12 +716,11 @@ const quickJumps = quickDestinations.slice(0, 4);
   .bar {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     min-block-size: 64px;
     padding-block-start: env(safe-area-inset-top);
-    padding-inline: 18px 12px;
-    border-block-end: 1px solid var(--md-sys-color-outline-variant);
-    background-color: var(--md-sys-color-surface-container);
+    padding-inline: 16px 12px;
+    border-block-end: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
     flex-shrink: 0;
   }
 
@@ -651,16 +731,21 @@ const quickJumps = quickDestinations.slice(0, 4);
     }
   }
 
-  .bar .lead {
-    color: var(--md-sys-color-primary);
+  .lead-wrap {
+    display: grid;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    color: var(--md-sys-color-on-surface-variant);
     --icon-size: 22px;
+    flex-shrink: 0;
   }
 
   input {
     flex: 1;
     min-inline-size: 0;
     block-size: 100%;
-    padding-inline: 8px;
+    padding-inline: 4px;
     border: 0;
     background: none;
     font: var(--type-body-l);
@@ -682,267 +767,204 @@ const quickJumps = quickDestinations.slice(0, 4);
     --btn-fg: var(--md-sys-color-on-surface-variant);
   }
 
-  .clear[hidden] {
-    display: none;
-  }
-
-  .close {
-    --btn-fg: var(--md-sys-color-on-surface-variant);
-  }
-
-  .body {
-    flex: 1;
-    min-block-size: 0;
-    overflow-y: auto;
-    padding: 14px;
-    overscroll-behavior: contain;
-    display: grid;
-    align-content: start;
-    gap: 12px;
-  }
-
-  .loading {
-    display: grid;
-    justify-items: center;
-    gap: 12px;
-    padding-block: 24px;
-    font: var(--type-body-m);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .loading[hidden],
-  .skeleton[hidden],
-  .empty-panel[hidden],
-  .status[hidden] {
-    display: none;
-  }
-
-  .results,
-  .skeleton {
-    display: grid;
-    gap: 3px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .results:empty {
-    display: none;
-  }
-
-  .skeleton li {
-    block-size: 84px;
-    border-radius: var(--md-sys-shape-corner-small);
-    background:
-      linear-gradient(
-        90deg,
-        transparent 0%,
-        color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent) 50%,
-        transparent 100%
-      )
-      0 0 / 200% 100% no-repeat,
-      var(--md-sys-color-surface-container-highest);
-    animation: shimmer 1.2s linear infinite;
-  }
-
-  .skeleton li:first-child {
-    border-start-start-radius: var(--md-sys-shape-corner-large);
-    border-start-end-radius: var(--md-sys-shape-corner-large);
-  }
-
-  .skeleton li:last-child {
-    border-end-start-radius: var(--md-sys-shape-corner-large);
-    border-end-end-radius: var(--md-sys-shape-corner-large);
-  }
-
-  @keyframes shimmer {
-    from {
-      background-position: 150% 0, 0 0;
-    }
-    to {
-      background-position: -50% 0, 0 0;
-    }
-  }
-
-  .results :global(li) {
-    animation:
-      vf-rise var(--spring-fast-spatial) both,
-      vf-fade var(--spring-fast-effects) both;
-    animation-delay: calc(var(--i) * 20ms);
-  }
-
-  .results :global(.result) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+  .clear-btn {
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
-    border-radius: var(--md-sys-shape-corner-small);
-    background-color: var(--md-sys-color-surface-container-low);
-    transition: background-color var(--spring-fast-effects);
-  }
-
-  .results :global(li:first-child .result) {
-    border-start-start-radius: var(--md-sys-shape-corner-large);
-    border-start-end-radius: var(--md-sys-shape-corner-large);
-  }
-
-  .results :global(li:last-child .result) {
-    border-end-start-radius: var(--md-sys-shape-corner-large);
-    border-end-end-radius: var(--md-sys-shape-corner-large);
-  }
-
-  .results :global(.result:hover),
-  .results :global(.result:focus-visible),
-  .results :global(.result[data-active]) {
+    justify-content: center;
+    padding: 0 12px;
+    block-size: 32px;
+    border: 0;
+    border-radius: var(--shape-full);
     background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--type-label-m);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color var(--spring-fast-effects), color var(--spring-fast-effects);
   }
 
-  .results :global(.result-copy) {
-    display: grid;
-    gap: 4px;
-    min-inline-size: 0;
-  }
-
-  .results :global(.kind) {
-    justify-self: start;
-    padding: 2px 8px;
-    border-radius: var(--md-sys-shape-corner-full);
-    font: var(--type-label-s-em);
-    letter-spacing: var(--track-label-s);
-  }
-
-  .results :global(.kind.tone-primary) {
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
-  }
-
-  .results :global(.kind.tone-secondary) {
+  .clear-btn:hover {
     background-color: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
   }
 
-  .results :global(.kind.tone-tertiary) {
-    background-color: var(--md-sys-color-tertiary-container);
-    color: var(--md-sys-color-on-tertiary-container);
+  .clear-btn[hidden] {
+    display: none;
   }
 
-  .results :global(.title) {
-    font: var(--type-title-m-em);
+  .close {
+    --btn-bg: transparent;
+    --btn-fg: var(--md-sys-color-on-surface-variant);
+  }
+
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+
+  .filter-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-pill {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 34px;
+    padding: 0 14px;
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
+    border-radius: var(--shape-full);
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--type-label-m-em);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--spring-fast-effects),
+      color var(--spring-fast-effects),
+      border-color var(--spring-fast-effects);
+  }
+
+  .filter-pill:hover {
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
     color: var(--md-sys-color-on-surface);
   }
 
-  .results :global(.excerpt) {
-    font: var(--type-body-m);
-    color: var(--md-sys-color-on-surface-variant);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+  .filter-pill.is-active {
+    border-color: transparent;
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
   }
 
-  .results :global(mark) {
-    background-color: color-mix(in srgb, var(--md-sys-color-primary-container) 82%, transparent);
-    color: var(--md-sys-color-on-primary-container);
-    padding: 0 4px;
-    border-radius: 4px;
-    font-weight: 660;
+  .body {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow-y: auto;
+    padding: 4px 12px 16px;
+    overscroll-behavior: contain;
   }
 
-  .results :global(.result-arrow) {
-    --icon-size: 20px;
-    color: var(--md-sys-color-outline);
-    transition:
-      translate var(--spring-fast-spatial),
-      color var(--spring-fast-effects);
-  }
-
-  .results :global(.result:is(:hover, :focus-visible, [data-active]) .result-arrow) {
-    color: var(--md-sys-color-primary);
-    translate: 4px 0;
-  }
-
-  /* Empty state: clickable suggestion chips + quick jumps ----------------- */
-
-  .empty-panel {
+  .loading {
     display: grid;
-    gap: 18px;
-    padding: 4px 2px;
+    place-items: center;
+    padding: 28px;
   }
 
-  .chips-block,
-  .jumps-block {
-    display: grid;
-    gap: 10px;
+  .idle-state {
+    padding: 8px 6px 12px;
   }
 
-  .block-label {
-    margin: 0;
-    padding-inline: 4px;
-    font: var(--type-label-m-em);
-    letter-spacing: var(--track-label-m);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .chips {
+  .search-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
   }
 
-  .chip-btn {
-    --btn-bg: var(--md-sys-color-surface-container-highest);
-    --btn-fg: var(--md-sys-color-on-surface);
+  .search-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 38px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
+    font: var(--type-label-l);
+    cursor: pointer;
+    --icon-size: 16px;
+    transition: background-color var(--spring-fast-effects);
   }
 
-  .jumps-grid {
+  .search-chip:hover {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .results {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-    gap: 8px;
+    gap: 4px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .jump-card {
+  .results :global(.result) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px;
-    padding: 12px 14px;
-    border-radius: var(--md-sys-shape-corner-large);
-    background-color: var(--md-sys-color-surface-container-low);
+    padding: 10px 12px;
+    border-radius: var(--shape-l);
     color: var(--md-sys-color-on-surface);
+    text-decoration: none;
     transition: background-color var(--spring-fast-effects);
   }
 
-  .jump-card:hover,
-  .jump-card:focus-visible {
+  .results :global(.result:hover),
+  .results :global(.result[data-active]) {
     background-color: var(--md-sys-color-surface-container-highest);
   }
 
-  .jump-icon {
-    display: inline-grid;
+  .results :global(.res-icon) {
+    display: grid;
     place-items: center;
-    inline-size: 38px;
-    block-size: 38px;
-    border-radius: var(--md-sys-shape-corner-medium);
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: var(--shape-m);
+    background-color: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface-variant);
     --icon-size: 20px;
+    flex-shrink: 0;
   }
 
-  .jump-copy {
+  .results :global(.res-icon.tone-primary) {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+
+  .results :global(.res-icon.tone-secondary) {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .results :global(.res-icon.tone-tertiary) {
+    background-color: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+  }
+
+  .results :global(.result-copy) {
     display: grid;
+    gap: 2px;
     min-inline-size: 0;
   }
 
-  .jump-title {
-    font: var(--type-label-l-em);
-    color: var(--md-sys-color-on-surface);
+  .results :global(.title-row) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-inline-size: 0;
   }
 
-  .jump-sub {
+  .results :global(.title) {
+    font: var(--type-title-s-em);
+    color: var(--md-sys-color-on-surface);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .results :global(.kind) {
+    font: var(--type-label-s);
+    color: var(--md-sys-color-on-surface-variant);
+    flex-shrink: 0;
+  }
+
+  .results :global(.excerpt) {
     font: var(--type-body-s);
     color: var(--md-sys-color-on-surface-variant);
     white-space: nowrap;
@@ -950,64 +972,22 @@ const quickJumps = quickDestinations.slice(0, 4);
     text-overflow: ellipsis;
   }
 
-  .jump-arrow {
-    --icon-size: 18px;
-    color: var(--md-sys-color-outline);
-    transition:
-      translate var(--spring-fast-spatial),
-      color var(--spring-fast-effects);
+  .results :global(mark) {
+    background-color: color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent);
+    color: var(--md-sys-color-on-surface);
+    border-radius: 4px;
+    padding: 0 2px;
   }
 
-  .jump-card:hover .jump-arrow {
-    color: var(--md-sys-color-primary);
-    translate: 3px 0;
+  .results :global(.result-arrow) {
+    color: var(--md-sys-color-outline);
+    --icon-size: 18px;
   }
 
   .status {
-    margin: 0;
-    padding: 6px 4px 2px;
-    font: var(--type-body-m);
-    font-variant-numeric: tabular-nums;
-    color: var(--md-sys-color-on-surface-variant);
+    padding: 24px 12px;
     text-align: center;
-  }
-
-  .foot {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 14px;
-    padding: 10px 16px;
-    border-block-start: 1px solid var(--md-sys-color-outline-variant);
-    background-color: var(--md-sys-color-surface-container);
-    font: var(--type-label-s);
+    font: var(--type-body-m);
     color: var(--md-sys-color-on-surface-variant);
-    flex-shrink: 0;
-  }
-
-  .foot span {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .foot kbd {
-    padding: 2px 6px;
-    border-radius: var(--md-sys-shape-corner-extra-small);
-    background-color: var(--md-sys-color-surface-container-highest);
-    color: var(--md-sys-color-on-surface);
-    font-family: var(--md-ref-typeface-mono);
-    font-size: 0.6875rem;
-  }
-
-  @media (max-width: 40rem) {
-    .foot {
-      display: none;
-    }
-  }
-
-  :global(:root[data-motion='lite']) .results :global(li),
-  :global(:root[data-motion='lite']) .skeleton li {
-    animation: none;
   }
 </style>

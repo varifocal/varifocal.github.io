@@ -11,14 +11,18 @@ import { disfora } from '../../config/site.config';
 import { sectionFor } from '../../lib/site';
 import { stripBase } from '../../lib/url';
 
-const section = sectionFor(stripBase(Astro.url.pathname));
+const path = stripBase(Astro.url.pathname);
+const section = sectionFor(path);
+const isBlogPost = path.startsWith('/blog/') && path !== '/blog/' && path !== '/blog/board/';
 ---
 
-<Default>
-  <slot name="header" slot="header" />
-  <slot name="sidebar" slot="sidebar" />
-  <slot />
-</Default>
+<div class:list={['vf-sl-shell', { 'vf-is-blog': isBlogPost }]}>
+  <Default>
+    <slot name="header" slot="header" />
+    <slot name="sidebar" slot="sidebar" />
+    <slot />
+  </Default>
+</div>
 <SiteFooter />
 <FloatingToolbar current={section} />
 <NavLoader />

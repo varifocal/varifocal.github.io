@@ -1,0 +1,967 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { morphStyle } from '../lib/shapes';
+import { socials } from '../lib/site';
+import { url } from '../lib/url';
+
+const telegram = socials.find((s) => s.icon === 'telegram')!;
+
+interface FaqItem {
+  id: string;
+  q: string;
+  a: string;
+  code?: string[];
+  link?: { label: string; href: string; external?: boolean };
+}
+
+interface FaqGroup {
+  id: string;
+  label: string;
+  icon: string;
+  role: 'primary' | 'secondary' | 'tertiary';
+  blurb: string;
+  items: FaqItem[];
+}
+
+const groups: FaqGroup[] = [
+  {
+    id: 'devices',
+    label: 'Devices',
+    icon: 'smartphone',
+    role: 'primary',
+    blurb: 'Supported models, board codenames, and hardware compatibility.',
+    items: [
+      {
+        id: 'supported-phones',
+        q: 'Which phones are supported?',
+        a: 'Right now the site covers the Samsung Galaxy A12 (SM-A127F, codename a12s, Exynos 850), Galaxy M12 (m12s), Galaxy A13 (a13), and Lenovo K8 Plus (XT1902-2, codename marino). Any new device added later shows up straight on the Android downloads page.',
+        link: { label: 'Browse Android downloads', href: url('/projects/android/') },
+      },
+      {
+        id: 'codename-a12s',
+        q: 'Why does the site say a12s instead of Galaxy A12?',
+        a: 'a12s is Samsung’s internal board codename for the Exynos 850 SM-A127F. Device trees, kernel configs, and ROM zips always use board codenames (like lineage-24.0-20261130-UNOFFICIAL-a12s.zip) to keep it separate from the MediaTek Galaxy A12.',
+      },
+      {
+        id: 'sm-a125f',
+        q: 'Does any of this work on the SM-A125F?',
+        a: 'No. The SM-A125F runs a MediaTek Helio P35 SoC with completely different partitions. Never flash an a12s ROM, kernel, or recovery on an SM-A125F.',
+      },
+      {
+        id: 'check-model',
+        q: 'How do I check my exact model number?',
+        a: 'Open Settings → About phone → Model number. Download Mode also prints the exact model string in the top-left corner of the screen.',
+      },
+    ],
+  },
+  {
+    id: 'builds',
+    label: 'Builds & Downloads',
+    icon: 'download',
+    role: 'secondary',
+    blurb: 'Release channels, Pixeldrain mirrors, Google Apps, and SHA-256 verification.',
+    items: [
+      {
+        id: 'official-vs-test',
+        q: 'What is the difference between Latest, Older, and Test builds?',
+        a: 'Latest is the newest standard release for a ROM or kernel group, tested for daily use. Older marks previous standard releases kept for rollback. Test builds are GitHub pre-releases carrying early bring-up changes that may still have rough edges.',
+      },
+      {
+        id: 'pixeldrain-mirrors',
+        q: 'Why do some ROMs download from Pixeldrain instead of GitHub?',
+        a: 'GitHub caps individual release assets at 2 GiB. Full GApps ROMs like Evolution X 12.4 (2.66 GiB) exceed that cap, so the release links directly to a mirror while keeping the SHA-256 checksum on GitHub so you can still verify the file.',
+      },
+      {
+        id: 'gapps-included',
+        q: 'Do these ROMs include Google Apps?',
+        a: 'LineageOS 24.0 and 23.2 ship clean without Google Apps. Evolution X 12.4 includes Google Apps (WITH_GMS=true) built directly into the ROM zip.',
+      },
+      {
+        id: 'updater-empty',
+        q: 'Why does the built-in Updater app show no updates?',
+        a: 'These are unofficial builds and do not pull from LineageOS’s official OTA servers. Sideload newer builds cleanly by following the updating guide.',
+        link: { label: 'Read the updating guide', href: url('/docs/a12s/updating/') },
+      },
+      {
+        id: 'verify-sha256',
+        q: 'How do I verify a download before flashing?',
+        a: 'Every release page lists a SHA-256 hash next to the file. Run one of these commands on your computer and check that the hash matches:',
+        code: ['sha256sum <filename>', 'certutil -hashfile <filename> SHA256'],
+      },
+    ],
+  },
+  {
+    id: 'safety',
+    label: 'Safety & Stock',
+    icon: 'warning',
+    role: 'tertiary',
+    blurb: 'Knox, Play Integrity, encryption, and returning to stock firmware.',
+    items: [
+      {
+        id: 'knox-warranty',
+        q: 'Does unlocking the bootloader void warranty or trip Knox?',
+        a: 'On Samsung phones, unlocking the bootloader permanently trips the hardware Knox fuse. Samsung Wallet, Secure Folder, and some Samsung Health features stop working permanently even if you return to stock later.',
+      },
+      {
+        id: 'banking-apps',
+        q: 'Will banking and payment apps work?',
+        a: 'Not guaranteed. Apps that enforce strong Play Integrity or hardware bootloader attestation can refuse to run on unlocked devices. Check your must-have banking apps before unlocking.',
+      },
+      {
+        id: 'encryption-status',
+        q: 'Is user data encrypted?',
+        a: 'Current LineageOS 24.0 (user) and LineageOS 23.2 (release-3) builds run with SELinux enforcing and File-Based Encryption (FBE) enabled. Early bring-up build release-1 (rom38) was permissive and unencrypted, always check the Build info table on the release page.',
+      },
+      {
+        id: 'return-to-stock',
+        q: 'How do I go back to stock Samsung firmware?',
+        a: 'Download stock SM-A127F firmware for your region (for example from SamFW) and flash it in Odin using CSC (not HOME_CSC) for a clean wipe. Only relock the bootloader after stock One UI boots normally.',
+      },
+    ],
+  },
+];
+
+const totalQuestions = groups.reduce((acc, g) => acc + g.items.length, 0);
+---
+
+<Base
+  title="FAQ"
+  description="Direct answers to common questions about Varifocal ROMs, kernels, Knox, Play Integrity, and flashing."
+  trail={[{ label: 'FAQ', icon: 'help', chip: true, transitionName: 'section-faq' }]}
+>
+  <div class="faq-shell">
+    <!-- Left Sidebar (FAQ-only navigation) -->
+    <aside class="faq-sidebar" aria-label="FAQ sections">
+      <div class="sidebar-card">
+        <p class="side-heading">FAQ topics</p>
+        <ul class="side-list">
+          {
+            groups.map((g, idx) => (
+              <li>
+                <a class:list={['side-link', 'state', { 'is-active': idx === 0 }]} href={`#sec-${g.id}`} data-faq-side={g.id}>
+                  <Icon name={g.icon} />
+                  <span>{g.label}</span>
+                  <small>{g.items.length}</small>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+
+        <p class="side-heading side-heading-sep">Jump to</p>
+        <ul class="side-list">
+          <li>
+            <a class="side-link state" href={url('/docs/')}>
+              <Icon name="menu_book" />
+              <span>Install guides</span>
+            </a>
+          </li>
+          <li>
+            <a class="side-link state" href={url('/support/')}>
+              <Icon name="support_agent" />
+              <span>Support</span>
+            </a>
+          </li>
+          <li>
+            <a class="side-link state" href={url('/changelog/')}>
+              <Icon name="history" />
+              <span>Changelog</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- Main FAQ Content -->
+    <div class="faq-main">
+      <!-- Mobile On-this-page TOC dropdown -->
+      <details class="faq-mobile-toc">
+        <summary class="mobile-toc-toggle state">
+          <span>On this page</span>
+          <Icon name="chevron_right" class="toc-chev" />
+        </summary>
+        <nav class="mobile-toc-panel" aria-label="FAQ table of contents">
+          <ul>
+            {
+              groups.map((g) => (
+                <li>
+                  <a class="toc-group-link" href={`#sec-${g.id}`}>{g.label}</a>
+                  <ul>
+                    {g.items.map((item) => (
+                      <li>
+                        <a href={`#${item.id}`} data-faq-toc-jump={item.id}>{item.q}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </details>
+
+      <header class="faq-hero morph-host rise">
+        <span class="hero-decor morph" style={`${morphStyle('Cookie12Sided', 'SoftBurst')}; --spin: 44s`} aria-hidden="true"></span>
+        <div class="hero-copy">
+          <p class="hero-kicker">Quick answers · {totalQuestions} topics</p>
+          <h1>Frequently asked questions</h1>
+          <p class="hero-lede">
+            Straight answers about supported phones, GApps, Knox, Play Integrity, and flashing, without digging through ten Telegram pinned messages.
+          </p>
+        </div>
+
+        <label class="faq-search" aria-label="Filter FAQ questions">
+          <Icon name="search" />
+          <input
+            type="search"
+            placeholder="Filter questions (e.g. Knox, GApps, Odin)..."
+            autocomplete="off"
+            data-faq-search
+          />
+        </label>
+      </header>
+
+      <div class="faq-filters filter-pills" role="group" aria-label="Filter FAQ by topic">
+        <button type="button" class="filter-pill is-active state" data-faq-cat="all">
+          All ({totalQuestions})
+        </button>
+        {
+          groups.map((g) => (
+            <button type="button" class="filter-pill state" data-faq-cat={g.id}>
+              <Icon name={g.icon} />
+              <span>{g.label}</span>
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="faq-sections" data-faq-root>
+        {
+          groups.map((group) => (
+            <section class="faq-section" id={`sec-${group.id}`} data-faq-section={group.id}>
+              <div class="sec-head">
+                <span class:list={['sec-badge', `role-${group.role}`]} aria-hidden="true">
+                  <Icon name={group.icon} fill />
+                </span>
+                <div>
+                  <h2>{group.label}</h2>
+                  <p>{group.blurb}</p>
+                </div>
+              </div>
+
+              <div class="accordion-list">
+                {group.items.map((item) => (
+                  <details
+                    class="faq-item"
+                    id={item.id}
+                    data-faq-item
+                    data-faq-text={`${item.q} ${item.a} ${group.label}`.toLowerCase()}
+                  >
+                    <summary class="faq-summary state">
+                      <span class="faq-q">{item.q}</span>
+                      <span class="faq-plus" aria-hidden="true">
+                        <Icon name="add" />
+                      </span>
+                    </summary>
+                    <div class="faq-body">
+                      <p>{item.a}</p>
+                      {item.code && (
+                        <div class="faq-codes">
+                          {item.code.map((cmd) => (
+                            <code>{cmd}</code>
+                          ))}
+                        </div>
+                      )}
+                      {item.link && (
+                        <a
+                          class="btn btn-s btn-tonal faq-cta"
+                          href={item.link.href}
+                          rel={item.link.external ? 'noopener noreferrer' : undefined}
+                        >
+                          <span>{item.link.label}</span>
+                          <Icon name={item.link.external ? 'arrow_outward' : 'arrow_forward'} />
+                        </a>
+                      )}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </section>
+          ))
+        }
+
+        <p class="faq-empty" data-faq-empty hidden>
+          No matching questions found. Try another keyword or ask directly in{' '}
+          <a href={url('/support/')}>Support</a>.
+        </p>
+
+        <aside class="faq-footer-cta morph-host" aria-label="Still need help">
+          <div>
+            <h2>Still stuck?</h2>
+            <p>Jump into Telegram or check the Support page with the exact device model and ADB log commands.</p>
+          </div>
+          <div class="button-group">
+            <a class="btn btn-m btn-filled" href={url('/support/')}>
+              <Icon name="support_agent" />
+              Open Support
+            </a>
+            <a class="btn btn-m btn-outlined" href={telegram.href} rel="noopener noreferrer">
+              <span>Telegram</span>
+              <Icon name="arrow_outward" />
+            </a>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Right Table of Contents (Desktop) -->
+    <aside class="faq-toc" aria-label="On this page">
+      <div class="toc-card">
+        <p class="toc-heading">On this page</p>
+        <ul class="toc-list">
+          {
+            groups.map((g) => (
+              <li class="toc-group">
+                <a class="toc-section-link" href={`#sec-${g.id}`} data-faq-toc-sec={g.id}>
+                  {g.label}
+                </a>
+                <ul>
+                  {g.items.map((item) => (
+                    <li>
+                      <a class="toc-item-link" href={`#${item.id}`} data-faq-toc-jump={item.id}>
+                        {item.q}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </aside>
+  </div>
+</Base>
+
+<script>
+  function initFaq() {
+    const root = document.querySelector<HTMLElement>('[data-faq-root]');
+    if (!root || root.dataset.faqBound === '1') return;
+    root.dataset.faqBound = '1';
+
+    const searchInput = document.querySelector<HTMLInputElement>('[data-faq-search]');
+    const catButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-faq-cat]'));
+    const sections = Array.from(root.querySelectorAll<HTMLElement>('[data-faq-section]'));
+    const emptyMsg = root.querySelector<HTMLElement>('[data-faq-empty]');
+    const sideLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-faq-side]'));
+    const mobileToc = document.querySelector<HTMLDetailsElement>('.faq-mobile-toc');
+
+    let activeCat = 'all';
+
+    const applyFilter = () => {
+      const q = (searchInput?.value ?? '').trim().toLowerCase();
+      let visibleCount = 0;
+
+      for (const sec of sections) {
+        const secId = sec.dataset.faqSection ?? '';
+        const catMatch = activeCat === 'all' || activeCat === secId;
+        const items = Array.from(sec.querySelectorAll<HTMLDetailsElement>('[data-faq-item]'));
+        let secVisible = 0;
+
+        for (const item of items) {
+          const text = item.dataset.faqText ?? '';
+          const match = catMatch && (!q || text.includes(q));
+          item.hidden = !match;
+          if (match) {
+            secVisible++;
+            visibleCount++;
+            if (q) item.open = true;
+          }
+        }
+        sec.hidden = secVisible === 0;
+      }
+
+      if (emptyMsg) emptyMsg.hidden = visibleCount > 0;
+    };
+
+    for (const btn of catButtons) {
+      btn.addEventListener('click', () => {
+        activeCat = btn.dataset.faqCat ?? 'all';
+        for (const other of catButtons) {
+          other.classList.toggle('is-active', other === btn);
+        }
+        applyFilter();
+      });
+    }
+
+    searchInput?.addEventListener('input', applyFilter);
+
+    // Open target accordion item when clicking a TOC link or visiting a hash
+    const openByHash = (hash: string) => {
+      const id = hash.replace(/^#/, '');
+      if (!id) return;
+      const el = document.getElementById(id);
+      if (el instanceof HTMLDetailsElement) {
+        el.open = true;
+      }
+      if (mobileToc) mobileToc.open = false;
+    };
+
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-faq-toc-jump]')) {
+      link.addEventListener('click', () => {
+        const id = link.dataset.faqTocJump;
+        if (id) openByHash(`#${id}`);
+      });
+    }
+
+    if (location.hash) openByHash(location.hash);
+
+    // Scrollspy for left sidebar active pill
+    if ('IntersectionObserver' in window && sideLinks.length > 0) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const id = (entry.target as HTMLElement).dataset.faqSection;
+            for (const a of sideLinks) {
+              a.classList.toggle('is-active', a.dataset.faqSide === id);
+            }
+          }
+        },
+        { rootMargin: '-18% 0px -65% 0px' },
+      );
+      for (const sec of sections) io.observe(sec);
+    }
+  }
+
+  initFaq();
+  document.addEventListener('astro:page-load', initFaq);
+</script>
+
+<style>
+  .faq-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    inline-size: min(100%, 88rem);
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 3vw, 2rem);
+    padding-block: clamp(1rem, 3vw, 2rem) 3rem;
+    align-items: start;
+  }
+
+  @media (min-width: 68rem) {
+    .faq-shell {
+      grid-template-columns: 15.5rem minmax(0, 1fr);
+      gap: 28px;
+    }
+  }
+
+  @media (min-width: 84rem) {
+    .faq-shell {
+      grid-template-columns: 15.5rem minmax(0, 1fr) 15.5rem;
+      gap: 32px;
+    }
+  }
+
+  /* Left Sidebar ----------------------------------------------------------- */
+  .faq-sidebar {
+    display: none;
+  }
+
+  @media (min-width: 68rem) {
+    .faq-sidebar {
+      display: block;
+      position: sticky;
+      inset-block-start: 5.5rem;
+    }
+  }
+
+  .sidebar-card {
+    padding: 16px 12px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
+  }
+
+  .side-heading {
+    padding: 4px 12px 8px;
+    font: var(--type-label-l-em);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .side-heading-sep {
+    margin-block-start: 14px;
+    padding-block-start: 14px;
+    border-block-start: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
+  }
+
+  .side-list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .side-link {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-block-size: 42px;
+    padding: 8px 12px;
+    border-radius: var(--shape-full);
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--type-body-m);
+    font-weight: 500;
+    --icon-size: 18px;
+    transition:
+      background-color var(--spring-fast-effects),
+      color var(--spring-fast-effects);
+  }
+
+  .side-link:hover {
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .side-link.is-active {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-weight: 600;
+  }
+
+  .side-link small {
+    font: var(--type-label-s);
+    opacity: 0.8;
+  }
+
+  /* Mobile TOC dropdown ---------------------------------------------------- */
+  .faq-mobile-toc {
+    display: block;
+    margin-block-end: 14px;
+  }
+
+  @media (min-width: 84rem) {
+    .faq-mobile-toc {
+      display: none;
+    }
+  }
+
+  .mobile-toc-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+    font: var(--type-label-l-em);
+    list-style: none;
+    cursor: pointer;
+    --icon-size: 18px;
+  }
+
+  .mobile-toc-toggle::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-mobile-toc[open] .toc-chev {
+    rotate: 90deg;
+  }
+
+  .toc-chev {
+    transition: rotate var(--spring-fast-spatial);
+  }
+
+  .mobile-toc-panel {
+    margin-block-start: 10px;
+    padding: 14px 16px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 50%, transparent);
+  }
+
+  .mobile-toc-panel ul {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mobile-toc-panel ul ul {
+    padding-inline-start: 14px;
+    margin-block-start: 4px;
+  }
+
+  .mobile-toc-panel a {
+    display: block;
+    padding: 4px 0;
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .mobile-toc-panel a.toc-group-link {
+    font: var(--type-label-l-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  /* Right TOC (Desktop) ---------------------------------------------------- */
+  .faq-toc {
+    display: none;
+  }
+
+  @media (min-width: 84rem) {
+    .faq-toc {
+      display: block;
+      position: sticky;
+      inset-block-start: 5.5rem;
+    }
+  }
+
+  .toc-card {
+    padding: 16px 14px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
+    max-block-size: calc(100vh - 8rem);
+    overflow-y: auto;
+  }
+
+  .toc-heading {
+    padding: 2px 10px 10px;
+    font: var(--type-label-l-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .toc-list,
+  .toc-list ul {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .toc-group + .toc-group {
+    margin-block-start: 10px;
+  }
+
+  .toc-section-link {
+    display: block;
+    padding: 6px 10px;
+    border-radius: var(--shape-m);
+    font: var(--type-label-l-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .toc-item-link {
+    display: block;
+    padding: 6px 10px 6px 16px;
+    border-radius: var(--shape-m);
+    font-size: 0.875rem;
+    line-height: 1.38;
+    color: var(--md-sys-color-on-surface-variant);
+    transition:
+      background-color var(--spring-fast-effects),
+      color var(--spring-fast-effects);
+  }
+
+  .toc-item-link:hover,
+  .toc-section-link:hover {
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  /* Main FAQ Column -------------------------------------------------------- */
+  .faq-main {
+    min-inline-size: 0;
+    display: grid;
+    gap: 18px;
+  }
+
+  .faq-hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: 20px;
+    padding: clamp(24px, 4vw, 40px);
+    border-radius: var(--shape-xxl);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    overflow: hidden;
+  }
+
+  .hero-decor {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: -36%;
+    inset-inline-end: -10%;
+    inline-size: min(26rem, 62%);
+    aspect-ratio: 1;
+    background-color: var(--md-sys-color-primary);
+    opacity: 0.22;
+    pointer-events: none;
+  }
+
+  .hero-copy {
+    display: grid;
+    gap: 8px;
+    max-inline-size: 40rem;
+  }
+
+  .hero-kicker {
+    font: var(--type-label-l-em);
+    opacity: 0.86;
+  }
+
+  .faq-hero h1 {
+    font: var(--type-display-s-em);
+    text-wrap: balance;
+  }
+
+  .hero-lede {
+    font: var(--type-body-l);
+    opacity: 0.92;
+  }
+
+  .faq-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-inline-size: 32rem;
+    padding: 0 18px;
+    block-size: 50px;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    --icon-size: 20px;
+  }
+
+  .faq-search input {
+    flex: 1;
+    min-inline-size: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: var(--type-body-l);
+    outline: none;
+  }
+
+  .faq-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--type-label-l);
+    --icon-size: 17px;
+    cursor: pointer;
+    transition:
+      background-color var(--spring-fast-effects),
+      color var(--spring-fast-effects),
+      border-color var(--spring-fast-effects);
+  }
+
+  .filter-pill.is-active {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-color: transparent;
+    font: var(--type-label-l-em);
+  }
+
+  .faq-sections {
+    display: grid;
+    gap: 28px;
+  }
+
+  .faq-section {
+    display: grid;
+    gap: 14px;
+    scroll-margin-top: 5.5rem;
+  }
+
+  .sec-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .sec-badge {
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: var(--shape-l);
+    --icon-size: 21px;
+    flex-shrink: 0;
+  }
+
+  .sec-badge.role-primary {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+
+  .sec-badge.role-secondary {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .sec-badge.role-tertiary {
+    background-color: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+  }
+
+  .sec-head h2 {
+    font: var(--type-headline-s-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .sec-head p {
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .accordion-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .faq-item {
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
+    overflow: hidden;
+    scroll-margin-top: 5.5rem;
+    transition:
+      background-color var(--spring-default-effects),
+      border-color var(--spring-default-effects);
+  }
+
+  .faq-item[open] {
+    background-color: var(--md-sys-color-surface-container);
+    border-color: color-mix(in srgb, var(--md-sys-color-primary) 42%, var(--md-sys-color-outline-variant));
+  }
+
+  .faq-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .faq-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-q {
+    font: var(--type-title-m-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .faq-plus {
+    display: grid;
+    place-items: center;
+    inline-size: 34px;
+    block-size: 34px;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    --icon-size: 20px;
+    flex-shrink: 0;
+    transition:
+      rotate var(--spring-fast-spatial),
+      background-color var(--spring-fast-effects),
+      color var(--spring-fast-effects);
+  }
+
+  .faq-item[open] .faq-plus {
+    rotate: 45deg;
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+
+  .faq-body {
+    display: grid;
+    gap: 14px;
+    padding: 0 20px 20px;
+    font: var(--type-body-l);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .faq-codes {
+    display: grid;
+    gap: 6px;
+  }
+
+  .faq-codes code {
+    display: block;
+    padding: 10px 14px;
+    border-radius: var(--shape-m);
+    background-color: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    overflow-x: auto;
+  }
+
+  .faq-cta {
+    justify-self: start;
+  }
+
+  .faq-empty {
+    padding: 28px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+    text-align: center;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .faq-empty a {
+    color: var(--md-sys-color-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .faq-footer-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: clamp(20px, 3vw, 28px);
+    border-radius: var(--shape-xxl);
+    background-color: var(--md-sys-color-surface-container);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 48%, transparent);
+  }
+
+  .faq-footer-cta h2 {
+    font: var(--type-title-l-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .faq-footer-cta p {
+    margin-block-start: 4px;
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+    max-inline-size: 46ch;
+  }
+</style>

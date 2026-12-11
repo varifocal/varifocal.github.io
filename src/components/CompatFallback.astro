@@ -5,12 +5,12 @@ import Icon from './Icon.astro';
 
 /**
  * Hardware & browser resilience fallback:
- *   - On load, checks hardware (RAM/CPU/Data Saver), browser capabilities
- *     (CSS Grid, color-mix, WAAPI, <dialog>), stylesheet load errors, and
- *     actual frame rate (~20 frames).
- *   - Prompts underpowered/unsupported devices with a resilient alertdialog
- *     to either disable all animations (Lite mode) or strip every stylesheet
- *     and render pure bare HTML.
+ *   - Works alongside SharedHead's multi-signal potato detector and MotionToggle's
+ *     session FPS probe.
+ *   - Only surfaces the compatibility dialog when CSS fails to load, the browser
+ *     lacks essential modern layout/animation primitives, or `?compat-prompt=1`
+ *     is explicitly passed, so low-end devices are silently downgraded to Lite
+ *     mode automatically without annoying popups on every visit.
  *   - Renders a compact recovery bar at the top whenever Bare HTML mode is
  *     active so users can switch back to Lite or Full mode in one tap.
  *
@@ -92,7 +92,7 @@ import Icon from './Icon.astro';
 
     const cleanReload = (targetMode: 'full' | 'lite') => {
       write('localStorage', 'vf-compat', 'full');
-      write('localStorage', 'motion', targetMode === 'lite' ? 'lite' : 'expressive');
+      write('localStorage', 'motion', targetMode === 'lite' ? 'lite' : 'auto');
       write('sessionStorage', 'vf-compat-dismissed', '1');
       try {
         const nextUrl = new URL(location.href);
@@ -127,12 +127,10 @@ import Icon from './Icon.astro';
       root.dataset.motion = 'lite';
       root.dataset.motionPref = 'lite';
       if (promptEl) promptEl.hidden = true;
-      // Sync footer MotionToggle label if present.
       const toggleLabel = document.querySelector<HTMLElement>('[data-motion-toggle] [data-motion-label]');
       if (toggleLabel) toggleLabel.textContent = 'Lite';
     };
 
-    // Wire bare-mode restore banner buttons.
     if (bareBanner) {
       if (root.dataset.bare === '1') {
         bareBanner.hidden = false;
@@ -152,10 +150,7 @@ import Icon from './Icon.astro';
       const showPrompt = (reason: string) => {
         if (shown || root.dataset.bare === '1') return;
         const forced = new URLSearchParams(location.search).get('compat-prompt') === '1';
-        if (!forced) {
-          if (read('sessionStorage', 'vf-compat-dismissed') === '1') return;
-          if (root.dataset.motion === 'lite' && read('localStorage', 'motion') === 'lite') return;
-        }
+        if (!forced && read('sessionStorage', 'vf-compat-dismissed') === '1') return;
         shown = true;
         reasonEl.textContent = reason;
         promptEl.hidden = false;
@@ -199,11 +194,7 @@ import Icon from './Icon.astro';
       if (new URLSearchParams(location.search).get('compat-prompt') === '1') {
         showPrompt('Previewing compatibility fallback prompt: choose Lite mode (no animations) or Bare HTML.');
       } else {
-        // 3. Static browser & hardware capability check.
-        const nav = navigator as Navigator & {
-          deviceMemory?: number;
-          connection?: { saveData?: boolean; effectiveType?: string };
-        };
+        // 3. Unsupported legacy browser check (low-end devices are handled automatically by Auto motion).
         const cssSupports = typeof CSS !== 'undefined' && typeof CSS.supports === 'function';
         const unsupportedBrowser =
           !cssSupports ||
@@ -212,57 +203,10 @@ import Icon from './Icon.astro';
           typeof Element.prototype.animate !== 'function' ||
           typeof HTMLDialogElement === 'undefined';
 
-        const lowHardware =
-          (nav.deviceMemory !== undefined && nav.deviceMemory <= 2) ||
-          (nav.hardwareConcurrency !== undefined && nav.hardwareConcurrency <= 2);
-
-        const slowNetwork =
-          nav.connection?.saveData === true ||
-          nav.connection?.effectiveType === '2g' ||
-          nav.connection?.effectiveType === 'slow-2g';
-
         if (unsupportedBrowser) {
           showPrompt(
             'Your browser is missing modern layout/animation features used by this site. Bare HTML mode renders clean unstyled content, or you can turn off animations.',
           );
-        } else if (lowHardware || slowNetwork) {
-          showPrompt(
-            'Low-power hardware or Data Saver was detected. Turning off animations or switching to Bare HTML will make pages much faster.',
-          );
-        } else if (root.dataset.bare !== '1') {
-          // 4. Lightweight 20-frame live FPS probe after load to catch sluggish GPUs.
-          const runProbe = () => {
-            if (shown || document.visibilityState !== 'visible') return;
-            const deltas: number[] = [];
-            let last = 0;
-
-            const sample = (ts: number) => {
-              if (shown || document.visibilityState !== 'visible') return;
-              if (last) deltas.push(ts - last);
-              last = ts;
-              if (deltas.length < 20) {
-                requestAnimationFrame(sample);
-                return;
-              }
-              deltas.sort((a, b) => a - b);
-              const median = deltas[Math.floor(deltas.length / 2)] ?? 16;
-              // Median > 46ms (~< 21 FPS) indicates real hardware struggle.
-              if (median > 46) {
-                write('sessionStorage', 'motion-probe', 'slow');
-                showPrompt(
-                  `Low frame rate detected (~${Math.round(1000 / median)} FPS). Turning off animations or switching to Bare HTML will make browsing much smoother.`,
-                );
-              }
-            };
-
-            requestAnimationFrame(sample);
-          };
-
-          if (document.readyState === 'complete') {
-            window.setTimeout(runProbe, 400);
-          } else {
-            window.addEventListener('load', () => window.setTimeout(runProbe, 400), { once: true });
-          }
         }
       }
     }
@@ -283,7 +227,7 @@ import Icon from './Icon.astro';
     align-items: center;
     justify-content: center;
     padding: 16px;
-    background-color: rgb(0 0 0 / 0.72);
+    background-color: rgb(0 0 0 / 0.65);
   }
 
   .compat-box {
@@ -293,9 +237,9 @@ import Icon from './Icon.astro';
     gap: 16px;
     padding: 24px;
     border-radius: var(--md-sys-shape-corner-extra-large, 28px);
-    background-color: var(--md-sys-color-surface-container-high, #2f2828);
-    color: var(--md-sys-color-on-surface, #eae0e0);
-    border: 1px solid var(--md-sys-color-outline-variant, #524343);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid var(--md-sys-color-outline-variant);
     box-shadow: var(--md-sys-elevation-level4);
   }
 
@@ -311,8 +255,8 @@ import Icon from './Icon.astro';
     inline-size: 46px;
     block-size: 46px;
     border-radius: var(--md-sys-shape-corner-large, 16px);
-    background-color: var(--md-sys-color-tertiary-container, #50382b);
-    color: var(--md-sys-color-on-tertiary-container, #f7d6c6);
+    background-color: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
     flex-shrink: 0;
   }
 
@@ -324,21 +268,21 @@ import Icon from './Icon.astro';
   .compat-kicker {
     margin: 0;
     font: var(--type-label-m-em);
-    color: var(--md-sys-color-primary, #e37e81);
+    color: var(--md-sys-color-primary);
   }
 
   .compat-titles h2 {
     margin: 0;
     font: var(--type-title-l-em);
     letter-spacing: var(--track-title-l);
-    color: var(--md-sys-color-on-surface, #eae0e0);
+    color: var(--md-sys-color-on-surface);
   }
 
   .compat-desc {
     margin: 0;
     font: var(--type-body-m);
     line-height: 1.5;
-    color: var(--md-sys-color-on-surface-variant, #d5c2c2);
+    color: var(--md-sys-color-on-surface-variant);
   }
 
   .compat-actions {
@@ -351,6 +295,6 @@ import Icon from './Icon.astro';
   }
 
   .compat-keep {
-    color: var(--md-sys-color-on-surface-variant, #d5c2c2);
+    color: var(--md-sys-color-on-surface-variant);
   }
 </style>

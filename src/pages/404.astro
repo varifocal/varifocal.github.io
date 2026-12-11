@@ -4,10 +4,15 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import { morphStyle } from '../lib/shapes';
+import { getDevices } from '../lib/data';
 import { quickDestinations } from '../lib/site';
 import { url } from '../lib/url';
 
 const destinations = quickDestinations;
+const devices = await getDevices();
+const knownDeviceIds = devices.map((d) => d.id);
+const basePath = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+
 ---
 
 <Base
@@ -15,11 +20,38 @@ const destinations = quickDestinations;
   description="The requested page could not be found."
   trail={[{ label: '404', sub: 'Not found', icon: 'warning', chip: true, transitionName: 'section-404' }]}
 >
-  <script is:inline slot="head">
+  <script is:inline slot="head" define:vars={{ basePath, knownDeviceIds }}>
     (() => {
-      const m = location.pathname.match(/^\/(?:varifocal|o)(\/.*)?$/i);
-      if (m) {
-        location.replace((m[1] || '/') + location.search + location.hash);
+      const base = basePath;
+      const devices = new Set(knownDeviceIds);
+      const raw = location.pathname;
+      const rel = raw.startsWith(base) ? '/' + raw.slice(base.length) : raw;
+
+      // Legacy short-prefix redirects
+      const legacy = rel.match(/^\/(?:varifocal|o)(\/.*)?$/i);
+      if (legacy) {
+        location.replace(base + (legacy[1] || '').replace(/^\/+/, '') + location.search + location.hash);
+        return;
+      }
+
+      // Broken ROM child route fallback -> immediately redirect to Custom ROM selection page
+      const deviceRomMatch = rel.match(/^\/projects\/android\/([^/]+)\/roms(?:\/.*)?$/i);
+      if (deviceRomMatch) {
+        const dev = deviceRomMatch[1].toLowerCase();
+        const target = devices.has(dev) ? base + 'projects/android/' + dev + '/roms/' : base + 'projects/android/';
+        if (location.pathname !== target) {
+          location.replace(target);
+          return;
+        }
+      }
+
+      // Generic /projects/android/roms/... or /roms/... broken links -> Android ROMs hub
+      if (/^\/(?:projects\/android\/)?roms(?:\/.*)?$/i.test(rel)) {
+        const target = base + 'projects/android/';
+        if (location.pathname !== target) {
+          location.replace(target);
+          return;
+        }
       }
     })();
   </script>
@@ -116,6 +148,8 @@ const destinations = quickDestinations;
     const lower = rawPath.toLowerCase();
     const hints = [
       { test: /marino|k8|lenovo/, href: `${cleanBase}projects/android/marino/`, label: 'Did you mean Lenovo K8 Plus (marino)?' },
+      { test: /m12/, href: `${cleanBase}projects/android/m12s/`, label: 'Did you mean Galaxy M12 (m12s)?' },
+      { test: /a13/, href: `${cleanBase}projects/android/a13/`, label: 'Did you mean Galaxy A13 (a13)?' },
       { test: /a12|exynos|samsung/, href: `${cleanBase}projects/android/a12s/`, label: 'Did you mean Galaxy A12 (a12s)?' },
       { test: /rom|kernel|twrp|recovery|gsi|root|magisk|sukisu/, href: `${cleanBase}projects/android/`, label: 'Did you mean Android ROMs & Kernels?' },
       { test: /doc|guide|install|unlock|flash/, href: `${cleanBase}docs/`, label: 'Did you mean Install guides?' },

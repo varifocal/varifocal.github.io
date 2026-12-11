@@ -4,13 +4,13 @@
 import Base from '../../layouts/Base.astro';
 import BrandIcon from '../../components/BrandIcon.astro';
 import ExpandCard from '../../components/ExpandCard.astro';
-import FilterSegments from '../../components/FilterSegments.astro';
 import GitHubStats from '../../components/GitHubStats.astro';
 import Icon from '../../components/Icon.astro';
+import LoadingIndicator from '../../components/LoadingIndicator.astro';
 import { getBuilds, getDevices, getEnrichedProjects, getPortfolio } from '../../lib/data';
 import { formatDate, plural } from '../../lib/format';
 import { orgInfo } from '../../lib/projects';
-import { morphStyle } from '../../lib/shapes';
+import { morphStyle, type ShapeName } from '../../lib/shapes';
 import { url } from '../../lib/url';
 
 const [projects, devices, builds, portfolio] = await Promise.all([
@@ -20,14 +20,60 @@ const [projects, devices, builds, portfolio] = await Promise.all([
   getPortfolio(),
 ]);
 
-const countByOrg = (org: 'a12s-dev' | 'themiddlezone' | 'varifocal') =>
-  projects.filter((project) => project.org === org).length;
+type OwnerKey = 'a12s-dev' | 'themiddlezone' | 'varifocal';
 
-const filterOptions = [
-  { value: 'all', label: `All (${projects.length})` },
-  { value: 'a12s-dev', label: `a12s-dev (${countByOrg('a12s-dev')})` },
-  { value: 'themiddlezone', label: `TheMiddleZone (${countByOrg('themiddlezone')})` },
-  { value: 'varifocal', label: `Personal (${countByOrg('varifocal')})` },
+const countByOrg = (org: OwnerKey) => projects.filter((project) => project.org === org).length;
+
+const accountCards: Array<{
+  key: OwnerKey;
+  label: string;
+  kind: string;
+  tagline: string;
+  href: string;
+  count: number;
+  icon: string;
+  isBrand?: boolean;
+  role: 'primary' | 'secondary' | 'tertiary';
+  shapeFrom: ShapeName;
+  shapeTo: ShapeName;
+}> = [
+  {
+    key: 'a12s-dev',
+    label: orgInfo['a12s-dev'].label,
+    kind: 'Organization',
+    tagline: orgInfo['a12s-dev'].tagline,
+    href: orgInfo['a12s-dev'].href,
+    count: countByOrg('a12s-dev'),
+    icon: 'android',
+    role: 'primary',
+    shapeFrom: 'Cookie9Sided',
+    shapeTo: 'Sunny',
+  },
+  {
+    key: 'themiddlezone',
+    label: orgInfo['themiddlezone'].label,
+    kind: 'Organization',
+    tagline: orgInfo['themiddlezone'].tagline,
+    href: orgInfo['themiddlezone'].href,
+    count: countByOrg('themiddlezone'),
+    icon: 'deployed_code',
+    role: 'secondary',
+    shapeFrom: 'Clover4Leaf',
+    shapeTo: 'SoftBurst',
+  },
+  {
+    key: 'varifocal',
+    label: 'varifocal',
+    kind: 'Personal account',
+    tagline: 'Personal tools, this website, configs, and experiments.',
+    href: portfolio.profile.htmlUrl,
+    count: countByOrg('varifocal'),
+    icon: 'github',
+    isBrand: true,
+    role: 'tertiary',
+    shapeFrom: 'Gem',
+    shapeTo: 'Cookie12Sided',
+  },
 ];
 ---
 
@@ -41,8 +87,7 @@ const filterOptions = [
     <p class="eyebrow">GitHub · Open source</p>
     <h1 class="display">Projects</h1>
     <p class="lede">
-      Repositories, contribution history, and build tools across a12s-dev, TheMiddleZone, and varifocal. Select any card
-      for details.
+      Repositories, contribution history, and build tools across a12s-dev, TheMiddleZone, and varifocal.
     </p>
   </section>
 
@@ -61,7 +106,7 @@ const filterOptions = [
           <p class="hub-kicker">Android builds · /projects/android</p>
           <h2>Android ROMs &amp; Kernels</h2>
           <p>
-            LineageOS 23.2 builds, SukiSU Ultra kernels, installation guides, and SHA-256 checksums for{' '}
+            LineageOS 24.0 &amp; Evolution X 12.4 builds, SukiSU Ultra kernels, installation guides, and SHA-256 checksums for{' '}
             {devices.map((d) => `${d.data.name} (${d.data.codename})`).join(', ')} ({plural(builds.length, 'build')}).
           </p>
         </div>
@@ -76,7 +121,11 @@ const filterOptions = [
           <Icon name="menu_book" />
           Documentation
         </a>
-        <a class="btn btn-text hub-ext" href={orgInfo['a12s-dev'].href}>
+        <a class="btn btn-m btn-tonal" href={url('/changelog/')}>
+          <Icon name="history" />
+          Changelog
+        </a>
+        <a class="btn btn-text hub-ext" href={orgInfo['a12s-dev'].href} rel="noopener noreferrer">
           <BrandIcon name="github" />
           a12s-dev
         </a>
@@ -86,19 +135,107 @@ const filterOptions = [
 
   <GitHubStats portfolio={portfolio} />
 
-  <section class="page directory" aria-labelledby="all-projects" data-filter-scope>
+  <!-- Organizations placed atop Repositories -->
+  <section class="page orgs" aria-labelledby="orgs-heading">
+    <h2 id="orgs-heading">Organizations</h2>
+    <ul class="list-group">
+      {
+        (['a12s-dev', 'themiddlezone'] as const).map((key, i) => (
+          <li>
+            <a class="list-row morph-host state" href={orgInfo[key].href} rel="noopener noreferrer">
+              <span
+                class="shape-icon"
+                style={`${morphStyle(i === 0 ? 'Cookie9Sided' : 'Clover4Leaf', 'Sunny')}; --i: ${i}`}
+                aria-hidden="true"
+              >
+                <BrandIcon name="github" />
+              </span>
+              <span class="org-copy">
+                <span class="org-name">{orgInfo[key].label}</span>
+                <span class="org-desc">{orgInfo[key].tagline}</span>
+              </span>
+              <Icon name="arrow_outward" class="list-row-arrow" />
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- Interactive 3-Card Account/Org Repository Explorer -->
+  <section class="page directory" id="gh-repos" aria-labelledby="all-projects" data-repo-explorer>
     <div class="dir-head">
       <div>
         <h2 id="all-projects">Repositories</h2>
-        <p class="dir-sub">Filter by organization and select any card for full details.</p>
+        <p class="dir-sub" data-explorer-sub>
+          Pick an organization or personal account to explore its repositories.
+        </p>
       </div>
-      <FilterSegments name="org" label="Filter projects by owner" options={filterOptions} />
     </div>
 
-    <ul class="push-grid push-stretch" style="--push-basis: 20rem">
+    <!-- Back pill slot (appears below "Repositories" text when an account card morphs into it) -->
+    <div class="explorer-back-slot" data-explorer-back-slot hidden>
+      <button type="button" class="btn btn-m btn-tonal explorer-back-btn state" data-explorer-back>
+        <Icon name="arrow_back" />
+        <span data-explorer-back-label>Back to accounts</span>
+      </button>
+      <a class="btn btn-s btn-outlined explorer-gh-link" href="#" rel="noopener noreferrer" data-explorer-gh-link hidden>
+        <BrandIcon name="github" />
+        <span>Open on GitHub</span>
+        <Icon name="arrow_outward" />
+      </a>
+    </div>
+
+    <!-- 3 Account/Org Selector Cards (initial view) -->
+    <ul class="account-grid" data-account-grid>
+      {
+        accountCards.map((acct, i) => (
+          <li class="rise" style={`--i: ${i}`}>
+            <button
+              type="button"
+              class:list={['account-card', `role-${acct.role}`, 'morph-host', 'state']}
+              data-account-card={acct.key}
+              data-account-label={acct.label}
+              data-account-href={acct.href}
+              data-account-count={acct.count}
+            >
+              <span
+                class="acct-decor morph"
+                style={`${morphStyle(acct.shapeFrom, acct.shapeTo)}; --spin: 42s`}
+                aria-hidden="true"
+              />
+              <div class="acct-top">
+                <span class="shape-icon" style={`${morphStyle(acct.shapeFrom, acct.shapeTo)}; --i: ${i}`} aria-hidden="true">
+                  {acct.isBrand ? <BrandIcon name="github" /> : <Icon name={acct.icon} fill />}
+                </span>
+                <span class="acct-count">{plural(acct.count, 'repo')}</span>
+              </div>
+              <div class="acct-copy">
+                <span class="acct-kind">{acct.kind}</span>
+                <h3>{acct.label}</h3>
+                <p>{acct.tagline}</p>
+              </div>
+              <span class="acct-go" aria-hidden="true">
+                <span>View repositories</span>
+                <Icon name="arrow_forward" />
+              </span>
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+
+    <!-- M3 Expressive loading indicator fallback when transitioning/loading repos -->
+    <div class="explorer-loading" data-explorer-loading hidden aria-live="polite">
+      <LoadingIndicator label="Loading repositories" />
+      <span>Loading repositories...</span>
+    </div>
+
+    <!-- Repo cards (revealed expressively for the selected account/org) -->
+    <ul class="push-grid push-stretch repo-list" style="--push-basis: 20rem" data-repo-grid hidden>
       {
         projects.map((project, i) => (
-          <li class="rise" data-filter-value={project.org} style={`--i: ${Math.min(i, 6)}`}>
+          <li class="repo-item" data-repo-owner={project.org} hidden>
             <ExpandCard
               id={`proj-${project.id}`}
               icon={project.icon}
@@ -150,7 +287,7 @@ const filterOptions = [
                     Website
                   </a>
                 )}
-                <a class="btn btn-m btn-outlined" href={project.htmlUrl}>
+                <a class="btn btn-m btn-outlined" href={project.htmlUrl} rel="noopener noreferrer">
                   <BrandIcon name="github" />
                   Code
                 </a>
@@ -161,33 +298,173 @@ const filterOptions = [
       }
     </ul>
   </section>
-
-  <section class="page orgs" aria-labelledby="orgs-heading">
-    <h2 id="orgs-heading">Organizations</h2>
-    <ul class="list-group">
-      {
-        (['a12s-dev', 'themiddlezone'] as const).map((key, i) => (
-          <li>
-            <a class="list-row morph-host" href={orgInfo[key].href}>
-              <span
-                class="shape-icon"
-                style={`${morphStyle(i === 0 ? 'Cookie9Sided' : 'Clover4Leaf', 'Sunny')}; --i: ${i}`}
-                aria-hidden="true"
-              >
-                <BrandIcon name="github" />
-              </span>
-              <span class="org-copy">
-                <span class="org-name">{orgInfo[key].label}</span>
-                <span class="org-desc">{orgInfo[key].tagline}</span>
-              </span>
-              <Icon name="arrow_outward" class="list-row-arrow" />
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </section>
 </Base>
+
+<script>
+  import { warmIndicators } from '../../scripts/loading';
+
+  function initRepoExplorer() {
+    const root = document.querySelector<HTMLElement>('[data-repo-explorer]');
+    if (!root || root.dataset.explorerBound === '1') return;
+    root.dataset.explorerBound = '1';
+
+    const sub = root.querySelector<HTMLElement>('[data-explorer-sub]');
+    const backSlot = root.querySelector<HTMLElement>('[data-explorer-back-slot]');
+    const backBtn = root.querySelector<HTMLButtonElement>('[data-explorer-back]');
+    const backLabel = root.querySelector<HTMLElement>('[data-explorer-back-label]');
+    const ghLink = root.querySelector<HTMLAnchorElement>('[data-explorer-gh-link]');
+    const accountGrid = root.querySelector<HTMLElement>('[data-account-grid]');
+    const accountCards = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-account-card]'));
+    const loadingEl = root.querySelector<HTMLElement>('[data-explorer-loading]');
+    const repoGrid = root.querySelector<HTMLElement>('[data-repo-grid]');
+    const repoItems = Array.from(root.querySelectorAll<HTMLElement>('[data-repo-owner]'));
+
+    if (!backSlot || !backBtn || !accountGrid || !repoGrid) return;
+
+    let activeOwner: string | null = null;
+    let loadTimer: number | null = null;
+    let busy = false;
+
+    const isReduced = () =>
+      document.documentElement.dataset.motion === 'lite' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const openAccount = (card: HTMLButtonElement) => {
+      if (busy) return;
+      const owner = card.dataset.accountCard;
+      const label = card.dataset.accountLabel ?? owner ?? '';
+      const href = card.dataset.accountHref ?? '#';
+      const count = card.dataset.accountCount ?? '0';
+      if (!owner) return;
+
+      busy = true;
+      activeOwner = owner;
+      const fromRect = card.getBoundingClientRect();
+
+      // Update header & back pill
+      if (sub) sub.textContent = `Showing ${count} repositories for ${label}. Select any card for details.`;
+      if (backLabel) backLabel.textContent = `Back · ${label}`;
+      if (ghLink) {
+        ghLink.href = href;
+        ghLink.hidden = false;
+      }
+
+      // Hide account grid, reveal back button, and FLIP-morph clicked card -> back button
+      accountGrid.hidden = true;
+      backSlot.hidden = false;
+
+      if (!isReduced()) {
+        const toRect = backBtn.getBoundingClientRect();
+        const dx = fromRect.left + fromRect.width / 2 - (toRect.left + toRect.width / 2);
+        const dy = fromRect.top + fromRect.height / 2 - (toRect.top + toRect.height / 2);
+        const sx = Math.max(0.4, fromRect.width / Math.max(1, toRect.width));
+        const sy = Math.max(0.4, fromRect.height / Math.max(1, toRect.height));
+        backBtn.animate(
+          [
+            { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`, borderRadius: '28px', opacity: 0.75 },
+            { transform: 'translate3d(0, 0, 0) scale(1, 1)', borderRadius: '999px', opacity: 1 },
+          ],
+          { duration: 380, easing: 'cubic-bezier(0.22, 1.24, 0.36, 1)' },
+        );
+      }
+
+      // Show M3E loading indicator fallback briefly if delayed, then expressively reveal repos
+      if (loadingEl && !isReduced()) {
+        loadingEl.hidden = false;
+        warmIndicators();
+      }
+
+      const showRepos = () => {
+        if (loadingEl) loadingEl.hidden = true;
+        repoGrid.hidden = false;
+
+        let idx = 0;
+        for (const item of repoItems) {
+          const match = item.dataset.repoOwner === owner;
+          item.hidden = !match;
+          if (match && !isReduced()) {
+            const delay = Math.min(idx, 8) * 34;
+            item.animate(
+              [
+                { opacity: 0, transform: 'translate3d(0, 22px, 0) scale(0.95)' },
+                { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+              ],
+              { duration: 360, delay, easing: 'cubic-bezier(0.22, 1.18, 0.36, 1)', fill: 'both' },
+            );
+            idx++;
+          }
+        }
+        busy = false;
+      };
+
+      if (loadTimer) window.clearTimeout(loadTimer);
+      if (isReduced()) {
+        showRepos();
+      } else {
+        loadTimer = window.setTimeout(showRepos, 180);
+      }
+    };
+
+    const closeAccount = () => {
+      if (busy || !activeOwner) return;
+      busy = true;
+      if (loadTimer) {
+        window.clearTimeout(loadTimer);
+        loadTimer = null;
+      }
+
+      const owner = activeOwner;
+      activeOwner = null;
+      const fromRect = backBtn.getBoundingClientRect();
+
+      // Hide repos + loading + back slot, restore 3 account cards
+      if (loadingEl) loadingEl.hidden = true;
+      repoGrid.hidden = true;
+      for (const item of repoItems) item.hidden = true;
+      backSlot.hidden = true;
+      if (ghLink) ghLink.hidden = true;
+      if (sub) sub.textContent = 'Pick an organization or personal account to explore its repositories.';
+      accountGrid.hidden = false;
+
+      if (!isReduced()) {
+        for (const card of accountCards) {
+          if (card.dataset.accountCard === owner) {
+            const toRect = card.getBoundingClientRect();
+            const dx = fromRect.left + fromRect.width / 2 - (toRect.left + toRect.width / 2);
+            const dy = fromRect.top + fromRect.height / 2 - (toRect.top + toRect.height / 2);
+            const sx = Math.max(0.35, fromRect.width / Math.max(1, toRect.width));
+            const sy = Math.max(0.25, fromRect.height / Math.max(1, toRect.height));
+            card.animate(
+              [
+                { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`, opacity: 0.75 },
+                { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
+              ],
+              { duration: 400, easing: 'cubic-bezier(0.22, 1.2, 0.36, 1)' },
+            );
+          } else {
+            card.animate(
+              [
+                { opacity: 0, transform: 'translate3d(0, 14px, 0) scale(0.95)' },
+                { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+              ],
+              { duration: 340, delay: 40, easing: 'cubic-bezier(0.22, 1.15, 0.36, 1)', fill: 'both' },
+            );
+          }
+        }
+      }
+
+      busy = false;
+    };
+
+    for (const card of accountCards) {
+      card.addEventListener('click', () => openAccount(card));
+    }
+    backBtn.addEventListener('click', closeAccount);
+  }
+
+  initRepoExplorer();
+  document.addEventListener('astro:page-load', initRepoExplorer);
+</script>
 
 <style>
   .intro {
@@ -196,8 +473,6 @@ const filterOptions = [
     gap: 16px;
     padding-block: clamp(2rem, 6vw, 4rem) 2rem;
   }
-
-  /* Android ROM hub banner ------------------------------------------------ */
 
   .hub-section {
     margin-block-end: clamp(2.5rem, 6vw, 4rem);
@@ -251,19 +526,17 @@ const filterOptions = [
 
   .hub-kicker {
     font: var(--type-label-l-em);
-    letter-spacing: var(--track-label-l);
     opacity: 0.85;
   }
 
   .hub-copy h2 {
     font: var(--type-headline-l-em);
-    font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem);
-    letter-spacing: var(--track-headline);
+    color: var(--md-sys-color-on-primary-container);
   }
 
-  .hub-copy p:last-child {
+  .hub-copy p {
     font: var(--type-body-l);
-    letter-spacing: var(--track-body-l);
+    color: var(--md-sys-color-on-primary-container);
     opacity: 0.92;
   }
 
@@ -272,65 +545,26 @@ const filterOptions = [
     --btn-fg: var(--md-sys-color-on-primary);
   }
 
+  .android-hub .btn-tonal {
+    --btn-bg: color-mix(in srgb, var(--md-sys-color-on-primary-container) 14%, transparent);
+    --btn-fg: var(--md-sys-color-on-primary-container);
+  }
+
   .hub-ext {
     --btn-fg: var(--md-sys-color-on-primary-container);
   }
 
-  /* Directory ------------------------------------------------------------- */
-
-  .directory {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-
-  .dir-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px 24px;
-  }
-
-  .dir-head h2,
-  .orgs h2 {
-    font: var(--type-headline-m-em);
-    letter-spacing: var(--track-headline);
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .dir-sub {
-    margin-block-start: 4px;
-    font: var(--type-body-l);
-    letter-spacing: var(--track-body-l);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .repo-slug {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    --icon-size: 18px;
-    font: var(--type-body-m);
-    letter-spacing: var(--track-body-m);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .repo-slug code {
-    overflow-wrap: anywhere;
-  }
-
-  /* Orgs ------------------------------------------------------------------ */
-
+  /* Organizations (placed atop Repositories) ------------------------------ */
   .orgs {
     display: grid;
     gap: 16px;
-    margin-block-start: clamp(3rem, 7vw, 4.5rem);
+    padding-block: clamp(1.5rem, 4vw, 2.5rem) 1.5rem;
   }
 
-  .orgs .shape-icon {
-    --shape-bg: var(--md-sys-color-secondary-container);
-    --shape-fg: var(--md-sys-color-on-secondary-container);
+  .orgs h2,
+  .dir-head h2 {
+    font: var(--type-headline-m-em);
+    color: var(--md-sys-color-on-surface);
   }
 
   .org-copy {
@@ -340,50 +574,221 @@ const filterOptions = [
   }
 
   .org-name {
-    font: var(--type-title-l-em);
+    font: var(--type-title-m-em);
+    color: var(--md-sys-color-on-surface);
   }
 
   .org-desc {
     font: var(--type-body-m);
-    letter-spacing: var(--track-body-m);
     color: var(--md-sys-color-on-surface-variant);
   }
 
-  @media (max-width: 42rem) {
-    .intro {
-      padding-block: 1.25rem 1.5rem;
-    }
+  /* Repositories Explorer ------------------------------------------------- */
+  .directory {
+    display: grid;
+    gap: 20px;
+    padding-block: 1rem clamp(3rem, 6vw, 4.5rem);
+  }
 
-    .android-hub {
-      gap: 18px;
-      padding: 20px;
-      border-radius: var(--shape-xl);
-    }
+  .dir-head {
+    display: grid;
+    gap: 6px;
+  }
 
-    .hub-head {
-      gap: 14px 16px;
-    }
+  .dir-sub {
+    font: var(--type-body-l);
+    color: var(--md-sys-color-on-surface-variant);
+  }
 
-    .hub-head .shape-icon {
-      --shape-icon-size: 56px;
-    }
+  .explorer-back-slot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
 
-    .hub-actions {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .explorer-back-slot[hidden] {
+    display: none;
+  }
 
-    .hub-actions .btn {
-      inline-size: 100%;
-    }
+  .account-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
 
-    .dir-head {
-      align-items: stretch;
-    }
+  .account-grid[hidden] {
+    display: none;
+  }
 
-    .dir-head > * {
-      min-inline-size: 0;
-      max-inline-size: 100%;
-    }
+  .account-card {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: 18px;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 24px;
+    text-align: start;
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 48%, transparent);
+    border-radius: var(--shape-xxl);
+    background-color: var(--acct-bg, var(--md-sys-color-surface-container-low));
+    color: var(--acct-fg, var(--md-sys-color-on-surface));
+    overflow: hidden;
+    cursor: pointer;
+    transition:
+      background-color var(--spring-default-effects),
+      border-color var(--spring-default-effects);
+  }
+
+  .account-card.role-primary {
+    --acct-bg: var(--md-sys-color-primary-container);
+    --acct-fg: var(--md-sys-color-on-primary-container);
+    --shape-bg: var(--md-sys-color-primary);
+    --shape-fg: var(--md-sys-color-on-primary);
+    border-color: transparent;
+  }
+
+  .account-card.role-secondary {
+    --acct-bg: var(--md-sys-color-secondary-container);
+    --acct-fg: var(--md-sys-color-on-secondary-container);
+    --shape-bg: var(--md-sys-color-secondary);
+    --shape-fg: var(--md-sys-color-on-secondary);
+    border-color: transparent;
+  }
+
+  .account-card.role-tertiary {
+    --acct-bg: var(--md-sys-color-tertiary-container);
+    --acct-fg: var(--md-sys-color-on-tertiary-container);
+    --shape-bg: var(--md-sys-color-tertiary);
+    --shape-fg: var(--md-sys-color-on-tertiary);
+    border-color: transparent;
+  }
+
+  .acct-decor {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: -35%;
+    inset-inline-end: -18%;
+    inline-size: 14rem;
+    aspect-ratio: 1;
+    background-color: var(--shape-bg);
+    opacity: 0.16;
+    pointer-events: none;
+  }
+
+  .acct-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .acct-top .shape-icon {
+    --shape-icon-size: 52px;
+  }
+
+  .acct-count {
+    padding: 5px 12px;
+    border-radius: var(--shape-full);
+    background-color: color-mix(in srgb, var(--acct-fg) 14%, transparent);
+    font: var(--type-label-m-em);
+  }
+
+  .acct-copy {
+    display: grid;
+    gap: 4px;
+  }
+
+  .acct-kind {
+    font: var(--type-label-m);
+    opacity: 0.8;
+  }
+
+  .acct-copy h3 {
+    font: var(--type-headline-s-em);
+  }
+
+  .acct-copy p {
+    font: var(--type-body-m);
+    opacity: 0.9;
+  }
+
+  .acct-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: var(--type-label-l-em);
+    --icon-size: 18px;
+    align-self: end;
+  }
+
+  .acct-go :global(.icon) {
+    transition: translate var(--spring-fast-spatial);
+  }
+
+  .account-card:hover .acct-go :global(.icon) {
+    translate: 4px 0;
+  }
+
+  .explorer-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 40px 20px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--type-body-l);
+  }
+
+  .explorer-loading[hidden],
+  .repo-list[hidden],
+  .repo-item[hidden] {
+    display: none;
+  }
+
+  .repo-slug {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: var(--type-body-s);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .xcard-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .xcard-stack li {
+    padding: 4px 10px;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--type-label-s);
+  }
+
+  .xcard-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    font: var(--type-label-m);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .xcard-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    --icon-size: 15px;
   }
 </style>

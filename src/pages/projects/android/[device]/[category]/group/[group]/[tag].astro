@@ -1,0 +1,892 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+import { render } from 'astro:content';
+import '@astrojs/starlight/style/markdown.css';
+import '../../../../../../../styles/starlight.css';
+import Base from '../../../../../../../layouts/Base.astro';
+import BuildBadges from '../../../../../../../components/BuildBadges.astro';
+import CopyButton from '../../../../../../../components/CopyButton.astro';
+import DisforaComments from '../../../../../../../components/DisforaComments.astro';
+import Icon from '../../../../../../../components/Icon.astro';
+import ReleaseLogo from '../../../../../../../components/ReleaseLogo.astro';
+import { detectReleaseBrand, detectReleaseGroup, groupLogoBrand, releaseBrandMeta, releaseGroupMeta } from '../../../../../../../lib/brands';
+import { categories, categoryIds, type CategoryId } from '../../../../../../../lib/categories';
+import {
+  curatedSlug,
+  getBuilds,
+  getDevices,
+  guideFor,
+  latestOfficial,
+  primaryAsset,
+  type Build,
+  type Device,
+} from '../../../../../../../lib/data';
+import { formatBytes, formatDate } from '../../../../../../../lib/format';
+import { morphStyle } from '../../../../../../../lib/shapes';
+import { url, vtName } from '../../../../../../../lib/url';
+
+type CuratedFile = Device['data']['categories']['roms']['files'][number];
+
+export async function getStaticPaths() {
+  const devices = await getDevices();
+  const builds = await getBuilds();
+
+  const buildPaths = builds.flatMap((build) => {
+    const device = devices.find((entry) => entry.id === build.data.device);
+    if (!device) return [];
+    const buildGroup = detectReleaseGroup(`${build.data.title} ${build.data.subtitle ?? ''} ${build.data.tag}`);
+    const siblings = builds.filter(
+      (other) =>
+        other.data.device === build.data.device &&
+        other.data.category === build.data.category &&
+        detectReleaseGroup(`${other.data.title} ${other.data.subtitle ?? ''} ${other.data.tag}`) === buildGroup,
+    );
+    return [
+      {
+        params: { device: device.id, category: build.data.category, group: buildGroup, tag: build.data.tag },
+        props: {
+          device,
+          category: build.data.category as CategoryId,
+          build,
+          curated: undefined as CuratedFile | undefined,
+          latest: latestOfficial(siblings) === build,
+        },
+      },
+    ];
+  });
+
+  const curatedPaths = devices.flatMap((device) =>
+    categoryIds.flatMap((category) =>
+      device.data.categories[category].files.map((file) => ({
+        params: { device: device.id, category, group: detectReleaseGroup(file.name), tag: curatedSlug(file.name) },
+        props: {
+          device,
+          category,
+          build: undefined as Build | undefined,
+          curated: file,
+          latest: false,
+        },
+      })),
+    ),
+  );
+
+  return [...buildPaths, ...curatedPaths];
+}
+
+interface Props {
+  device: Device;
+  category: CategoryId;
+  build?: Build;
+  curated?: CuratedFile;
+  latest: boolean;
+}
+
+const { device, category, build, curated, latest } = Astro.props;
+const info = categories[category];
+const { name, codename, brand: deviceBrand, model, soc } = device.data;
+const guide = guideFor(device.id, category);
+
+const isGithub = Boolean(build);
+const title = build ? build.data.title : curated!.name;
+const subtitle = build ? build.data.subtitle : curated!.summary;
+const tag = build ? build.data.tag : curatedSlug(curated!.name);
+const prerelease = build ? build.data.prerelease : false;
+const publishedAt = build?.data.publishedAt;
+const asset = build ? primaryAsset(build) : undefined;
+const rawAssets = build?.data.assets ?? [];
+const assets = [...rawAssets].sort((a, b) => {
+  if (a === asset) return -1;
+  if (b === asset) return 1;
+  if (a.external !== b.external) return a.external ? -1 : 1;
+  const aSha = /^sha256/i.test(a.name);
+  const bSha = /^sha256/i.test(b.name);
+  if (aSha !== bSha) return aSha ? 1 : -1;
+  return 0;
+});
+const { Content } = build?.rendered ? await render(build) : { Content: undefined };
+
+const curatedHref = curated ? (/^https?:\/\//.test(curated.href) ? curated.href : url(curated.href)) : '';
+const curatedIsExternal = curated ? /^https?:\/\//.test(curated.href) : false;
+const curatedHost = (() => {
+  if (!curated) return '';
+  if (!curatedIsExternal) return 'Self-hosted on Varifocal';
+  try {
+    return new URL(curated.href).hostname.replace(/^www\./, '');
+  } catch {
+    return 'External mirror';
+  }
+})();
+
+const releaseBrand = detectReleaseBrand(`${title} ${subtitle ?? ''} ${curated?.tag ?? ''} ${tag}`, category);
+const releaseBrandLabel = releaseBrandMeta[releaseBrand].label;
+const releaseGroup = detectReleaseGroup(`${title} ${subtitle ?? ''} ${curated?.tag ?? ''} ${tag}`);
+const releaseGroupLabel = releaseGroupMeta[releaseGroup].label;
+
+const fileIcon = (file: string) => (file.endsWith('.zip') ? 'folder_zip' : file.endsWith('.img') ? 'deployed_code' : 'description');
+const curatedIcon = (kind: string) =>
+  kind === 'zip' || kind === 'tar' ? 'folder_zip' : kind === 'img' ? 'deployed_code' : kind === 'apk' ? 'android' : 'open_in_new';
+---
+
+<Base
+  title={`${title} | ${info.title} for ${name}`}
+  description={`${title}. Download for the ${deviceBrand} ${name} (${codename})${isGithub ? ' with SHA-256 checksums' : ''}.`}
+  trail={[
+    { label: 'Android', href: '/projects/android/', transitionName: 'section-android' },
+    {
+      label: name,
+      sub: codename,
+      href: `/projects/android/${device.id}/`,
+      icon: 'smartphone',
+      chip: true,
+      transitionName: vtName('device', device.id),
+    },
+    {
+      label: info.title,
+      href: `/projects/android/${device.id}/${category}/`,
+      icon: info.icon,
+      transitionName: vtName('crumb-cat', device.id, category),
+    },
+    {
+      label: releaseGroupLabel,
+      href: `/projects/android/${device.id}/${category}/group/${releaseGroup}/`,
+      releaseBrand: groupLogoBrand(releaseGroup) ?? releaseBrand,
+      chip: true,
+      transitionName: vtName('crumb-cat-group', device.id, category, releaseGroup),
+    },
+  ]}
+  searchTitle={`${title}${title.toLowerCase().includes(info.singular.toLowerCase()) ? '' : ` ${info.singular}`} for ${deviceBrand} ${name}`}
+>
+  <article class="page release">
+    <header
+      class:list={['hero', `role-${info.role}`, 'morph-host']}
+      style={`view-transition-name: ${vtName('build', device.id, category, tag)}`}
+    >
+      <span class="decor morph" style={`${morphStyle('Cookie4Sided', info.shape)}; --spin: 36s`} aria-hidden="true"></span>
+      <div class="hero-top">
+        <div class="hero-main">
+          <p class="badges">
+            {isGithub ? (
+              <BuildBadges prerelease={prerelease} latest={latest} />
+            ) : (
+              <>
+                {curated?.tag && <span class="badge badge-official">{curated.tag}</span>}
+                <span class="badge">{releaseBrandLabel}</span>
+              </>
+            )}
+          </p>
+          <h1>{title}</h1>
+          {subtitle && <p class="sub">{subtitle}</p>}
+          <p class="meta">
+            {publishedAt && <span><Icon name="schedule" /> {formatDate(publishedAt)}</span>}
+            {isGithub ? (
+              <span><Icon name="tag" /> {tag}</span>
+            ) : (
+              <>
+                <span><Icon name="smartphone" /> {deviceBrand} {name} ({codename})</span>
+                {curated?.size && <span><Icon name="folder_zip" /> {curated.size}</span>}
+              </>
+            )}
+          </p>
+        </div>
+        <ReleaseLogo brand={releaseBrand} size="hero" class="hero-logo" />
+      </div>
+
+      {
+        prerelease && (
+          <div class="warning" role="note">
+            <Icon name="warning" fill />
+            <p>
+              <strong>Pre-release test build.</strong> Experimental changes may cause instability. Back up important
+              data before flashing.
+            </p>
+          </div>
+        )
+      }
+
+      {
+        asset && (
+          <div class="download">
+            <a
+              class="btn btn-l dl"
+              href={asset.url}
+              rel={asset.external ? 'noopener noreferrer' : undefined}
+              data-external-download={asset.external ? '' : undefined}
+              data-external-pointer={asset.pointerUrl ?? undefined}
+            >
+              <Icon name={asset.external ? 'open_in_new' : 'download'} />
+              {asset.external ? `Download via ${asset.mirrorHost ?? 'Mirror'}` : 'Download'}
+            </a>
+            <p class="file">
+              <span class="file-name">{asset.name}</span>
+              <span class="file-sub">
+                {asset.external
+                  ? `External mirror · ${asset.mirrorHost ?? 'Third-party host'}`
+                  : formatBytes(asset.size)}
+              </span>
+            </p>
+          </div>
+        )
+      }
+
+      {
+        curated && (
+          <div class="download">
+            <a class="btn btn-l dl" href={curatedHref} rel={curatedIsExternal ? 'noopener' : undefined}>
+              <Icon name={curated.kind === 'link' ? 'open_in_new' : 'download'} />
+              {curated.kind === 'link' ? 'Open download' : 'Download'}
+            </a>
+            <p class="file">
+              <span class="file-name">{curated.name}</span>
+              <span>{[curated.size, curated.kind.toUpperCase(), curatedHost].filter(Boolean).join(' · ')}</span>
+            </p>
+          </div>
+        )
+      }
+    </header>
+
+    <div class="columns">
+      <aside class="side">
+        <section class="card files" aria-labelledby="files">
+          <h2 id="files">Files</h2>
+          <ul>
+            {
+              isGithub
+                ? assets.map((file) => (
+                    <li class:list={[{ 'is-external': file.external }]}>
+                      <span class="file-icon" aria-hidden="true">
+                        <Icon name={file.external ? 'open_in_new' : fileIcon(file.name)} />
+                      </span>
+                      <div class="file-text">
+                        <a
+                          class="stretch"
+                          href={file.url}
+                          rel={file.external ? 'noopener noreferrer' : undefined}
+                          data-external-download={file.external ? '' : undefined}
+                          data-external-pointer={file.pointerUrl ?? undefined}
+                        >
+                          {file.name}
+                        </a>
+                        <span class="file-meta">
+                          {file.external ? (
+                            <span class="mirror-pill">External · {file.mirrorHost ?? 'Mirror'}</span>
+                          ) : (
+                            formatBytes(file.size)
+                          )}
+                          {file.sha256 && (
+                            <>
+                              {' · '}
+                              <code title={file.sha256}>{file.sha256.slice(0, 12)}</code>
+                            </>
+                          )}
+                        </span>
+                      </div>
+                      {file.sha256 && <CopyButton text={file.sha256} label={`Copy SHA-256 of ${file.name}`} />}
+                      <Icon name={file.external ? 'arrow_outward' : 'download'} class="file-dl" />
+                    </li>
+                  ))
+                : curated && (
+                    <>
+                      <li>
+                        <span class="file-icon" aria-hidden="true">
+                          <Icon name={curatedIcon(curated.kind)} />
+                        </span>
+                        <div class="file-text">
+                          <a class="stretch" href={curatedHref} rel={curatedIsExternal ? 'noopener' : undefined}>
+                            {curated.name}
+                          </a>
+                          <span class="file-meta">
+                            {[curated.size, curated.kind.toUpperCase(), curatedHost].filter(Boolean).join(' · ')}
+                          </span>
+                        </div>
+                        <Icon name={curated.kind === 'link' ? 'arrow_outward' : 'download'} class="file-dl" />
+                      </li>
+                      {curated.mirrors?.map((mirror) => (
+                        <li class="is-external">
+                          <span class="file-icon" aria-hidden="true">
+                            <Icon name="open_in_new" />
+                          </span>
+                          <div class="file-text">
+                            <a class="stretch" href={mirror.href} rel="noopener noreferrer">
+                              {curated.name}
+                            </a>
+                            <span class="file-meta">
+                              <span class="mirror-pill">Mirror · {mirror.label}</span>
+                            </span>
+                          </div>
+                          <Icon name="arrow_outward" class="file-dl" />
+                        </li>
+                      ))}
+                    </>
+                  )
+            }
+          </ul>
+        </section>
+
+        {
+          guide && (
+            <a class="card guide state morph-host" href={url(guide)}>
+              <span class="shape-icon" style={morphStyle('Cookie9Sided', 'Sunny')} aria-hidden="true">
+                <Icon name="menu_book" fill />
+              </span>
+              <span class="guide-text">
+                <span class="guide-title">How to install</span>
+                <span class="guide-sub">Step by step guide for {name}</span>
+              </span>
+              <Icon name="arrow_forward" class="guide-arrow" />
+            </a>
+          )
+        }
+
+        {
+          asset?.sha256 ? (
+            <section class="card verify" aria-labelledby="verify">
+              <h2 id="verify">Check the download</h2>
+              <p>Compare this with the SHA-256 of the file you downloaded before you flash it.</p>
+              <div class="hash">
+                <code>{asset.sha256}</code>
+                <CopyButton text={asset.sha256} label="Copy SHA-256" />
+              </div>
+              <p class="hint">
+                On Linux or macOS run <code>sha256sum {asset.name}</code>. On Windows run{' '}
+                <code>certutil -hashfile {asset.name} SHA256</code>.
+              </p>
+            </section>
+          ) : (
+            <section class="card verify" aria-labelledby="compat">
+              <h2 id="compat">Device compatibility</h2>
+              <p>
+                Built for <strong>{deviceBrand} {name}</strong> (<code>{model}</code>, codename{' '}
+                <code>{codename}</code>, {soc}).
+              </p>
+              <p class="hint">Verify your exact model number in Settings before flashing any image or zip.</p>
+            </section>
+          )
+        }
+      </aside>
+
+      <section class="notes-sheet morph-host" aria-labelledby="notes">
+        <header class="notes-head">
+          <div class="notes-title-wrap">
+            <span class="shape-icon notes-icon" style={morphStyle('Clover4Leaf', 'Sunny')} aria-hidden="true">
+              <Icon name="description" fill />
+            </span>
+            <div>
+              <p class="notes-kicker">{isGithub ? 'GitHub release' : 'Curated package'}</p>
+              <h2 id="notes">{isGithub ? 'Release notes' : 'Flashing notes'}</h2>
+            </div>
+          </div>
+          {
+            isGithub && build ? (
+              <a class="btn btn-s btn-tonal" href={build.data.url} rel="noopener noreferrer">
+                <Icon name="open_in_new" />
+                View on GitHub
+              </a>
+            ) : (
+              <a class="btn btn-s btn-tonal" href={url(`/projects/android/${device.id}/${category}/`)}>
+                <Icon name="arrow_back" />
+                All {info.title.toLowerCase()}
+              </a>
+            )
+          }
+        </header>
+
+        <div class="notes-body">
+          {
+            isGithub ? (
+              Content ? (
+                <div class="sl-markdown-content">
+                  <Content />
+                </div>
+              ) : (
+                <p class="none">No notes were published with this release.</p>
+              )
+            ) : (
+              curated && (
+                <div class="sl-markdown-content">
+                  <p>{curated.summary}</p>
+                  <p>{curated.note}</p>
+                </div>
+              )
+            )
+          }
+        </div>
+      </section>
+    </div>
+
+    <DisforaComments />
+  </article>
+</Base>
+
+<style>
+  .release {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding-block-start: clamp(1.5rem, 4vw, 2.5rem);
+  }
+
+  .hero {
+    view-transition-class: morph;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    padding: clamp(24px, 5vw, 48px);
+    overflow: hidden;
+    border-radius: var(--shape-xxl);
+    background-color: var(--container);
+    color: var(--on-container);
+  }
+
+  .hero-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    inline-size: 100%;
+  }
+
+  .hero-main {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    min-inline-size: 0;
+  }
+
+  .hero-logo {
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 36rem) {
+    .hero-top {
+      flex-direction: column-reverse;
+      gap: 14px;
+    }
+  }
+
+  .role-primary {
+    --container: var(--md-sys-color-primary-container);
+    --on-container: var(--md-sys-color-on-primary-container);
+    --accent: var(--md-sys-color-primary);
+    --on-accent: var(--md-sys-color-on-primary);
+  }
+
+  .role-secondary {
+    --container: var(--md-sys-color-secondary-container);
+    --on-container: var(--md-sys-color-on-secondary-container);
+    --accent: var(--md-sys-color-secondary);
+    --on-accent: var(--md-sys-color-on-secondary);
+  }
+
+  .role-tertiary {
+    --container: var(--md-sys-color-tertiary-container);
+    --on-container: var(--md-sys-color-on-tertiary-container);
+    --accent: var(--md-sys-color-tertiary);
+    --on-accent: var(--md-sys-color-on-tertiary);
+  }
+
+  .decor {
+    position: absolute;
+    z-index: -1;
+    /* High enough that the notch at the top of the shape sits off the card. */
+    inset-block-start: -22%;
+    inset-inline-end: -8%;
+    inline-size: min(34rem, 60%);
+    aspect-ratio: 1;
+    background-color: var(--accent);
+    opacity: 0.18;
+  }
+
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  h1 {
+    font: var(--type-display-m-em);
+    font-size: clamp(1.75rem, 1.3rem + 2.8vw, 3.5rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .sub {
+    font: var(--type-title-l);
+    max-inline-size: 40ch;
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    font: var(--type-label-l);
+    opacity: 0.9;
+  }
+
+  .meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    --icon-size: 18px;
+  }
+
+  .warning {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    max-inline-size: 44rem;
+    margin-block-start: 8px;
+    padding: 16px 20px;
+    border-radius: var(--shape-l-plus);
+    background-color: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+    font: var(--type-body-m);
+  }
+
+  .warning strong {
+    font-weight: 700;
+  }
+
+  .download {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 24px;
+    margin-block-start: 16px;
+  }
+
+  .dl {
+    --btn-bg: var(--accent);
+    --btn-fg: var(--on-accent);
+    box-shadow: var(--elevation-1);
+  }
+
+  .dl:hover {
+    box-shadow: var(--elevation-2);
+  }
+
+  @media (max-width: 40rem) {
+    .dl {
+      --btn-height: 58px;
+      --btn-pad: 24px;
+      --icon-size: 24px;
+      inline-size: 100%;
+    }
+  }
+
+  .file {
+    display: grid;
+    font: var(--type-body-m);
+    min-inline-size: 0;
+  }
+
+  .file-name {
+    font: var(--type-title-s);
+    overflow-wrap: anywhere;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    margin-block-start: 12px;
+  }
+
+  @media (min-width: 64rem) {
+    .columns {
+      grid-template-columns: minmax(0, 1fr) 24rem;
+      align-items: start;
+    }
+
+    .side {
+      grid-column: 2;
+      grid-row: 1;
+      position: sticky;
+      inset-block-start: calc(var(--top-bar-height) + 16px);
+    }
+
+    .notes-sheet {
+      grid-column: 1;
+      grid-row: 1;
+    }
+  }
+
+  .side {
+    display: grid;
+    gap: 16px;
+    min-inline-size: 0;
+  }
+
+  .card {
+    display: block;
+    padding: 24px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+  }
+
+  h2 {
+    font: var(--type-title-l-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .files ul {
+    display: grid;
+    gap: 2px;
+    margin: 16px -8px 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .files li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px;
+    border-radius: var(--shape-l);
+    transition: background-color var(--spring-default-effects);
+  }
+
+  .files li:hover {
+    background-color: var(--md-sys-color-surface-container-high);
+  }
+
+  .file-icon {
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: var(--shape-m);
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface-variant);
+    flex-shrink: 0;
+  }
+
+  .files li.is-external .file-icon {
+    background-color: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+  }
+
+  .mirror-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+    font: var(--type-label-s-em);
+    letter-spacing: var(--track-label-s);
+  }
+
+  .file-text {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .file-text a {
+    font: var(--type-title-s-em);
+    color: var(--md-sys-color-on-surface);
+    overflow-wrap: anywhere;
+  }
+
+  .file-meta {
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .files li :global(.copy) {
+    position: relative;
+    z-index: 2;
+  }
+
+  .files li :global(.file-dl) {
+    color: var(--md-sys-color-primary);
+    --icon-size: 20px;
+  }
+
+  .guide {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    transition: scale var(--spring-fast-spatial);
+  }
+
+  .guide:active {
+    scale: 0.985;
+  }
+
+  .guide .shape-icon {
+    --shape-icon-size: 52px;
+    --shape-bg: var(--md-sys-color-secondary);
+    --shape-fg: var(--md-sys-color-on-secondary);
+  }
+
+  .guide-text {
+    display: grid;
+    gap: 2px;
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .guide-title {
+    font: var(--type-title-l-em);
+  }
+
+  .guide-sub {
+    font: var(--type-body-m);
+    opacity: 0.9;
+  }
+
+  .guide :global(.guide-arrow) {
+    flex-shrink: 0;
+    transition: translate var(--spring-fast-spatial);
+  }
+
+  .guide:hover :global(.guide-arrow) {
+    translate: 4px 0;
+  }
+
+  .verify {
+    display: grid;
+    gap: 12px;
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .hash {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 8px 8px 14px;
+    border-radius: var(--shape-m);
+    background-color: var(--md-sys-color-surface-container-lowest);
+  }
+
+  .hash code {
+    flex: 1;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .hint code {
+    overflow-wrap: anywhere;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .notes-sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 22px;
+    min-inline-size: 0;
+    padding: clamp(20px, 3.5vw, 34px);
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 38%, transparent);
+  }
+
+  .notes-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 18px;
+    padding-block-end: 18px;
+    border-block-end: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
+  }
+
+  .notes-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-inline-size: 0;
+  }
+
+  .notes-icon {
+    --shape-icon-size: 46px;
+    --shape-bg: var(--md-sys-color-primary-container);
+    --shape-fg: var(--md-sys-color-on-primary-container);
+  }
+
+  .notes-sheet:hover .notes-icon {
+    --shape-bg: var(--md-sys-color-primary);
+    --shape-fg: var(--md-sys-color-on-primary);
+  }
+
+  .notes-kicker {
+    margin: 0;
+    font: var(--type-label-m-em);
+    letter-spacing: var(--track-label-m);
+    color: var(--md-sys-color-primary);
+  }
+
+  .notes-head h2 {
+    margin: 2px 0 0;
+    font: var(--type-headline-s-em);
+    letter-spacing: var(--track-headline);
+    font-variation-settings: var(--font-rond-headline);
+  }
+
+  .notes-body {
+    min-inline-size: 0;
+  }
+
+  .none {
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  @media (max-width: 40rem) {
+    .hero {
+      padding: 20px;
+      border-radius: var(--shape-xl);
+    }
+
+    .card,
+    .notes-sheet {
+      padding: 18px;
+    }
+
+    .notes-head {
+      padding-block-end: 14px;
+    }
+
+    .download {
+      inline-size: 100%;
+    }
+  }
+</style>
+
+<script>
+  // Runtime support for `.lnk` / `external-*` pointer links: if a build happened
+  // offline and left a GitHub pointer URL unresolved, resolve it on click.
+  document.querySelectorAll<HTMLAnchorElement>('[data-external-download]').forEach((link) => {
+    const pointer = link.dataset.externalPointer;
+    if (!pointer || link.href !== pointer) return;
+    link.addEventListener('click', async (event) => {
+      event.preventDefault();
+      try {
+        const res = await fetch(pointer);
+        if (res.ok) {
+          const text = await res.text();
+          const match = text.match(/https?:\/\/[^\s<>"'`]+/i);
+          if (match) {
+            window.open(match[0], '_blank', 'noopener,noreferrer');
+            return;
+          }
+        }
+      } catch {
+        // Fall back to opening the pointer asset directly if CORS blocks direct fetch.
+      }
+      window.open(pointer, '_blank', 'noopener,noreferrer');
+    });
+  });
+</script>

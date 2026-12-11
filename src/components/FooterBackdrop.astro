@@ -228,4 +228,27 @@ import { morphStyle } from '../lib/shapes';
       animation: none;
     }
   }
+
+  :global(:root[data-theme='light']) .backdrop {
+    background-color: var(--md-sys-color-surface-container-high);
+  }
+  :global(:root[data-theme='light']) .backdrop::after {
+    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 28%, transparent);
+  }
+  :global(:root[data-theme='light']) .seam {
+    background: linear-gradient(
+      to bottom,
+      var(--md-sys-color-background) 0%,
+      color-mix(in srgb, var(--md-sys-color-background) 70%, transparent) 38%,
+      transparent 100%
+    );
+  }
+  :global(:root[data-theme='light']) .m3-shape {
+    background-color: var(--md-sys-color-surface-container-highest);
+  }
+  :global(:root[data-theme='light']) .s-1 { background-color: var(--md-sys-color-primary-container); opacity: 0.42; }
+  :global(:root[data-theme='light']) .s-2 { background-color: var(--md-sys-color-secondary-container); opacity: 0.5; }
+  :global(:root[data-theme='light']) .s-3 { background-color: var(--md-sys-color-tertiary-container); opacity: 0.45; }
+  :global(:root[data-theme='light']) .s-4 { background-color: var(--md-sys-color-surface-container-highest); opacity: 0.7; }
+  :global(:root[data-theme='light']) .s-5 { background-color: var(--md-sys-color-primary-container); opacity: 0.32; }
 </style>

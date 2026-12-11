@@ -175,11 +175,12 @@ const langPalette = [
   'var(--md-sys-color-secondary)',
   'var(--md-sys-color-tertiary)',
   'var(--md-sys-color-inverse-primary)',
-  'var(--md-sys-color-primary-fixed)',
+  'var(--md-sys-color-primary)',
   'var(--md-sys-color-outline)',
 ];
 
 const joinedYear = new Date(profile.createdAt).getUTCFullYear();
+const latestContribDate = contributions.days[contributions.days.length - 1]?.date ?? '';
 ---
 
 <section class="page gh-stats" aria-labelledby="gh-activity-heading">
@@ -195,9 +196,9 @@ const joinedYear = new Date(profile.createdAt).getUTCFullYear();
     </a>
   </div>
 
-  <!-- 4 Expressive KPI bento cards -->
+  <!-- 4 Expressive KPI bento cards (linked to corresponding data) -->
   <div class="kpi-grid">
-    <div class="card kpi kpi-primary morph-host rise" style="--i: 0">
+    <a class="card kpi kpi-primary state morph-host rise" href={profile.htmlUrl} rel="noopener noreferrer" style="--i: 0">
       <span class="shape-icon" style={`${morphStyle('Cookie9Sided', 'Sunny')}; --i: 0`} aria-hidden="true">
         <Icon name="bolt" fill />
       </span>
@@ -206,9 +207,9 @@ const joinedYear = new Date(profile.createdAt).getUTCFullYear();
       <span class="kpi-sub">
         {plural(contributions.activeDays, 'active day')} · {contributions.avgPerActiveDay}/active day
       </span>
-    </div>
+    </a>
 
-    <div class="card kpi kpi-secondary morph-host rise" style="--i: 1">
+    <a class="card kpi kpi-secondary state morph-host rise" href="#gh-heatmap" style="--i: 1">
       <span class="shape-icon" style={`${morphStyle('Sunny', 'Cookie12Sided')}; --i: 1`} aria-hidden="true">
         <Icon name="history" fill />
       </span>
@@ -220,9 +221,9 @@ const joinedYear = new Date(profile.createdAt).getUTCFullYear();
       <span class="kpi-sub">
         Current streak: {plural(contributions.currentStreak, 'day')}
       </span>
-    </div>
+    </a>
 
-    <div class="card kpi kpi-tertiary morph-host rise" style="--i: 2">
+    <a class="card kpi kpi-tertiary state morph-host rise" href="#gh-heatmap" style="--i: 2">
       <span class="shape-icon" style={`${morphStyle('Clover4Leaf', 'SoftBurst')}; --i: 2`} aria-hidden="true">
         <Icon name="update" fill />
       </span>
@@ -231,9 +232,9 @@ const joinedYear = new Date(profile.createdAt).getUTCFullYear();
       <span class="kpi-sub">
         {contributions.bestDay ? fmtIso(contributions.bestDay.date) : 'No activity yet'}
       </span>
-    </div>
+    </a>
 
-    <div class="card kpi kpi-neutral morph-host rise" style="--i: 3">
+    <a class="card kpi kpi-neutral state morph-host rise" href={`${profile.htmlUrl}?tab=repositories`} rel="noopener noreferrer" style="--i: 3">
       <span class="shape-icon" style={`${morphStyle('Gem', 'Pentagon')}; --i: 3`} aria-hidden="true">
         <BrandIcon name="github" />
       </span>
@@ -242,13 +243,13 @@ const joinedYear = new Date(profile.createdAt).getUTCFullYear();
       <span class="kpi-sub">
         {plural(stats.totalStars, 'star')} · {plural(profile.followers, 'follower')} · since {joinedYear}
       </span>
-    </div>
+    </a>
   </div>
 
   <!-- Daily Contribution Heatmap Calendar -->
   {
     weeks.length > 0 && (
-      <div class="card heatmap-card rise" style="--i: 4" data-heatmap-card>
+      <div class="card heatmap-card rise" id="gh-heatmap" style="--i: 4" data-heatmap-card>
         <div class="panel-head">
           <div>
             <h3>Daily contribution history</h3>
@@ -283,10 +284,11 @@ const joinedYear = new Date(profile.createdAt).getUTCFullYear();
                     cell ? (
                       <button
                         type="button"
-                        class:list={['cal-cell', `lv-${cell.level}`]}
-                        aria-label={cell.label}
-                        title={cell.label}
-                        data-cal-cell={cell.label}
+                        class:list={['cal-cell', `lv-${cell.level}`, { 'is-today': cell.date === latestContribDate }]}
+                        aria-label={cell.date === latestContribDate ? `${cell.label} (Today)` : cell.label}
+                        title={cell.date === latestContribDate ? `${cell.label} (Today)` : cell.label}
+                        data-cal-cell={cell.date === latestContribDate ? `${cell.label} · Today` : cell.label}
+                        data-cal-date={cell.date}
                       />
                     ) : (
                       <span class="cal-cell empty" aria-hidden="true" />
@@ -843,7 +845,7 @@ const joinedYear = new Date(profile.createdAt).getUTCFullYear();
   }
 
   .vel-pt.peak {
-    fill: var(--md-sys-color-primary-fixed);
+    fill: var(--md-sys-color-primary);
     stroke: var(--md-sys-color-primary);
     stroke-width: 2;
   }
@@ -1017,4 +1019,18 @@ const joinedYear = new Date(profile.createdAt).getUTCFullYear();
       block-size: 74px;
     }
   }
+
+  .cal-cell.is-today {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 1px;
+    border-radius: 4px;
+    z-index: 2;
+  }
+
+  a.kpi {
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
 </style>

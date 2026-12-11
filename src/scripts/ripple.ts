@@ -2,18 +2,45 @@
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 /**
  * Material 3 Expressive pointer-origin radial ripple + GPU-composited
- * interruptible spring physics for cards, buttons, and neighbor-push recoil.
+ * interruptible spring physics for buttons, cards, nav items, and
+ * neighbor-push recoil across the entire site (including Starlight docs,
+ * blog posts, and custom help pages).
  *
- * All push/recoil motion runs purely on the Web Animations API compositor
- * thread using analytical damped harmonic oscillator keyframes with zero CSS
- * transition snapping, zero layout reflow, and silky 60/90/120Hz continuity
- * even across rapid taps or mid-flight interrupts.
+ * Uses analytical damped harmonic oscillator keyframes on the Web Animations
+ * API compositor thread with zero layout reflow during animation, smooth
+ * mid-flight interruption, and crisp M3 Expressive overshoot.
  */
 
-const RIPPLE_SELECTOR =
-  '.btn, .state, .segment, .list-row, .sl-link-card, .pagination-links a, .sidebar-content a, .switch-pill, .icon-btn, .shot-btn, .page-btn, .page-nav';
+const RIPPLE_SELECTOR = [
+  '.btn',
+  '.state',
+  '.segment',
+  '.list-row',
+  '.sl-link-card',
+  '.pagination-links a',
+  '.sidebar-content a',
+  '.sidebar-content summary',
+  'starlight-toc a',
+  'mobile-starlight-toc .toggle',
+  '.sl-edit-pencil',
+  '.switch-pill',
+  '.icon-btn',
+  '.shot-btn',
+  '.page-btn',
+  '.page-nav',
+  '.faq-summary',
+  '.filter-pill',
+  '.support-channel',
+  '.cl-card',
+  '.result',
+  '.search-chip',
+  '.footer-pill',
+  '.account-card',
+  '.guide-card',
+  '.side-link',
+].join(', ');
 
-/** Every card and surface across custom pages and Starlight docs. */
+/** Every card, row, and interactive container across custom pages, docs, blog, and help pages. */
 const SPRING_CARD_SELECTOR = [
   '.xcard',
   '.tile',
@@ -29,24 +56,63 @@ const SPRING_CARD_SELECTOR = [
   '.shot-btn',
   '.post-card',
   '.contrib-card',
-  '.edit-pr-card',
   '.mdx-dl-card',
   '.mdx-callout',
   '.spec-strip > div',
   '.sl-link-card',
   '.pagination-links a',
+  '.sl-steps > li',
   '.result',
-  '.jump-card',
   '.folder-head',
   '.crumb-chip',
   '.starlight-aside',
+  '.faq-item',
+  '.cl-card',
+  '.support-channel',
+  '.support-sponsor',
+  '.support-step',
+  '.blog-meta-pill',
+  '.account-card',
+  '.guide-card',
+  '.ethos-card',
 ].join(', ');
 
-/** Buttons and controls that widen slightly and push nearby siblings on press. */
-const PUSH_CONTROL_SELECTOR =
-  '.btn, .segment, .icon-btn, .page-btn, .page-nav, .floating-toolbar .item, .crumb-chip, .crumb-link, .brand';
+/** Controls that widen slightly on press/hover and push adjacent siblings outward. */
+const PUSH_CONTROL_SELECTOR = [
+  '.btn',
+  '.segment',
+  '.icon-btn',
+  '.page-btn',
+  '.page-nav',
+  '.floating-toolbar .item',
+  '.crumb-chip',
+  '.crumb-link',
+  '.brand',
+  '.sl-edit-pencil',
+  '.sidebar-content a',
+  'starlight-toc a',
+  '.filter-pill',
+  '.search-chip',
+  '.meta-tag',
+  '.footer-pill',
+  '.side-link',
+  '.toc-item-link',
+].join(', ');
 
-/** Siblings eligible to be nudged outward by an adjacent pressed control/card. */
+/** Horizontal control groups that also get subtle pointer-fine hover neighbor nudge. */
+const HOVER_NUDGE_CONTAINER_SELECTOR = [
+  '.button-group',
+  '.connected-group',
+  '.trail',
+  '.floating-toolbar',
+  '.filter-pills',
+  '.search-chips',
+  '.meta-tags',
+  '.footer-row',
+  '.device-pills',
+].join(', ');
+
+/** Siblings eligible to be nudged outward by an adjacent pressed/hovered control or card. */
 const NUDGEABLE_SIBLING_SELECTOR = [
   'li',
   '.btn',
@@ -67,10 +133,22 @@ const NUDGEABLE_SIBLING_SELECTOR = [
   '.crumb-link',
   '.brand',
   '.sep',
+  '.filter-pill',
+  '.search-chip',
+  '.meta-tag',
+  '.faq-item',
+  '.cl-card',
+  '.support-channel',
+  '.support-step',
+  '.footer-pill',
+  '.account-card',
+  '.guide-card',
+  '.side-link',
   'a',
+  'button',
 ].join(', ');
 
-const MIN_PRESS_MS = 95;
+const MIN_PRESS_MS = 90;
 const MOVE_CANCEL_PX = 12;
 
 interface Pose {
@@ -96,24 +174,23 @@ interface SpringJob {
 
 const IDENTITY: Pose = { x: 0, y: 0, sx: 1, sy: 1 };
 
-const PRESS_SPRING: SpringSpec = { stiffness: 620, dampingRatio: 0.78, durationMs: 240 };
-const RELEASE_EXPRESSIVE: SpringSpec = { stiffness: 520, dampingRatio: 0.56, durationMs: 480 };
-const RELEASE_STANDARD: SpringSpec = { stiffness: 900, dampingRatio: 0.88, durationMs: 280 };
+const PRESS_SPRING: SpringSpec = { stiffness: 640, dampingRatio: 0.76, durationMs: 220 };
+const HOVER_SPRING: SpringSpec = { stiffness: 560, dampingRatio: 0.72, durationMs: 320 };
+const RELEASE_EXPRESSIVE: SpringSpec = { stiffness: 500, dampingRatio: 0.54, durationMs: 460 };
+const RELEASE_STANDARD: SpringSpec = { stiffness: 860, dampingRatio: 0.86, durationMs: 260 };
 
 const activeJobs = new WeakMap<HTMLElement, SpringJob>();
 const holdTimers = new WeakMap<HTMLElement, number>();
 
-/** Evaluates analytical damped harmonic oscillator progress p(t) in [0..~1.12]. */
+/** Analytical damped harmonic oscillator progress p(t), with expressive overshoot when dampingRatio < 1. */
 function evalSpring(tSec: number, stiffness: number, dampingRatio: number): number {
   if (tSec <= 0) return 0;
   const wn = Math.sqrt(stiffness);
   if (dampingRatio < 1) {
-    const wd = wn * Math.sqrt(1 - dampingRatio * dampingRatio);
+    const sq = Math.sqrt(1 - dampingRatio * dampingRatio);
+    const wd = wn * sq;
     const decay = Math.exp(-dampingRatio * wn * tSec);
-    return (
-      1 -
-      decay * (Math.cos(wd * tSec) + (dampingRatio / Math.sqrt(1 - dampingRatio * dampingRatio)) * Math.sin(wd * tSec))
-    );
+    return 1 - decay * (Math.cos(wd * tSec) + (dampingRatio / sq) * Math.sin(wd * tSec));
   }
   const decay = Math.exp(-wn * tSec);
   return 1 - decay * (1 + wn * tSec);
@@ -154,7 +231,7 @@ function springTo(el: HTMLElement, to: Pose, spec: SpringSpec, holdFinal: boolea
   const from = prev ? poseAt(prev, now) : IDENTITY;
   if (prev) prev.anim.cancel();
 
-  const steps = 28;
+  const steps = 20;
   const keyframes: Keyframe[] = [];
   for (let i = 0; i <= steps; i++) {
     const frac = i / steps;
@@ -195,7 +272,7 @@ interface NudgeTarget {
   ny: number;
 }
 
-/** Pure DOM-read pass: computes immediate visual neighbors and push vectors. */
+/** Pure DOM-read pass: computes immediate visual neighbors and outward push vectors. */
 function measureNeighbors(originEl: HTMLElement, strengthPx: number): NudgeTarget[] {
   const layoutItem =
     originEl.parentElement?.tagName === 'LI' && originEl.parentElement.parentElement
@@ -221,7 +298,7 @@ function measureNeighbors(originEl: HTMLElement, strengthPx: number): NudgeTarge
 
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
-  const maxGap = 56;
+  const maxGap = 60;
   const results: NudgeTarget[] = [];
 
   for (const sib of siblings) {
@@ -232,7 +309,7 @@ function measureNeighbors(originEl: HTMLElement, strengthPx: number): NudgeTarge
     const gapY = Math.max(0, sr.top - rect.bottom, rect.top - sr.bottom);
     const edgeDist = Math.hypot(gapX, gapY);
 
-    const sameRow = gapY === 0 && gapX <= 140;
+    const sameRow = gapY === 0 && gapX <= 150;
     if (edgeDist > maxGap && !sameRow) continue;
 
     const scx = sr.left + sr.width / 2;
@@ -242,7 +319,7 @@ function measureNeighbors(originEl: HTMLElement, strengthPx: number): NudgeTarge
     const len = Math.hypot(vx, vy);
     if (len < 1) continue;
 
-    const falloff = edgeDist <= maxGap ? 1 : 0.42;
+    const falloff = edgeDist <= maxGap ? 1 : 0.45;
     const push = strengthPx * falloff;
     results.push({
       el: sib,
@@ -268,6 +345,7 @@ function getLayer(host: HTMLElement): HTMLElement {
 function reducedMotion(): boolean {
   return (
     document.documentElement.dataset.motion === 'lite' ||
+    document.documentElement.dataset.bare === '1' ||
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 }
@@ -277,6 +355,54 @@ export function initRipples(): void {
   if (win.__vfRippleBound) return;
   win.__vfRippleBound = true;
 
+  // Track active hover-nudge group so siblings spring back cleanly on leave.
+  let hoveredEl: HTMLElement | null = null;
+  let hoveredNeighbors: NudgeTarget[] = [];
+
+  const clearHoverNudge = () => {
+    if (!hoveredEl) return;
+    const releaseSpec =
+      document.documentElement.dataset.motion === 'standard' ? RELEASE_STANDARD : RELEASE_EXPRESSIVE;
+    springTo(hoveredEl, IDENTITY, releaseSpec, false);
+    for (const n of hoveredNeighbors) {
+      springTo(n.el, IDENTITY, releaseSpec, false);
+    }
+    hoveredEl = null;
+    hoveredNeighbors = [];
+  };
+
+  // Subtle M3 Expressive hover neighbor-push inside horizontal button/chip/nav groups on mouse
+  document.addEventListener(
+    'pointerover',
+    (event) => {
+      if (event.pointerType !== 'mouse' || reducedMotion()) return;
+      if (document.documentElement.dataset.motion === 'standard') return;
+      const target = (event.target as Element | null)?.closest<HTMLElement>(PUSH_CONTROL_SELECTOR);
+      if (!target || target === hoveredEl) return;
+      const group = target.closest<HTMLElement>(HOVER_NUDGE_CONTAINER_SELECTOR);
+      if (!group) return;
+
+      clearHoverNudge();
+      const neighbors = measureNeighbors(target, 3.5);
+      if (neighbors.length === 0) return;
+
+      hoveredEl = target;
+      hoveredNeighbors = neighbors;
+      springTo(target, { x: 0, y: 0, sx: 1.03, sy: 1.01 }, HOVER_SPRING, true);
+      for (const n of neighbors) {
+        springTo(n.el, { x: n.nx, y: n.ny, sx: 1, sy: 1 }, HOVER_SPRING, true);
+      }
+
+      const onLeave = () => {
+        target.removeEventListener('pointerleave', onLeave);
+        if (hoveredEl === target) clearHoverNudge();
+      };
+      target.addEventListener('pointerleave', onLeave, { passive: true });
+    },
+    { passive: true },
+  );
+
+  // Primary pointerdown: full M3 Expressive press squish + neighbor push + bouncy spring release + radial ripple
   document.addEventListener(
     'pointerdown',
     (event) => {
@@ -286,7 +412,13 @@ export function initRipples(): void {
       const target = event.target as Element | null;
       if (!target) return;
 
-      // ---- 1. Pure READ phase (batch all geometry queries before any DOM write) ----
+      // Clear any active hover nudge so press owns the spring cleanly
+      if (hoveredEl) {
+        hoveredEl = null;
+        hoveredNeighbors = [];
+      }
+
+      // ---- 1. Pure READ phase (batch all geometry reads before any DOM write) ----
       const control = target.closest<HTMLElement>(PUSH_CONTROL_SELECTOR);
       const card = target.closest<HTMLElement>(SPRING_CARD_SELECTOR);
       const isButtonPress =
@@ -303,7 +435,7 @@ export function initRipples(): void {
       if (springAllowed && springTarget) {
         primaryRect = springTarget.getBoundingClientRect();
         if (primaryRect.width > 0 && primaryRect.height > 0) {
-          neighbors = measureNeighbors(springTarget, isButtonPress ? 7.5 : 5.5);
+          neighbors = measureNeighbors(springTarget, isButtonPress ? 8 : 6);
         } else {
           primaryRect = null;
         }
@@ -326,12 +458,12 @@ export function initRipples(): void {
         if (prevHold) clearTimeout(prevHold);
 
         const targetPose: Pose = isButtonPress
-          ? { x: 0, y: 0, sx: 1.045, sy: 0.955 }
+          ? { x: 0, y: 0, sx: 1.05, sy: 0.945 }
           : {
               x: 0,
               y: 0,
-              sx: primaryRect.width > 560 ? 0.985 : primaryRect.width > 380 ? 0.975 : 0.964,
-              sy: primaryRect.width > 560 ? 0.985 : primaryRect.width > 380 ? 0.975 : 0.964,
+              sx: primaryRect.width > 560 ? 0.984 : primaryRect.width > 380 ? 0.974 : 0.962,
+              sy: primaryRect.width > 560 ? 0.984 : primaryRect.width > 380 ? 0.974 : 0.962,
             };
 
         springTo(springTarget, targetPose, PRESS_SPRING, true);
@@ -406,9 +538,12 @@ export function initRipples(): void {
           if (released) return;
           released = true;
           wave.dataset.fade = '';
-          const cleanup = () => wave.remove();
+          const cleanup = () => {
+            wave.remove();
+            if (layer.childElementCount === 0) layer.remove();
+          };
           wave.addEventListener('transitionend', cleanup, { once: true });
-          window.setTimeout(cleanup, 480);
+          window.setTimeout(cleanup, 460);
         };
 
         const onUp = () => {

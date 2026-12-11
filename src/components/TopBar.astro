@@ -4,13 +4,15 @@
 import Avatar from './Avatar.astro';
 import BrandIcon, { type BrandIconName } from './BrandIcon.astro';
 import Icon from './Icon.astro';
+import ReleaseLogo from './ReleaseLogo.astro';
 import SearchDialog from './SearchDialog.astro';
+import type { ReleaseBrand } from '../lib/brands';
 import { site } from '../lib/site';
 import { url, vtName } from '../lib/url';
 
 /**
- * Brand, breadcrumb trail chips, and search. Rendered on its own in custom
- * pages and inside Starlight's fixed header on docs pages.
+ * Brand, breadcrumb trail chips (including custom ROM logos), and search.
+ * Rendered on its own in custom pages and inside Starlight's fixed header on docs pages.
  */
 export interface TrailItem {
   label: string;
@@ -18,7 +20,8 @@ export interface TrailItem {
   href?: string;
   icon?: string;
   brandIcon?: BrandIconName;
-  /** Render as the featured M3 chip with icon box (like the device chip). */
+  releaseBrand?: ReleaseBrand;
+  /** Render as the featured M3 chip with icon/logo box. */
   chip?: boolean;
   transitionName?: string;
 }
@@ -60,11 +63,14 @@ const hasTrail = trail.length > 0;
     {
       trail.map((item, i) => {
         const isLast = i === trail.length - 1;
+        const isSecondLast = i === trail.length - 2;
         const isChip = item.chip ?? isLast;
         const Tag = item.href ? 'a' : 'span';
-        const showOnMobile = isLast;
+        const showOnMobile = isLast || (isSecondLast && Boolean(item.href) && Boolean(trail[trail.length - 1]?.releaseBrand));
 
         const sepName = item.transitionName ? `sep-${item.transitionName}` : undefined;
+        const hasLogo = Boolean(item.releaseBrand);
+        const hasIcon = Boolean(item.icon || item.brandIcon || hasLogo);
 
         return (
           <>
@@ -75,14 +81,27 @@ const hasTrail = trail.length > 0;
             />
             {isChip ? (
               <Tag
-                class:list={['crumb-chip', { state: Boolean(item.href), 'hide-mobile': !showOnMobile }]}
+                class:list={[
+                  'crumb-chip',
+                  {
+                    state: Boolean(item.href),
+                    'hide-mobile': !showOnMobile,
+                    'has-release-logo': hasLogo,
+                  },
+                ]}
                 href={item.href ? url(item.href) : undefined}
                 aria-current={isLast && !item.href ? 'page' : undefined}
                 style={item.transitionName ? `view-transition-name: ${item.transitionName}` : undefined}
               >
-                {(item.icon || item.brandIcon) && (
-                  <span class="chip-icon" aria-hidden="true">
-                    {item.brandIcon ? <BrandIcon name={item.brandIcon} /> : <Icon name={item.icon!} fill />}
+                {hasIcon && (
+                  <span class:list={['chip-icon', { 'logo-box': hasLogo }]} aria-hidden="true">
+                    {item.releaseBrand ? (
+                      <ReleaseLogo brand={item.releaseBrand} size="chip" />
+                    ) : item.brandIcon ? (
+                      <BrandIcon name={item.brandIcon} />
+                    ) : (
+                      <Icon name={item.icon!} fill />
+                    )}
                   </span>
                 )}
                 <span class="chip-text">
@@ -105,7 +124,9 @@ const hasTrail = trail.length > 0;
       })
     }
   </nav>
-  <SearchDialog />
+  <div class="top-actions">
+    <SearchDialog />
+  </div>
 </div>
 
 <style>
@@ -123,6 +144,13 @@ const hasTrail = trail.length > 0;
     align-items: center;
     gap: 4px;
     min-inline-size: 0;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
   }
 
   .brand {
@@ -193,9 +221,9 @@ const hasTrail = trail.length > 0;
     view-transition-class: morph crumb;
     display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     min-inline-size: 0;
-    padding: 6px 16px 6px 6px;
+    padding: 5px 15px 5px 5px;
     border-radius: var(--shape-l-plus);
     background-color: var(--md-sys-color-surface-container-high);
     color: var(--md-sys-color-on-surface);
@@ -219,8 +247,8 @@ const hasTrail = trail.length > 0;
   .chip-icon {
     display: grid;
     place-items: center;
-    inline-size: 38px;
-    block-size: 38px;
+    inline-size: 36px;
+    block-size: 36px;
     border-radius: var(--shape-m);
     background-color: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
@@ -231,8 +259,32 @@ const hasTrail = trail.length > 0;
       rotate var(--spring-fast-spatial);
   }
 
+  .chip-icon.logo-box {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    padding: 5px;
+  }
+
+  .chip-icon.logo-box :global(.release-logo) {
+    inline-size: 24px;
+    block-size: 24px;
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .chip-icon.logo-box :global(.release-logo.brand-lineageos) {
+    inline-size: 26px;
+    block-size: 16px;
+  }
+
+  .chip-icon.logo-box :global(.release-logo svg) {
+    inline-size: 100%;
+    block-size: 100%;
+    display: block;
+  }
+
   a.crumb-chip:hover .chip-icon {
-    border-radius: 19px;
+    border-radius: 18px;
     rotate: -6deg;
   }
 
@@ -259,19 +311,29 @@ const hasTrail = trail.length > 0;
 
   @media (max-width: 42rem) {
     .top-bar {
-      gap: 8px;
+      gap: 6px;
       min-inline-size: 0;
+    }
+
+    .top-actions {
+      gap: 6px;
     }
 
     .trail {
       flex: 1 1 auto;
       min-inline-size: 0;
       overflow: hidden;
+      gap: 2px;
     }
 
     .mark {
       inline-size: 38px;
       block-size: 38px;
+    }
+
+    .crumb-link {
+      padding: 6px 10px;
+      font: var(--type-label-m-em);
     }
 
     .crumb-chip {
@@ -290,6 +352,20 @@ const hasTrail = trail.length > 0;
       block-size: 32px;
       border-radius: var(--shape-s);
       --icon-size: 18px;
+    }
+
+    .chip-icon.logo-box {
+      padding: 4px;
+    }
+
+    .chip-icon.logo-box :global(.release-logo) {
+      inline-size: 20px;
+      block-size: 20px;
+    }
+
+    .chip-icon.logo-box :global(.release-logo.brand-lineageos) {
+      inline-size: 22px;
+      block-size: 14px;
     }
 
     .hide-mobile {

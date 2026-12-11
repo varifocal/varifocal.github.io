@@ -3,17 +3,17 @@
  */
 
 /*
- * Design tokens following the Material Web 3-tier token architecture
- * (Reference -> System -> Component) and Material 3 Expressive spec:
+ * Design tokens following the Material 3 Expressive 3-tier token architecture
+ * (Reference -> System -> Component):
  *   - Reference (--md-ref-*): typeface families and base weights.
- *   - System (--md-sys-*): dark-red M3 tonal color scheme, full 30-style
- *     M3 Expressive typescale (15 baseline + 15 emphasized) with brand vs
- *     plain font roles, M3 corner shape scale, elevation levels, and state
+ *   - System (--md-sys-*): dark & light crimson/rose M3 tonal color schemes,
+ *     full 30-style M3 Expressive typescale (15 baseline + 15 emphasized),
+ *     10-step M3 Expressive corner shape scale, elevation levels, and state
  *     layer opacities.
  *   - Component (--md-comp-*): themeable hooks for progress indicators,
  *     loading indicators, and interactive surfaces.
- *   - Motion: M3 Expressive spring physics are computed at build time from
- *     src/lib/motion.ts and inlined by SharedHead.astro.
+ *   - Motion: M3 Expressive & Standard spring physics are computed at build
+ *     time from src/lib/motion.ts and inlined by SharedHead.astro.
  */
 
 :root {
@@ -40,46 +40,51 @@
   --font-mono: var(--md-ref-typeface-mono);
 
   /* ========================================================================
-   * 2. System tokens (--md-sys-*)
+   * 2. System tokens (--md-sys-*) - Dark Theme (Default)
    * ====================================================================== */
 
-  /* Color roles (M3 dark-red tonal scheme) */
+  /* Color roles (M3 dark-red tonal scheme, WCAG AA/AAA verified pairs) */
   --md-sys-color-background: #1a1313;
-  --md-sys-color-on-background: #eae0e0;
+  --md-sys-color-on-background: #f0e6e6;
   --md-sys-color-surface: #1a1313;
-  --md-sys-color-surface-dim: #1a1313;
+  --md-sys-color-surface-dim: #171010;
   --md-sys-color-surface-bright: #413a39;
-  --md-sys-color-surface-container-lowest: #150c0c;
-  --md-sys-color-surface-container-low: #201a1a;
-  --md-sys-color-surface-container: #261f1f;
-  --md-sys-color-surface-container-high: #2f2828;
-  --md-sys-color-surface-container-highest: #3a3333;
-  --md-sys-color-on-surface: #eae0e0;
-  --md-sys-color-on-surface-variant: #d5c2c2;
-  --md-sys-color-outline: #9e8d8c;
-  --md-sys-color-outline-variant: #524343;
-  --md-sys-color-inverse-surface: #eae0e0;
+  --md-sys-color-surface-container-lowest: #140d0d;
+  --md-sys-color-surface-container-low: #211a1a;
+  --md-sys-color-surface-container: #272020;
+  --md-sys-color-surface-container-high: #312929;
+  --md-sys-color-surface-container-highest: #3c3434;
+  --md-sys-color-on-surface: #f0e6e6;
+  --md-sys-color-on-surface-variant: #d8c5c4;
+  --md-sys-color-outline: #a3908f;
+  --md-sys-color-outline-variant: #554646;
+  --md-sys-color-inverse-surface: #f0e6e6;
   --md-sys-color-inverse-on-surface: #362f2f;
   --md-sys-color-inverse-primary: #973b42;
-  --md-sys-color-primary: #e37e81;
-  --md-sys-color-on-primary: #430811;
-  --md-sys-color-primary-container: #691f27;
-  --md-sys-color-on-primary-container: #fedad9;
-  --md-sys-color-primary-fixed: #fedad9;
-  --md-sys-color-primary-fixed-dim: #e37e81;
-  --md-sys-color-secondary: #d3aea7;
-  --md-sys-color-on-secondary: #371c18;
-  --md-sys-color-secondary-container: #543631;
-  --md-sys-color-on-secondary-container: #fbd4cd;
-  --md-sys-color-tertiary: #ceb0a0;
-  --md-sys-color-on-tertiary: #341f13;
-  --md-sys-color-tertiary-container: #50382b;
-  --md-sys-color-on-tertiary-container: #f7d6c6;
-  --md-sys-color-tertiary-fixed: #f7d6c6;
+
+  --md-sys-color-primary: #f28b8e;
+  --md-sys-color-on-primary: #470712;
+  --md-sys-color-primary-container: #6b2029;
+  --md-sys-color-on-primary-container: #ffdad9;
+  --md-sys-color-primary-fixed: #ffdad9;
+  --md-sys-color-primary-fixed-dim: #f28b8e;
+
+  --md-sys-color-secondary: #dfb8b0;
+  --md-sys-color-on-secondary: #3c1e19;
+  --md-sys-color-secondary-container: #563631;
+  --md-sys-color-on-secondary-container: #ffdad3;
+
+  --md-sys-color-tertiary: #d9b9a3;
+  --md-sys-color-on-tertiary: #392214;
+  --md-sys-color-tertiary-container: #53392a;
+  --md-sys-color-on-tertiary-container: #fcdec9;
+  --md-sys-color-tertiary-fixed: #fcdec9;
+
   --md-sys-color-error: #ffb4ab;
   --md-sys-color-on-error: #690005;
   --md-sys-color-error-container: #93000a;
   --md-sys-color-on-error-container: #ffdad6;
+
   --md-sys-color-scrim: #000000;
   --md-sys-color-shadow: #000000;
 
@@ -187,7 +192,7 @@
   --measure-prose: 66ch;
   --measure-lede: 54ch;
 
-  /* Shape: Material Web corner scale (--md-sys-shape-corner-*) */
+  /* Shape: 10-step Material 3 Expressive corner scale (--md-sys-shape-corner-*) */
   --md-sys-shape-corner-none: 0px;
   --md-sys-shape-corner-extra-small: 4px;
   --md-sys-shape-corner-small: 8px;
@@ -211,7 +216,7 @@
   --shape-xxl: var(--md-sys-shape-corner-extra-extra-large);
   --shape-full: var(--md-sys-shape-corner-full);
 
-  /* Elevation: dark theme uses shadow only (surface tint removed in M3E) */
+  /* Elevation: shadow only (surface tint removed in M3E) */
   --md-sys-elevation-level1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
   --md-sys-elevation-level2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
   --md-sys-elevation-level3: 0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px rgb(0 0 0 / 0.3);
@@ -222,7 +227,7 @@
   --elevation-3: var(--md-sys-elevation-level3);
   --elevation-4: var(--md-sys-elevation-level4);
 
-  /* State layer opacities (Material Web / M3 interaction states) */
+  /* State layer opacities (M3 interaction states) */
   --md-sys-state-hover-state-layer-opacity: 0.08;
   --md-sys-state-focus-state-layer-opacity: 0.1;
   --md-sys-state-pressed-state-layer-opacity: 0.1;
@@ -236,6 +241,9 @@
   --state-dragged: var(--md-sys-state-dragged-state-layer-opacity);
   --state-disabled-content: var(--md-sys-state-disabled-content-opacity);
   --state-disabled-container: var(--md-sys-state-disabled-container-opacity);
+
+  /* Focus ring token (theme-aware so it stays crisp in both dark & light) */
+  --md-sys-color-focus-ring: var(--md-sys-color-primary-fixed);
 
   /* ========================================================================
    * 3. Component tokens (--md-comp-*)
@@ -254,11 +262,80 @@
   --md-comp-loading-indicator-container-color: var(--md-sys-color-primary-container);
   --md-comp-loading-indicator-contained-active-color: var(--md-sys-color-on-primary-container);
 
+  /* Unified Codeblock & Inline Code tokens */
+  --code-bg: var(--md-sys-color-surface-container-lowest);
+  --code-header-bg: var(--md-sys-color-surface-container);
+  --code-border: color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
+  --code-inline-bg: var(--md-sys-color-surface-container-high);
+  --code-inline-border: color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+  --code-radius: var(--md-sys-shape-corner-large);
+
+  /* Material 3 Expressive badge clip-paths (for Steps & numbered markers) */
+  --m3e-shape-cookie6: polygon(71.7% 87.3%, 70.4% 88.1%, 69.2% 88.9%, 68.1% 89.8%, 67.0% 90.8%, 66.8% 90.9%, 58.9% 96.0%, 50.0% 97.7%, 41.1% 96.0%, 33.2% 90.9%, 31.0% 89.0%, 28.5% 87.4%, 25.9% 86.1%, 23.0% 85.1%, 14.6% 80.8%, 8.7% 73.9%, 5.7% 65.3%, 6.2% 55.9%, 6.7% 53.0%, 6.9% 50.1%, 6.7% 47.2%, 6.1% 44.1%, 5.7% 34.7%, 8.7% 26.1%, 14.6% 19.3%, 23.0% 15.0%, 25.7% 14.0%, 28.3% 12.7%, 30.8% 11.1%, 33.2% 9.1%, 41.1% 4.0%, 50.0% 2.3%, 58.9% 4.0%, 66.8% 9.1%, 69.0% 11.0%, 71.5% 12.6%, 74.1% 13.9%, 77.0% 14.9%, 85.4% 19.2%, 91.3% 26.1%, 94.3% 34.7%, 93.8% 44.1%, 93.3% 47.0%, 93.1% 49.9%, 93.3% 52.8%, 93.9% 55.9%, 94.3% 65.3%, 91.3% 73.9%, 85.4% 80.7%, 77.0% 85.0%, 74.3% 86.0%);
+  --m3e-shape-softburst: polygon(18.7% 27.2%, 19.4% 25.6%, 19.6% 23.8%, 19.3% 19.3%, 18.9% 14.8%, 19.4% 12.2%, 21.1% 10.2%, 23.4% 9.3%, 26.1% 9.6%, 30.3% 11.3%, 34.5% 13.0%, 36.3% 13.4%, 38.0% 13.2%, 39.6% 12.3%, 40.8% 11.0%, 43.2% 7.1%, 45.6% 3.3%, 47.5% 1.4%, 50.0% 0.8%, 52.4% 1.4%, 54.4% 3.3%, 56.8% 7.1%, 59.1% 11.0%, 60.4% 12.3%, 62.0% 13.2%, 63.7% 13.4%, 65.5% 13.0%, 69.7% 11.3%, 73.9% 9.6%, 76.5% 9.2%, 78.9% 10.2%, 80.5% 12.1%, 81.0% 14.8%, 80.7% 19.3%, 80.3% 23.8%, 80.5% 25.6%, 81.3% 27.2%, 82.6% 28.5%, 84.3% 29.2%, 88.7% 30.3%, 93.0% 31.3%, 95.4% 32.6%, 96.8% 34.8%, 96.9% 37.3%, 95.8% 39.7%, 92.9% 43.2%, 90.0% 46.6%, 89.0% 48.2%, 88.7% 50.0%, 89.0% 51.8%, 90.0% 53.3%, 92.9% 56.8%, 95.8% 60.2%, 97.0% 62.6%, 96.8% 65.2%, 95.4% 67.3%, 93.1% 68.6%, 88.7% 69.7%, 84.3% 70.8%, 82.6% 71.5%, 81.3% 72.8%, 80.6% 74.4%, 80.4% 76.2%, 80.7% 80.7%, 81.1% 85.2%, 80.6% 87.8%, 78.9% 89.8%, 76.6% 90.7%, 73.9% 90.4%, 69.7% 88.7%, 65.5% 87.0%, 63.7% 86.6%, 62.0% 86.8%, 60.4% 87.7%, 59.2% 89.0%, 56.8% 92.9%, 54.4% 96.7%, 52.5% 98.6%, 50.0% 99.2%, 47.6% 98.6%, 45.6% 96.7%, 43.2% 92.9%, 40.9% 89.0%, 39.6% 87.7%, 38.0% 86.8%, 36.3% 86.6%, 34.5% 87.0%, 30.3% 88.7%, 26.1% 90.4%, 23.5% 90.8%, 21.1% 89.8%, 19.5% 87.9%, 19.0% 85.2%, 19.3% 80.7%, 19.7% 76.2%, 19.5% 74.4%, 18.7% 72.8%, 17.4% 71.5%, 15.7% 70.8%, 11.3% 69.7%, 7.0% 68.7%, 4.6% 67.4%, 3.2% 65.2%, 3.1% 62.7%, 4.2% 60.3%, 7.1% 56.8%, 10.0% 53.4%, 11.0% 51.8%, 11.3% 50.0%, 11.0% 48.2%, 10.0% 46.7%, 7.1% 43.2%, 4.2% 39.8%, 3.0% 37.4%, 3.2% 34.8%, 4.6% 32.7%, 6.9% 31.4%, 11.3% 30.3%, 15.7% 29.2%, 17.4% 28.5%);
+  --m3e-shape-clover4: polygon(50.0% 9.8%, 51.4% 8.7%, 60.6% 4.0%, 70.6% 2.9%, 80.4% 5.3%, 88.9% 11.1%, 94.7% 19.6%, 97.1% 29.4%, 96.0% 39.4%, 91.3% 48.6%, 90.2% 50.0%, 91.3% 51.4%, 96.0% 60.6%, 97.1% 70.6%, 94.7% 80.4%, 88.9% 88.9%, 80.4% 94.7%, 70.6% 97.1%, 60.6% 96.0%, 51.4% 91.3%, 50.0% 90.2%, 48.6% 91.3%, 39.4% 96.0%, 29.4% 97.1%, 19.6% 94.7%, 11.1% 88.9%, 5.3% 80.4%, 2.9% 70.6%, 4.0% 60.6%, 8.7% 51.4%, 9.8% 50.0%, 8.7% 48.6%, 4.0% 39.4%, 2.9% 29.4%, 5.3% 19.6%, 11.1% 11.1%, 19.6% 5.3%, 29.4% 2.9%, 39.4% 4.0%, 48.6% 8.7%);
+  --m3e-shape-cookie9: polygon(50.0% 1.4%, 55.4% 2.4%, 60.2% 5.3%, 65.2% 8.4%, 71.0% 9.3%, 76.5% 10.1%, 81.3% 12.8%, 84.8% 17.0%, 86.6% 22.4%, 88.5% 27.9%, 92.3% 32.3%, 96.0% 36.5%, 97.9% 41.6%, 97.9% 47.1%, 95.8% 52.4%, 93.7% 57.8%, 93.8% 63.7%, 94.0% 69.3%, 92.2% 74.4%, 88.6% 78.6%, 83.7% 81.3%, 78.5% 84.1%, 74.9% 88.7%, 71.4% 93.1%, 66.7% 95.8%, 61.3% 96.8%, 55.7% 95.6%, 50.0% 94.5%, 44.3% 95.6%, 38.7% 96.8%, 33.3% 95.8%, 28.6% 93.1%, 25.1% 88.7%, 21.5% 84.1%, 16.3% 81.3%, 11.4% 78.6%, 7.8% 74.4%, 6.0% 69.3%, 6.2% 63.7%, 6.3% 57.8%, 4.2% 52.4%, 2.1% 47.1%, 2.1% 41.6%, 4.0% 36.5%, 7.7% 32.3%, 11.5% 27.9%, 13.4% 22.4%, 15.2% 17.0%, 18.7% 12.8%, 23.5% 10.1%, 29.0% 9.3%, 34.8% 8.4%, 39.8% 5.3%, 44.6% 2.4%);
+
   /* Layout */
   --page-max: 75rem;
   --page-gutter: clamp(1rem, 4vw, 3rem);
   --top-bar-height: 4.5rem;
   --toolbar-height: 4rem;
+}
+
+/* ========================================================================
+ * Material 3 Expressive - Light Theme (Warm Crimson/Rose Tonal Palette)
+ * ====================================================================== */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --md-sys-color-background: #fff8f7;
+  --md-sys-color-on-background: #231919;
+  --md-sys-color-surface: #fff8f7;
+  --md-sys-color-surface-dim: #e8d6d5;
+  --md-sys-color-surface-bright: #fff8f7;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #fdf0ef;
+  --md-sys-color-surface-container: #f7eae9;
+  --md-sys-color-surface-container-high: #f1e4e3;
+  --md-sys-color-surface-container-highest: #ebdedd;
+  --md-sys-color-on-surface: #231919;
+  --md-sys-color-on-surface-variant: #534342;
+  --md-sys-color-outline: #857372;
+  --md-sys-color-outline-variant: #d8c2c0;
+  --md-sys-color-inverse-surface: #382e2e;
+  --md-sys-color-inverse-on-surface: #ffedec;
+  --md-sys-color-inverse-primary: #f28b8e;
+
+  --md-sys-color-primary: #973b42;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #ffdad9;
+  --md-sys-color-on-primary-container: #41000a;
+  --md-sys-color-primary-fixed: #ffdad9;
+  --md-sys-color-primary-fixed-dim: #f28b8e;
+
+  --md-sys-color-secondary: #765650;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #ffdad3;
+  --md-sys-color-on-secondary-container: #2c1511;
+
+  --md-sys-color-tertiary: #735a3e;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #ffdfbe;
+  --md-sys-color-on-tertiary-container: #291804;
+  --md-sys-color-tertiary-fixed: #ffdfbe;
+
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #410002;
+
+  --md-sys-color-focus-ring: var(--md-sys-color-primary);
+
+  --md-sys-elevation-level1: 0 1px 2px rgb(35 25 25 / 0.14), 0 1px 3px 1px rgb(35 25 25 / 0.08);
+  --md-sys-elevation-level2: 0 1px 2px rgb(35 25 25 / 0.16), 0 2px 6px 2px rgb(35 25 25 / 0.09);
+  --md-sys-elevation-level3: 0 4px 8px 3px rgb(35 25 25 / 0.1), 0 1px 3px rgb(35 25 25 / 0.18);
+  --md-sys-elevation-level4: 0 6px 10px 4px rgb(35 25 25 / 0.12), 0 2px 3px rgb(35 25 25 / 0.2);
 }
 
 @media (max-width: 42rem) {
@@ -273,11 +350,23 @@
   :root {
     --md-sys-color-on-background: #ffffff;
     --md-sys-color-on-surface: #ffffff;
-    --md-sys-color-on-surface-variant: #f4e6e6;
-    --md-sys-color-outline: #cfbdbd;
-    --md-sys-color-outline-variant: #856e6e;
-    --md-sys-color-primary: #ff9c9f;
+    --md-sys-color-on-surface-variant: #f6eaea;
+    --md-sys-color-outline: #d4c2c2;
+    --md-sys-color-outline-variant: #8d7575;
+    --md-sys-color-primary: #ffa3a6;
     --md-sys-color-primary-fixed: #fff0f0;
-    --md-sys-color-secondary: #eccbc4;
+    --md-sys-color-secondary: #f0cfc8;
+  }
+
+  :root[data-theme='light'] {
+    --md-sys-color-background: #ffffff;
+    --md-sys-color-surface: #ffffff;
+    --md-sys-color-on-background: #000000;
+    --md-sys-color-on-surface: #000000;
+    --md-sys-color-on-surface-variant: #2d2020;
+    --md-sys-color-outline: #554242;
+    --md-sys-color-outline-variant: #7d6868;
+    --md-sys-color-primary: #741a24;
+    --md-sys-color-secondary: #523530;
   }
 }
