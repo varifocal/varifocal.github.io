@@ -20,7 +20,7 @@ ExynosCameraSensorInfo: [CAM_ID(4)]-ASSERT(createExynosCameraSensorInfo[293]):Un
 
 That single line was firing every five seconds on the first booted Evolution X 12.4 build for the Galaxy A12 (`SM-A127F` / `a12s`). By the time I pulled `logcat` over ADB, `tombstoned` had already written 302 crash dumps from `android.hardware.camera.provider-service.samsung`. Every other HAL (Wi-Fi, Bluetooth, Dual-SIM RIL, GNSS, NFC, Thermal AIDL, Exynos C2 video codecs, 16 hardware sensors) was sitting at `running`, yet the phone felt broken because the camera daemon was hammering CPU and storage in an infinite loop.
 
-Forking a working LineageOS 24.0 device tree onto Evolution X 12.4 (`CP2A.260605.016`, Android 17) sounds mechanical until you boot the zip on real hardware. Below is what actually broke on the live phone, what turned out to be a false alarm, and how we shipped a 2.66 GiB Full-GMS build cleanly.
+Forking a working LineageOS 24.0 device tree onto Evolution X 12.4 (`CP2A.260605.016`, Android 17) sounds mechanical until you boot the zip on real hardware. Below is what actually broke on the live phone, what turned out to be a false alarm, and how I shipped a 2.66 GiB Full-GMS build cleanly.
 
 <SpecGrid
   title="Evolution X 12.4 release baseline"
@@ -36,15 +36,15 @@ Forking a working LineageOS 24.0 device tree onto Evolution X 12.4 (`CP2A.260605
 
 ## Why the camera crash-looped on first boot
 
-The tree already carried our `GC5035` and `SR846` patches under `device/samsung/a12s/patches/`. Nobody had run `apply.sh` in the Evolution X workspace before compiling. As a result, `hardware/samsung_slsi-linaro/camera` and `hardware/samsung_slsi-linaro/graphics` compiled completely unpatched, leaving `libexynoscamera3.so` unaware of sensor ID `210` (`GC5035` ultrawide) and aborting `vendor.camera.provider` on every probe.
+The tree already carried my `GC5035` and `SR846` patches under `device/samsung/a12s/patches/`. Nobody had run `apply.sh` in the Evolution X workspace before compiling. As a result, `hardware/samsung_slsi-linaro/camera` and `hardware/samsung_slsi-linaro/graphics` compiled completely unpatched, leaving `libexynoscamera3.so` unaware of sensor ID `210` (`GC5035` ultrawide) and aborting `vendor.camera.provider` on every probe.
 
-Applying `0003-hwc3-fix-brightness-underflow.patch` and `0004-camera-n23-a12s-gc5035-sr846.patch`, then wiring `device/samsung/a12s/patches/apply.sh` directly into `build_evo.sh`, stopped the loop cold. Before pulling the rebuilt zip off the server, we grepped `vendor/lib64/libexynoscamera3.so` for `ExynosCameraSensorGC5035` and `ExynosCameraSensorSR846` so an unpatched build can't sneak through again. On the reflashed phone, `dumpsys media.camera` reported `Number of camera devices: 4` with zero provider restarts.
+Applying `0003-hwc3-fix-brightness-underflow.patch` and `0004-camera-n23-a12s-gc5035-sr846.patch`, then wiring `device/samsung/a12s/patches/apply.sh` directly into `build_evo.sh`, stopped the loop cold. Before pulling the rebuilt zip off the server, I grepped `vendor/lib64/libexynoscamera3.so` for `ExynosCameraSensorGC5035` and `ExynosCameraSensorSR846` so an unpatched build can't sneak through again. On the reflashed phone, `dumpsys media.camera` reported `Number of camera devices: 4` with zero provider restarts.
 
 ## Auditing audio routing and mixer paths
 
 During early testing, the top earpiece sounded suspect on a call. Turned out to be a false alarm on the hardware side, though checking it led to a real bug in `device/samsung/a12s-common/configs/mixer/mixer_paths.xml`.
 
-On the `SM-A127F`, the bottom loudspeaker runs through an `sma1303` amplifier on `UAIF1`, while the top earpiece runs through the `aud3004x` codec on `UAIF0`. Diffing our tree's `mixer_paths.xml` against stock `A127FXXSDDXJ5` (`mixer_paths.xml` plus `mixer_gains.xml`) turned up three mismatches:
+On the `SM-A127F`, the bottom loudspeaker runs through an `sma1303` amplifier on `UAIF1`, while the top earpiece runs through the `aud3004x` codec on `UAIF0`. Diffing my tree's `mixer_paths.xml` against stock `A127FXXSDDXJ5` (`mixer_paths.xml` plus `mixer_gains.xml`) turned up three mismatches:
 
 ```xml
 <!-- Missing top-level default in the old mixer_paths.xml -->
@@ -53,13 +53,13 @@ On the `SM-A127F`, the bottom loudspeaker runs through an `sma1303` amplifier on
 
 Without that top-level default, `audio_route` had nothing to reset `Speaker Mute Switch(1:muted_0:un)` back to when unrouting `dev-speaker` and switching to `dev-handset`. All 108 `MAIN MIC Gain`, `SUB MIC Gain`, and `EAR MIC Gain` entries had also been stripped even though `sound/soc/codecs/aud3004x.c` implements all three controls, and several handset, headset, and FM gains drifted from stock values (`gain-media-handset` sat at `141` instead of stock `136`).
 
-We regenerated `configs/mixer/mixer_paths.xml` (`870d2e8`) directly from stock `A127FXXSDDXJ5`, restoring all 96 top-level defaults and 677 paths. Whether that exact cleanup should be backported to `lineage-24.0` is still on the list, though calls already work fine on both branches.
+I regenerated `configs/mixer/mixer_paths.xml` (`870d2e8`) directly from stock `A127FXXSDDXJ5`, restoring all 96 top-level defaults and 677 paths. Whether that exact cleanup should be backported to `lineage-24.0` is still on the list, though calls already work fine on both branches.
 
 ## Restoring Health HAL and fitting Full GMS into 4 GB of RAM
 
 The initial Evolution X port (`105c4be`) had commented out `vendor.lineage.health-service.default`, assuming Evolution X lacked the Lineage Health AIDL interface. Both `hardware/lineage/interfaces/health/aidl` and `device/lineage/sepolicy/exynos` were sitting right there in the source tree. Restoring them in `BoardConfigCommon.mk` and `common.mk` (`870d2e8`) brought back Charging Control and Fast Charge with no sepolicy errors.
 
-Memory pressure was trickier. Unlike our `1.06 GiB` vanilla LineageOS 24.0 build, Evolution X ships Full GMS (`WITH_GMS=true`), and `free -m` on a 4 GB A12s showed `3641/3706 MB` used with `kswapd0` busy whenever apps switched. In `2760c0d` and `870d2e8`, we made four targeted changes:
+Memory pressure was trickier. Unlike my `1.06 GiB` vanilla LineageOS 24.0 build, Evolution X ships Full GMS (`WITH_GMS=true`), and `free -m` on a 4 GB A12s showed `3641/3706 MB` used with `kswapd0` busy whenever apps switched. In `2760c0d` and `870d2e8`, I made four targeted changes:
 
 - Added PSI-based LMKD thresholds in `vendor.prop` (`ro.lmk.use_psi=true`, `psi_partial_stall_ms=70`, `psi_complete_stall_ms=700`, `thrashing_limit=100`, `swap_free_low_percentage=20`, `swap_util_max=90`).
 - Bumped `zramsize` in `fstab.exynos850` from 2 GB (`2147483648`) to 3 GB (`3221225472`).
@@ -70,19 +70,19 @@ One honest caveat: the first few minutes after a fresh flash or update still fee
 
 ## Shipping a 2.66 GiB zip past GitHub's 2 GiB limit
 
-GitHub Releases rejects any single asset over `2,147,483,648` bytes (`2.00 GiB`). Our first upload split the `2.66 GiB` zip into `.part00` and `.part01` with a `download.sh` helper script to concatenate them, which worked but added an extra step for anyone flashing from Windows or a phone.
+GitHub Releases rejects any single asset over `2,147,483,648` bytes (`2.00 GiB`). My first upload split the `2.66 GiB` zip into `.part00` and `.part01` with a `download.sh` helper script to concatenate them, which worked but added an extra step for anyone flashing from Windows or a phone.
 
-For the updated `evox-12.4-20261201` release, we uploaded the single full zip directly to Pixeldrain (`https://pixeldrain.com/u/LjeRMF8p`), checked Pixeldrain's returned server-side SHA-256 (`6bce5a6aae7b4d4259b4f15c8236fa6484782c320af73950d056ab7eaf2329e3`) against our build, deleted the old `.part00` and `.part01` files from GitHub, and kept `boot.img`, `dtbo.img`, `recovery.img`, `vbmeta.img`, and `SHA256SUMS-evolution_a12s.txt` on the GitHub release.
+For the updated `evox-12.4-20261201` release, I uploaded the single full zip directly to Pixeldrain (`https://pixeldrain.com/u/LjeRMF8p`), checked Pixeldrain's returned server-side SHA-256 (`6bce5a6aae7b4d4259b4f15c8236fa6484782c320af73950d056ab7eaf2329e3`) against my build, deleted the old `.part00` and `.part01` files from GitHub, and kept `boot.img`, `dtbo.img`, `recovery.img`, `vbmeta.img`, and `SHA256SUMS-evolution_a12s.txt` on the GitHub release.
 
 ## Side note: tuning the optional Muru v2 kernel
 
-Skip this section if you only care about the stock ROM kernel. Because we keep `android_kernel_samsung_exynos850` untouched for official LineageOS compatibility, all custom kernel work lives in a separate repo (`a12s-dev/muru`, tag `v2.0-ksun-susfs`).
+Skip this section if you only care about the stock ROM kernel. Because I keep `android_kernel_samsung_exynos850` untouched for official LineageOS compatibility, all custom kernel work lives in a separate repo (`a12s-dev/muru`, tag `v2.0-ksun-susfs`).
 
 Three hard lessons came out of building Muru v2 for Evolution X:
 
 1. **Exynos 850 EL3 text-size limit:** `drivers/soc/samsung/exynos-el3_mon.c` protects kernel `.text` at EL3 and enforces an in-RAM size ceiling near 48 MiB. Full LTO with `-O3` bloated `Image` to `52.55 MiB` and rebooted eight seconds after the bootloader warning screen. Switching to Clang 22 ThinLTO (`--lto-O3`, `-mcpu=cortex-a55`) with unused `IKHEADERS` disabled brought `muru-perf` down to `45.65 MiB` in RAM, where it boots cleanly.
 2. **Never reuse a LineageOS ramdisk on Evolution X:** Unpacking both `boot.img` files showed different ramdisks (`e4b6bb4b...` with `buildvariant=userdebug` on Evolution X vs. `3ef89603...` with an empty cmdline on LineageOS 24.0). `scripts/build_muru.sh` now supports `ROM=evox` and `ROM=los` separately so each image keeps its own ramdisk.
-3. **KernelSU-Next UAPI version matching:** Because EL3 locks kernel `.text`, KernelSU-Next on Exynos 850 uses `CONFIG_KSU_MANUAL_HOOK=y` instead of kprobes. Our first `v3.4.0-legacy` build reported `KERNEL_SU_UAPI_VERSION = 4`, which caused Manager `v3.4.2` to show "Working" while locking out Modules and Superuser (`isFullFeatured()` checks for an exact UAPI match). Syncing to `legacy` HEAD overshot to UAPI `6` (`preinit`, disabled on 4.19 anyway) and triggered "Manager version too low". Setting `KERNEL_SU_UAPI_VERSION = 5` (`2216e7ee1`) alongside SuSFS `v1.5.5` (`3615c63de`) matched released Manager `v3.4.2` cleanly.
+3. **KernelSU-Next UAPI version matching:** Because EL3 locks kernel `.text`, KernelSU-Next on Exynos 850 uses `CONFIG_KSU_MANUAL_HOOK=y` instead of kprobes. My first `v3.4.0-legacy` build reported `KERNEL_SU_UAPI_VERSION = 4`, which caused Manager `v3.4.2` to show "Working" while locking out Modules and Superuser (`isFullFeatured()` checks for an exact UAPI match). Syncing to `legacy` HEAD overshot to UAPI `6` (`preinit`, disabled on 4.19 anyway) and triggered "Manager version too low". Setting `KERNEL_SU_UAPI_VERSION = 5` (`2216e7ee1`) alongside SuSFS `v1.5.5` (`3615c63de`) matched released Manager `v3.4.2` cleanly.
 
 <Callout tone="caution" title="Match the Muru boot image to your ROM">
   If you flash Muru v2 in Download Mode (`heimdall flash --BOOT`), pick `muru-perf-evox-boot.img` or `muru-balanced-evox-boot.img` for Evolution X, and the `-los-` images for LineageOS 24.0.

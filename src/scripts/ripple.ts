@@ -7,7 +7,7 @@
  * blog posts, and custom help pages).
  *
  * Uses analytical damped harmonic oscillator keyframes on the Web Animations
- * API compositor thread — zero layout reflow during animation, smooth
+ * API compositor thread with zero layout reflow during animation, smooth
  * mid-flight interruption, and crisp M3 Expressive overshoot.
  */
 

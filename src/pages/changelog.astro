@@ -35,7 +35,7 @@ for (const build of builds) {
 }
 
 const activeDevices = devices.filter((d) => builds.some((b) => b.data.device === d.id));
-const latestDate = builds[0]?.data.publishedAt ? formatDate(builds[0].data.publishedAt) : '—';
+const latestDate = builds[0]?.data.publishedAt ? formatDate(builds[0].data.publishedAt) : '-';
 ---
 
 <Base
@@ -53,7 +53,7 @@ const latestDate = builds[0]?.data.publishedAt ? formatDate(builds[0].data.publi
         <p class="eyebrow">Release stream</p>
         <h1 class="display">Changelog</h1>
         <p class="lede">
-          Every ROM, kernel, and recovery build shipped across devices — newest first, with direct links to checksums and zips.
+          Every ROM, kernel, and recovery build shipped across devices, newest first, with direct links to checksums and zips.
         </p>
       </div>
       <dl class="cl-stats">

@@ -68,12 +68,22 @@ window.__vfResolveTransition = function(fromRaw, toRaw, source) {
     return { kind: 'other', tab: -1, depth: 1 };
   };
 
-  const f = classify(norm(fromRaw));
-  const t = classify(norm(toRaw));
+  const fromNorm = norm(fromRaw);
+  const toNorm = norm(toRaw);
+  const f = classify(fromNorm);
+  const t = classify(toNorm);
 
   // Blog Articles <-> Image Board segmented tab switch
   if (f.kind === 'blog-index' && t.kind === 'blog-board') return 'tab-right';
   if (f.kind === 'blog-board' && t.kind === 'blog-index') return 'tab-left';
+
+  // Help/reference pages (FAQ, Changelog, Support) slide up like an M3 sheet from outside
+  if (t.kind === 'docs-meta' && f.kind !== 'docs-meta' && f.kind !== 'docs-article') {
+    return 'sheet-up';
+  }
+  if (f.kind === 'docs-meta' && t.kind !== 'docs-meta' && t.kind !== 'docs-article') {
+    return 'sheet-down';
+  }
 
   // Build detail expand / collapse
   if (t.kind === 'android-build' && (f.kind === 'android-group' || f.kind === 'android-category' || f.kind === 'docs-meta')) {
@@ -83,12 +93,19 @@ window.__vfResolveTransition = function(fromRaw, toRaw, source) {
     return 'detail-collapse';
   }
 
+  // Docs index <-> Docs article expand / collapse
+  if (f.kind === 'docs-index' && t.kind === 'docs-article') return 'detail-expand';
+  if (f.kind === 'docs-article' && t.kind === 'docs-index') return 'detail-collapse';
+
   // Blog post expand / collapse
   if (f.kind === 'blog-index' && t.kind === 'blog-post') return 'detail-expand';
   if (f.kind === 'blog-post' && t.kind === 'blog-index') return 'detail-collapse';
 
-  // Docs & reference crossfade between sibling articles
-  if ((f.kind === 'docs-article' || f.kind === 'docs-meta') && (t.kind === 'docs-article' || t.kind === 'docs-meta')) {
+  // Sibling docs articles, blog posts, or help pages get smooth directional slide-fade
+  if (
+    (f.kind === 'docs-article' || f.kind === 'docs-meta' || f.kind === 'blog-post') &&
+    (t.kind === 'docs-article' || t.kind === 'docs-meta' || t.kind === 'blog-post')
+  ) {
     return 'doc-crossfade';
   }
 
@@ -105,17 +122,17 @@ window.__vfResolveTransition = function(fromRaw, toRaw, source) {
   if (f.kind === 'projects' && t.kind === 'android-hub') return 'drill-forward';
   if (f.kind === 'android-hub' && t.kind === 'projects') return 'drill-back';
 
-  // Top-level bottom toolbar lateral tab switches
-  if (f.tab >= 0 && t.tab >= 0 && f.tab !== t.tab && f.depth <= 1 && t.depth <= 1) {
+  // Any cross-section switch (at any depth) gets crisp lateral tab slide
+  if (f.tab >= 0 && t.tab >= 0 && f.tab !== t.tab) {
     return t.tab > f.tab ? 'tab-right' : 'tab-left';
   }
 
   // Sibling pages at same depth inside Android (device <-> device, category <-> category, group <-> group)
   if (f.kind === t.kind && f.kind.startsWith('android-')) {
-    return norm(toRaw) > norm(fromRaw) ? 'tab-right' : 'tab-left';
+    return toNorm > fromNorm ? 'tab-right' : 'tab-left';
   }
 
-  // Clean organic fallback for any unmapped edge case
+  // Clean expressive organic fallback for any remaining edge case
   return 'organic';
 };
 `.trim();

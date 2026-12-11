@@ -37,7 +37,7 @@ const groups: FaqGroup[] = [
       {
         id: 'supported-phones',
         q: 'Which phones are supported?',
-        a: 'Right now the site covers the Samsung Galaxy A12 (SM-A127F, codename a12s — Exynos 850), Galaxy M12 (m12s), Galaxy A13 (a13), and Lenovo K8 Plus (XT1902-2, codename marino). Any new device added later shows up straight on the Android downloads page.',
+        a: 'Right now the site covers the Samsung Galaxy A12 (SM-A127F, codename a12s, Exynos 850), Galaxy M12 (m12s), Galaxy A13 (a13), and Lenovo K8 Plus (XT1902-2, codename marino). Any new device added later shows up straight on the Android downloads page.',
         link: { label: 'Browse Android downloads', href: url('/projects/android/') },
       },
       {
@@ -113,7 +113,7 @@ const groups: FaqGroup[] = [
       {
         id: 'encryption-status',
         q: 'Is user data encrypted?',
-        a: 'Current LineageOS 24.0 (user) and LineageOS 23.2 (release-3) builds run with SELinux enforcing and File-Based Encryption (FBE) enabled. Early bring-up build release-1 (rom38) was permissive and unencrypted — always check the Build info table on the release page.',
+        a: 'Current LineageOS 24.0 (user) and LineageOS 23.2 (release-3) builds run with SELinux enforcing and File-Based Encryption (FBE) enabled. Early bring-up build release-1 (rom38) was permissive and unencrypted, always check the Build info table on the release page.',
       },
       {
         id: 'return-to-stock',
@@ -209,7 +209,7 @@ const totalQuestions = groups.reduce((acc, g) => acc + g.items.length, 0);
           <p class="hero-kicker">Quick answers · {totalQuestions} topics</p>
           <h1>Frequently asked questions</h1>
           <p class="hero-lede">
-            Straight answers about supported phones, GApps, Knox, Play Integrity, and flashing — without digging through ten Telegram pinned messages.
+            Straight answers about supported phones, GApps, Knox, Play Integrity, and flashing, without digging through ten Telegram pinned messages.
           </p>
         </div>
 

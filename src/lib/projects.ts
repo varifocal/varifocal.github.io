@@ -420,7 +420,7 @@ export function synthesizeProject(repo: RepoSnapshot): ProjectMeta {
   const role = pick(RANDOM_ROLES, h2);
   const icon = inferIcon(repo, kind, h3);
 
-  const cleanDesc = repo.description?.replace(/\s*—\s*/g, ', ').trim();
+  const cleanDesc = repo.description?.replace(/\s*\u2014\s*/g, ', ').trim();
   const langPhrase = repo.language ? `${repo.language} ` : '';
   const summary = cleanDesc
     ? cleanDesc.length > 110

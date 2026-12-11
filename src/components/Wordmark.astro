@@ -263,9 +263,10 @@ const letters: [string, number, number, number, number, number, number, number][
     letter-spacing: -0.02em;
     color: var(--md-sys-color-on-surface);
     user-select: none;
-    margin-inline-start: -0.02em;
+    margin-inline: auto;
+    justify-content: center;
     max-inline-size: 100%;
-    transform-origin: 0% 100%;
+    transform-origin: 50% 50%;
     will-change: transform, opacity;
   }
 
@@ -302,8 +303,8 @@ const letters: [string, number, number, number, number, number, number, number][
     transform: skewX(-16deg) scaleY(1.12);
     color: var(--md-sys-color-on-surface);
     text-shadow:
-      -4px 1px 0 #ff3b5c,
-      4px -1px 0 #3df2ff;
+      -4px 1px 0 var(--md-sys-color-primary),
+      4px -1px 0 var(--md-sys-color-tertiary);
   }
 
   /* 2: Razor ultra-condensed italic slash */
@@ -314,7 +315,7 @@ const letters: [string, number, number, number, number, number, number, number][
     font-variation-settings: 'ROND' 0;
     translate: 0.03em 0.06em;
     transform: skewX(14deg) scaleY(1.18);
-    color: #e37e81;
+    color: var(--md-sys-color-primary);
     text-shadow: 3px 0 0 rgb(255 255 255 / 0.5);
   }
 
@@ -340,7 +341,7 @@ const letters: [string, number, number, number, number, number, number, number][
     transform: scaleY(0.84) skewX(-9deg);
     color: var(--md-sys-color-primary);
     text-shadow:
-      -3px -2px 0 #973b42,
+      -3px -2px 0 var(--md-sys-color-inverse-primary),
       3px 2px 0 rgb(0 0 0 / 0.7);
   }
 
@@ -352,7 +353,7 @@ const letters: [string, number, number, number, number, number, number, number][
     translate: -0.03em 0.07em;
     transform: skewX(18deg) rotate(-5deg);
     color: var(--md-sys-color-on-surface);
-    text-shadow: 4px 0 0 #ff3b5c;
+    text-shadow: 4px 0 0 var(--md-sys-color-primary);
   }
 
   /* 6: Signal dropout flicker */
@@ -375,8 +376,8 @@ const letters: [string, number, number, number, number, number, number, number][
     clip-path: inset(12% 0 18% 0);
     color: var(--md-sys-color-on-surface);
     text-shadow:
-      -5px 0 0 #3df2ff,
-      5px 0 0 #e37e81;
+      -5px 0 0 var(--md-sys-color-tertiary),
+      5px 0 0 var(--md-sys-color-primary);
   }
 
   /* 8: High-energy crisp flash (zero blur cost) */
@@ -388,8 +389,8 @@ const letters: [string, number, number, number, number, number, number, number][
     transform: scale(1.12, 0.9) rotate(4deg);
     color: var(--md-sys-color-on-surface);
     text-shadow:
-      -3px 2px 0 #e37e81,
-      3px -2px 0 #3df2ff;
+      -3px 2px 0 var(--md-sys-color-primary),
+      3px -2px 0 var(--md-sys-color-tertiary);
   }
 
   .letter:hover {

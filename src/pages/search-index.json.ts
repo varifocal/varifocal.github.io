@@ -62,7 +62,7 @@ export const GET: APIRoute = async () => {
     {
       id: 'page:home',
       url: url('/'),
-      title: 'Varifocal — Home',
+      title: 'Varifocal · Home',
       subtitle: 'Custom Android ROMs, kernels, guides, and engineering projects.',
       kind: 'page',
       badge: 'Home',
@@ -189,7 +189,7 @@ export const GET: APIRoute = async () => {
       entries.push({
         id: `cat:${device.id}:${catId}`,
         url: url(`/projects/android/${device.id}/${catId}/`),
-        title: `${d.name} — ${cat.title}`,
+        title: `${d.name} · ${cat.title}`,
         subtitle: `${d.codename} · ${catCfg.summary || cat.blurb}`,
         kind: 'build',
         badge: cat.singular,

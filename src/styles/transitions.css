@@ -34,7 +34,21 @@
 
 @keyframes vf-vt-lift {
   from {
-    transform: translate3d(0, 20px, 0);
+    transform: translate3d(0, 24px, 0) scale(0.985);
+  }
+}
+
+@keyframes vf-doc-old {
+  to {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+}
+
+@keyframes vf-doc-new {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
   }
 }
 
@@ -239,10 +253,10 @@
 }
 
 :root[data-vt-route='doc-crossfade']::view-transition-old(root) {
-  animation: vf-vt-out var(--spring-fast-effects) both;
+  animation: vf-doc-old var(--spring-fast-effects) both;
 }
 :root[data-vt-route='doc-crossfade']::view-transition-new(root) {
-  animation: vf-vt-in var(--spring-default-effects) both;
+  animation: vf-doc-new var(--spring-default-spatial) both;
 }
 
 :root[data-vt-route='search-reveal']::view-transition-old(root) {
@@ -472,7 +486,8 @@
 /* Docs main content isolated fade ----------------------------------------- */
 
 ::view-transition-group(docs-content) {
-  animation: none;
+  animation-duration: var(--duration-default-spatial);
+  animation-timing-function: var(--ease-default-spatial);
   z-index: 5;
 }
 
@@ -485,9 +500,24 @@
 }
 
 ::view-transition-old(docs-content) {
-  animation: vf-vt-out var(--spring-fast-effects) both;
+  animation: vf-doc-old var(--spring-fast-effects) both;
 }
 
 ::view-transition-new(docs-content) {
-  animation: vf-vt-in var(--spring-default-effects) both;
+  animation: vf-doc-new var(--spring-default-spatial) both;
+}
+
+/* Fallback entrance animation for browsers without cross-document View Transitions */
+@supports not (view-transition-name: none) {
+  :root:not([data-motion='lite']) main,
+  :root:not([data-motion='lite']) .main-frame {
+    animation: vf-page-enter var(--spring-default-spatial) both;
+  }
+}
+
+@keyframes vf-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
 }

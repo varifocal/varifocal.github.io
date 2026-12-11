@@ -4,7 +4,7 @@ import { categoryRepos, type Device } from './data';
 import { GITHUB_ORGS, GITHUB_USER } from './github';
 
 /**
- * Resolves device-specific repositories in our GitHub accounts/orgs and looks up
+ * Resolves device-specific repositories in my GitHub accounts/orgs and looks up
  * their original upstream owners (for forks) alongside custom contributors
  * configured in `src/data/devices/<codename>.json`.
  */

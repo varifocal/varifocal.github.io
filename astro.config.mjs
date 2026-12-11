@@ -1,6 +1,6 @@
 // @ts-check
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2026 Varifocal — Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { starlightSidebar } from './src/config/sidebar.mjs';
@@ -52,7 +52,7 @@ export default defineConfig({
         useStarlightDarkModeSwitch: false,
         useStarlightUiThemeColors: false,
         styleOverrides: {
-          borderRadius: '18px',
+          borderRadius: '16px',
           borderColor: 'var(--md-sys-color-outline-variant)',
           codeBackground: 'var(--md-sys-color-surface-container-lowest)',
           codeFontFamily: 'var(--font-mono)',

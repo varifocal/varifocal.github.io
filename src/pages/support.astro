@@ -23,7 +23,7 @@ const channels: Channel[] = [
   {
     title: 'Telegram',
     handle: 't.me/Varifocal',
-    desc: 'Fastest place to reach maintainers, grab early test builds, and troubleshoot with other users.',
+    desc: 'Fastest place to reach me, grab early test builds, and troubleshoot with other users.',
     href: 'https://t.me/Varifocal',
     brandIcon: 'telegram',
     role: 'primary',
@@ -122,8 +122,8 @@ const adbCommands = [
 
   <section class="page sup-section" aria-labelledby="channels-h">
     <div class="sec-title">
-      <h2 id="channels-h">Where to find us</h2>
-      <p>Pick whichever platform you already use — Telegram is usually the quickest.</p>
+      <h2 id="channels-h">Where to find me</h2>
+      <p>Pick whichever platform you already use. Telegram is usually the quickest.</p>
     </div>
 
     <div class="channel-grid">
@@ -495,13 +495,28 @@ const adbCommands = [
   .step-num {
     display: grid;
     place-items: center;
-    inline-size: 34px;
-    block-size: 34px;
-    border-radius: var(--shape-full);
+    inline-size: 38px;
+    block-size: 38px;
+    line-height: 1;
+    border-radius: 0;
+    clip-path: var(--m3e-shape-cookie6);
     background-color: var(--md-sys-color-primary-container);
     color: var(--md-sys-color-on-primary-container);
     font: var(--type-title-s-em);
+    font-weight: 750;
     font-variant-numeric: tabular-nums;
+  }
+
+  .support-step:nth-child(4n + 2) .step-num {
+    clip-path: var(--m3e-shape-softburst);
+  }
+
+  .support-step:nth-child(4n + 3) .step-num {
+    clip-path: var(--m3e-shape-clover4);
+  }
+
+  .support-step:nth-child(4n + 4) .step-num {
+    clip-path: var(--m3e-shape-cookie9);
   }
 
   .step-copy {
@@ -522,25 +537,27 @@ const adbCommands = [
 
   .adb-panel {
     display: grid;
-    gap: 12px;
-    padding: 18px 20px;
-    border-radius: var(--shape-xl);
-    background-color: var(--md-sys-color-surface-container-lowest);
-    border: 1px solid var(--md-sys-color-outline-variant);
+    overflow: hidden;
+    border-radius: var(--code-radius);
+    background-color: var(--code-bg);
+    border: 1px solid var(--code-border);
   }
 
   .adb-head {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 8px;
-    font: var(--type-title-s-em);
-    color: var(--md-sys-color-primary);
-    --icon-size: 19px;
+    min-block-size: 40px;
+    padding: 0 1rem;
+    background-color: var(--code-header-bg);
+    border-block-end: 1px solid var(--code-border);
+    font: var(--type-label-m-em);
+    color: var(--md-sys-color-on-surface-variant);
+    --icon-size: 17px;
   }
 
   .adb-rows {
     display: grid;
-    gap: 10px;
   }
 
   .adb-row {
@@ -548,25 +565,30 @@ const adbCommands = [
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 12px 14px;
-    border-radius: var(--shape-l);
-    background-color: var(--md-sys-color-surface-container-low);
+    padding: 0.85rem 1rem;
+  }
+
+  .adb-row + .adb-row {
+    border-block-start: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
   }
 
   .adb-text {
     display: grid;
-    gap: 3px;
+    gap: 4px;
     min-inline-size: 0;
   }
 
   .adb-label {
-    font: var(--type-label-m);
+    font: var(--type-label-s);
     color: var(--md-sys-color-on-surface-variant);
   }
 
   .adb-text code {
+    padding: 0;
+    border: 0;
+    background: transparent;
     font-family: var(--font-mono);
-    font-size: 0.9rem;
+    font-size: 0.875rem;
     color: var(--md-sys-color-on-surface);
     overflow-wrap: anywhere;
   }

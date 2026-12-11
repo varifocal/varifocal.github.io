@@ -405,7 +405,7 @@
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 
-/* Clean simple divider line under h2 — no pink accent bar */
+/* Clean simple divider line under h2 */
 
 .sl-markdown-content .sl-heading-wrapper.level-h3 {
   margin-top: 2.25rem;
@@ -506,8 +506,8 @@
   margin-block: 0;
   padding: 0.125rem 0.45rem;
   border-radius: var(--md-sys-shape-corner-small);
-  background-color: var(--md-sys-color-surface-container-highest);
-  border: 1px solid var(--md-sys-color-outline-variant);
+  background-color: var(--code-inline-bg);
+  border: 1px solid var(--code-inline-border);
   color: var(--md-sys-color-on-surface);
   font-family: var(--md-ref-typeface-mono);
   font-size: 0.875em;
@@ -705,14 +705,17 @@
 
 .sl-steps {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding-inline-start: 0 !important;
 }
 
 .sl-steps > li {
   position: relative;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   margin-top: 0 !important;
-  padding: 1.15rem 1.25rem 1.15rem clamp(3.5rem, 7vw, 4.1rem);
+  padding: 1.15rem 1.25rem 1.15rem clamp(3.9rem, 7.5vw, 4.4rem);
   border-radius: var(--shape-xl);
   background-color: var(--md-sys-color-surface-container-low);
   border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 50%, transparent);
@@ -727,27 +730,49 @@
 }
 
 .sl-steps > li::before {
-  top: 1.1rem;
-  inset-inline-start: 1rem;
-  inline-size: 2rem;
-  block-size: 2rem;
+  display: grid !important;
+  place-items: center !important;
+  top: 1.05rem;
+  inset-inline-start: 0.9rem;
+  inline-size: 2.35rem;
+  block-size: 2.35rem;
+  padding: 0 !important;
+  line-height: 1 !important;
+  text-align: center;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  clip-path: var(--m3e-shape-cookie6);
   background-color: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
   border: 0;
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
   font-variation-settings: var(--font-rond-headline);
   transition:
     background-color var(--spring-default-effects),
     color var(--spring-default-effects),
-    scale var(--spring-fast-spatial);
+    scale var(--spring-fast-spatial),
+    rotate var(--spring-fast-spatial);
+}
+
+.sl-steps > li:nth-child(4n + 2)::before {
+  clip-path: var(--m3e-shape-softburst);
+}
+
+.sl-steps > li:nth-child(4n + 3)::before {
+  clip-path: var(--m3e-shape-clover4);
+}
+
+.sl-steps > li:nth-child(4n + 4)::before {
+  clip-path: var(--m3e-shape-cookie9);
 }
 
 .sl-steps > li:hover::before {
   background-color: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
   scale: 1.1;
+  rotate: 12deg;
 }
 
 .sl-steps > li::after {
@@ -1278,9 +1303,9 @@ starlight-tabs [role='tabpanel'] > :last-child {
   isolation: isolate;
   max-inline-size: 100%;
   overflow: hidden;
-  border-radius: var(--md-sys-shape-corner-large);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  background-color: var(--md-sys-color-surface-container-lowest);
+  border-radius: var(--code-radius);
+  border: 1px solid var(--code-border);
+  background-color: var(--code-bg);
   box-shadow: none;
 }
 
@@ -1300,7 +1325,7 @@ starlight-tabs [role='tabpanel'] > :last-child {
   padding: 0 3.25rem 0 1rem !important;
   border: 0 !important;
   border-block-end: 1px solid var(--md-sys-color-outline-variant) !important;
-  background-color: var(--md-sys-color-surface-container) !important;
+  background-color: var(--code-header-bg) !important;
 }
 
 .expressive-code .frame .header .title {
@@ -1321,7 +1346,7 @@ starlight-tabs [role='tabpanel'] > :last-child {
   border: 0 !important;
   border-radius: 0 !important;
   margin: 0 !important;
-  background-color: var(--md-sys-color-surface-container-lowest) !important;
+  background-color: var(--code-bg) !important;
   padding-block: 0.85rem !important;
   font-size: 0.875rem !important;
   line-height: 1.6 !important;
@@ -1375,7 +1400,7 @@ starlight-tabs [role='tabpanel'] > :last-child {
   padding: 1rem 1.25rem;
   border-radius: var(--md-sys-shape-corner-large);
   border: 1px solid var(--md-sys-color-outline-variant);
-  background-color: var(--md-sys-color-surface-container-lowest) !important;
+  background-color: var(--code-bg) !important;
   color: var(--md-sys-color-on-surface);
   font-family: var(--md-ref-typeface-mono);
   font-size: 0.875rem;
@@ -1452,7 +1477,7 @@ starlight-tabs [role='tabpanel'] > :last-child {
   }
 
   .sl-steps > li {
-    padding-inline-start: 2.3rem;
+    padding-inline-start: 3.65rem;
   }
 
   .sl-link-card,
