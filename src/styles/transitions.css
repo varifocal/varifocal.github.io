@@ -3,17 +3,22 @@
  */
 
 /*
- * Cross-document view transitions. Every page opts in, so links between pages
- * animate without a client router. Shared elements carry a
- * view-transition-name (see vtName() in src/lib/url.ts) and morph between
- * their old and new positions on a spatial spring.
+ * Cross-document Material 3 Expressive View Transitions.
  *
- * Lite motion mode skips transitions from script, see MotionScript.astro.
+ * Every main and edge-case route pair resolves to a deliberate hardcoded
+ * transition (`data-vt-route` on `:root`), while unmapped pairs fall back
+ * cleanly to the organic lift + shared-element morph.
+ *
+ * All root animations are strictly GPU-composited (transform + opacity only)
+ * so even low-end Android devices stay smooth. Lite motion mode skips
+ * transitions entirely in SharedHead.astro.
  */
 
 @view-transition {
   navigation: auto;
 }
+
+/* Base keyframes ---------------------------------------------------------- */
 
 @keyframes vf-vt-out {
   to {
@@ -29,14 +34,136 @@
 
 @keyframes vf-vt-lift {
   from {
-    translate: 0 24px;
+    transform: translate3d(0, 20px, 0);
   }
 }
+
+/* Hardcoded M3 Expressive Shared-Axis & Container keyframes --------------- */
+
+@keyframes vf-drill-fwd-old {
+  to {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0) scale(0.985);
+  }
+}
+
+@keyframes vf-drill-fwd-new {
+  from {
+    opacity: 0;
+    transform: translate3d(32px, 0, 0) scale(0.99);
+  }
+}
+
+@keyframes vf-drill-back-old {
+  to {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0) scale(0.985);
+  }
+}
+
+@keyframes vf-drill-back-new {
+  from {
+    opacity: 0;
+    transform: translate3d(-32px, 0, 0) scale(0.99);
+  }
+}
+
+@keyframes vf-detail-expand-old {
+  to {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+}
+
+@keyframes vf-detail-expand-new {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.96);
+  }
+}
+
+@keyframes vf-detail-collapse-old {
+  to {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.965);
+  }
+}
+
+@keyframes vf-detail-collapse-new {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
+  }
+}
+
+@keyframes vf-sheet-up-old {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes vf-sheet-up-new {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 36px, 0);
+  }
+}
+
+@keyframes vf-sheet-down-old {
+  to {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0);
+  }
+}
+
+@keyframes vf-sheet-down-new {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
+  }
+}
+
+@keyframes vf-tab-right-old {
+  to {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+}
+
+@keyframes vf-tab-right-new {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+}
+
+@keyframes vf-tab-left-old {
+  to {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+}
+
+@keyframes vf-tab-left-new {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+}
+
+@keyframes vf-search-reveal-new {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.98);
+  }
+}
+
+/* Default / Organic fallback ---------------------------------------------- */
 
 ::view-transition-group(*) {
   animation-duration: var(--duration-default-spatial);
   animation-timing-function: var(--ease-default-spatial);
-  will-change: transform, opacity;
 }
 
 ::view-transition-group(root) {
@@ -53,8 +180,80 @@
     vf-vt-lift var(--spring-default-spatial) both;
 }
 
-/* Elements that change shape between pages, like a card turning into a page
-   header. Their snapshots are stretched to the group so nothing pokes out. */
+/* Hardcoded Route-Pair Overrides ------------------------------------------ */
+
+:root[data-vt-route='drill-forward']::view-transition-old(root) {
+  animation: vf-drill-fwd-old var(--spring-fast-effects) both;
+}
+:root[data-vt-route='drill-forward']::view-transition-new(root) {
+  animation: vf-drill-fwd-new var(--spring-default-spatial) both;
+}
+
+:root[data-vt-route='drill-back']::view-transition-old(root) {
+  animation: vf-drill-back-old var(--spring-fast-effects) both;
+}
+:root[data-vt-route='drill-back']::view-transition-new(root) {
+  animation: vf-drill-back-new var(--spring-default-spatial) both;
+}
+
+:root[data-vt-route='detail-expand']::view-transition-old(root) {
+  animation: vf-detail-expand-old var(--spring-fast-effects) both;
+}
+:root[data-vt-route='detail-expand']::view-transition-new(root) {
+  animation: vf-detail-expand-new var(--spring-default-spatial) both;
+}
+
+:root[data-vt-route='detail-collapse']::view-transition-old(root) {
+  animation: vf-detail-collapse-old var(--spring-fast-effects) both;
+}
+:root[data-vt-route='detail-collapse']::view-transition-new(root) {
+  animation: vf-detail-collapse-new var(--spring-default-spatial) both;
+}
+
+:root[data-vt-route='sheet-up']::view-transition-old(root) {
+  animation: vf-sheet-up-old var(--spring-fast-effects) both;
+}
+:root[data-vt-route='sheet-up']::view-transition-new(root) {
+  animation: vf-sheet-up-new var(--spring-default-spatial) both;
+}
+
+:root[data-vt-route='sheet-down']::view-transition-old(root) {
+  animation: vf-sheet-down-old var(--spring-fast-effects) both;
+}
+:root[data-vt-route='sheet-down']::view-transition-new(root) {
+  animation: vf-sheet-down-new var(--spring-default-spatial) both;
+}
+
+:root[data-vt-route='tab-right']::view-transition-old(root) {
+  animation: vf-tab-right-old var(--spring-fast-effects) both;
+}
+:root[data-vt-route='tab-right']::view-transition-new(root) {
+  animation: vf-tab-right-new var(--spring-default-spatial) both;
+}
+
+:root[data-vt-route='tab-left']::view-transition-old(root) {
+  animation: vf-tab-left-old var(--spring-fast-effects) both;
+}
+:root[data-vt-route='tab-left']::view-transition-new(root) {
+  animation: vf-tab-left-new var(--spring-default-spatial) both;
+}
+
+:root[data-vt-route='doc-crossfade']::view-transition-old(root) {
+  animation: vf-vt-out var(--spring-fast-effects) both;
+}
+:root[data-vt-route='doc-crossfade']::view-transition-new(root) {
+  animation: vf-vt-in var(--spring-default-effects) both;
+}
+
+:root[data-vt-route='search-reveal']::view-transition-old(root) {
+  animation: vf-vt-out var(--spring-fast-effects) both;
+}
+:root[data-vt-route='search-reveal']::view-transition-new(root) {
+  animation: vf-search-reveal-new var(--spring-fast-spatial) both;
+}
+
+/* Shared-element morphs --------------------------------------------------- */
+
 ::view-transition-group(*.morph) {
   z-index: 10;
   animation-duration: var(--duration-std-default-spatial);
@@ -77,8 +276,8 @@
   animation: vf-vt-in var(--spring-default-effects) both;
 }
 
-/* Breadcrumb chips that enter or leave without a paired card slide cleanly
-   from the left on the spatial spring instead of fading flatly. */
+/* Breadcrumb chips -------------------------------------------------------- */
+
 ::view-transition-group(*.crumb) {
   z-index: 95;
 }
@@ -97,19 +296,18 @@
 
 @keyframes vf-crumb-in {
   from {
-    translate: -16px 0;
-    scale: 0.88;
+    transform: translate3d(-14px, 0, 0) scale(0.9);
   }
 }
 
 @keyframes vf-crumb-out {
   to {
-    translate: -12px 0;
-    scale: 0.9;
+    transform: translate3d(-10px, 0, 0) scale(0.92);
   }
 }
 
-/* Top bar and floating bottom navigation bar always stay above morphing content. */
+/* Persistent Chrome (Top bar & Floating bottom navigation bar) ------------ */
+
 ::view-transition-group(top-bar) {
   animation-duration: var(--duration-default-spatial);
   animation-timing-function: var(--ease-default-spatial);
@@ -130,8 +328,8 @@
   animation: vf-vt-in var(--spring-fast-effects) both;
 }
 
-/* Blog <-> Image board segmented switcher:
-   Layer 21: track bar -> Layer 22: gliding active pill -> Layer 23: crisp tab labels. */
+/* Blog <-> Image board segmented switcher --------------------------------- */
+
 ::view-transition-group(toolbar-indicator),
 ::view-transition-group(toolbar-current),
 ::view-transition-group(blog-switch-bar),
@@ -202,18 +400,8 @@
   z-index: 5;
 }
 
-::view-transition-old(toolbar-current),
-::view-transition-new(toolbar-current) {
-  block-size: 100%;
-  object-fit: none;
-  object-position: left center;
-}
+/* Same-document filtering (src/scripts/filter.ts) ------------------------- */
 
-/*
- * Same-document filtering (src/scripts/filter.ts). Cards that stay slide to
- * their new spot, cards that leave shrink and fade, cards that come back grow
- * in on the spatial spring. The page itself holds still.
- */
 :root[data-vt='filter']::view-transition-old(root),
 :root[data-vt='filter']::view-transition-new(root) {
   animation: none;
@@ -244,18 +432,19 @@
 @keyframes vf-filter-out {
   to {
     opacity: 0;
-    scale: 0.82;
+    transform: scale(0.84);
   }
 }
 
 @keyframes vf-filter-in {
   from {
     opacity: 0;
-    scale: 0.82;
+    transform: scale(0.84);
   }
 }
 
-/* Global button-to-page container transform on internal link navigation. */
+/* Organic button-to-page fallback morph ----------------------------------- */
+
 ::view-transition-group(*.btn-page) {
   z-index: 15;
   animation-duration: var(--duration-default-spatial);
@@ -280,7 +469,8 @@
   animation: vf-vt-in var(--spring-default-effects) both;
 }
 
-/* Docs main content: pure isolated fade-in / fade-out (hero .panel above still morphs from left). */
+/* Docs main content isolated fade ----------------------------------------- */
+
 ::view-transition-group(docs-content) {
   animation: none;
   z-index: 5;

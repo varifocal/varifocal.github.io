@@ -166,7 +166,7 @@ const iconFor = (kind: string) =>
               </label>
               <label class="segment">
                 <input type="radio" name="channel" value="official" data-channel-filter />
-                <span>Official ({builds.length - tests})</span>
+                <span>Releases ({builds.length - tests})</span>
               </label>
               <label class="segment">
                 <input type="radio" name="channel" value="test" data-channel-filter />
@@ -191,8 +191,8 @@ const iconFor = (kind: string) =>
         </p>
 
         <p class="legend">
-          <strong>Official</strong> builds are tested for daily use. <strong>Test</strong> builds include newer changes
-          and may contain bugs.
+          <strong>Latest</strong> is the newest standard release in this group, <strong>Older</strong> marks previous
+          standard builds, and <strong>Test</strong> builds carry early bring-up changes.
         </p>
       </section>
     )

@@ -489,7 +489,8 @@
 }
 
 .sl-markdown-content a:not(:where(.not-content *)):hover {
-  color: var(--md-sys-color-primary-fixed);
+  color: var(--md-sys-color-on-primary-container);
+  text-decoration-thickness: 2.5px;
 }
 
 /* Strict M3 surface-container-highest / on-surface pair with shape-small (8dp) */

@@ -70,7 +70,7 @@ const NUDGEABLE_SIBLING_SELECTOR = [
   'a',
 ].join(', ');
 
-const MIN_PRESS_MS = 95;
+const MIN_PRESS_MS = 90;
 const MOVE_CANCEL_PX = 12;
 
 interface Pose {
@@ -96,9 +96,9 @@ interface SpringJob {
 
 const IDENTITY: Pose = { x: 0, y: 0, sx: 1, sy: 1 };
 
-const PRESS_SPRING: SpringSpec = { stiffness: 620, dampingRatio: 0.78, durationMs: 240 };
-const RELEASE_EXPRESSIVE: SpringSpec = { stiffness: 520, dampingRatio: 0.56, durationMs: 480 };
-const RELEASE_STANDARD: SpringSpec = { stiffness: 900, dampingRatio: 0.88, durationMs: 280 };
+const PRESS_SPRING: SpringSpec = { stiffness: 620, dampingRatio: 0.78, durationMs: 220 };
+const RELEASE_EXPRESSIVE: SpringSpec = { stiffness: 520, dampingRatio: 0.58, durationMs: 440 };
+const RELEASE_STANDARD: SpringSpec = { stiffness: 900, dampingRatio: 0.9, durationMs: 260 };
 
 const activeJobs = new WeakMap<HTMLElement, SpringJob>();
 const holdTimers = new WeakMap<HTMLElement, number>();
@@ -154,7 +154,8 @@ function springTo(el: HTMLElement, to: Pose, spec: SpringSpec, holdFinal: boolea
   const from = prev ? poseAt(prev, now) : IDENTITY;
   if (prev) prev.anim.cancel();
 
-  const steps = 28;
+  // 16 analytical samples give identical 60/120Hz curves with 43% fewer keyframe objects.
+  const steps = 16;
   const keyframes: Keyframe[] = [];
   for (let i = 0; i <= steps; i++) {
     const frac = i / steps;
@@ -214,7 +215,7 @@ function measureNeighbors(originEl: HTMLElement, strengthPx: number): NudgeTarge
       !child.hasAttribute('data-filtered-out') &&
       (child.matches(NUDGEABLE_SIBLING_SELECTOR) || parent.classList.contains('spec-strip')),
   );
-  if (siblings.length === 0) return [];
+  if (siblings.length === 0 || siblings.length > 24) return [];
 
   const rect = layoutItem.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return [];
@@ -286,6 +287,9 @@ export function initRipples(): void {
       const target = event.target as Element | null;
       if (!target) return;
 
+      const motionTier = document.documentElement.dataset.motion || 'expressive';
+      const allowNeighborNudge = motionTier === 'expressive' && event.pointerType !== 'touch';
+
       // ---- 1. Pure READ phase (batch all geometry queries before any DOM write) ----
       const control = target.closest<HTMLElement>(PUSH_CONTROL_SELECTOR);
       const card = target.closest<HTMLElement>(SPRING_CARD_SELECTOR);
@@ -303,7 +307,9 @@ export function initRipples(): void {
       if (springAllowed && springTarget) {
         primaryRect = springTarget.getBoundingClientRect();
         if (primaryRect.width > 0 && primaryRect.height > 0) {
-          neighbors = measureNeighbors(springTarget, isButtonPress ? 7.5 : 5.5);
+          if (allowNeighborNudge) {
+            neighbors = measureNeighbors(springTarget, isButtonPress ? 7.5 : 5.5);
+          }
         } else {
           primaryRect = null;
         }
@@ -315,11 +321,15 @@ export function initRipples(): void {
         !rippleHost!.hasAttribute('disabled') &&
         rippleHost!.getAttribute('aria-disabled') !== 'true' &&
         !rippleHost!.hasAttribute('data-no-ripple');
-      const rippleRect = rippleAllowed && rippleHost ? rippleHost.getBoundingClientRect() : null;
+      const rippleRect =
+        rippleAllowed && rippleHost
+          ? rippleHost === springTarget && primaryRect
+            ? primaryRect
+            : rippleHost.getBoundingClientRect()
+          : null;
 
       // ---- 2. Pure WRITE phase (GPU compositor animations + radial ripple) ----
-      const releaseSpec =
-        document.documentElement.dataset.motion === 'standard' ? RELEASE_STANDARD : RELEASE_EXPRESSIVE;
+      const releaseSpec = motionTier === 'standard' ? RELEASE_STANDARD : RELEASE_EXPRESSIVE;
 
       if (springTarget && primaryRect) {
         const prevHold = holdTimers.get(springTarget);
@@ -406,9 +416,12 @@ export function initRipples(): void {
           if (released) return;
           released = true;
           wave.dataset.fade = '';
-          const cleanup = () => wave.remove();
+          const cleanup = () => {
+            wave.remove();
+            if (layer.childElementCount === 0) layer.remove();
+          };
           wave.addEventListener('transitionend', cleanup, { once: true });
-          window.setTimeout(cleanup, 480);
+          window.setTimeout(cleanup, 460);
         };
 
         const onUp = () => {

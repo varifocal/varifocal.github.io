@@ -300,7 +300,7 @@ const letters: [string, number, number, number, number, number, number, number][
     font-weight: 800;
     translate: -0.04em -0.06em;
     transform: skewX(-16deg) scaleY(1.12);
-    color: #ffffff;
+    color: var(--md-sys-color-on-surface);
     text-shadow:
       -4px 1px 0 #ff3b5c,
       4px -1px 0 #3df2ff;
@@ -325,7 +325,7 @@ const letters: [string, number, number, number, number, number, number, number][
     font-stretch: 135%;
     font-variation-settings: 'ROND' 100;
     color: transparent;
-    -webkit-text-stroke: 2px #f5f5f5;
+    -webkit-text-stroke: 2px var(--md-sys-color-on-surface);
     translate: 0 -0.05em;
     transform: scale(1.06, 0.92);
   }
@@ -338,7 +338,7 @@ const letters: [string, number, number, number, number, number, number, number][
     font-variation-settings: 'ROND' 100;
     translate: 0.02em 0.04em;
     transform: scaleY(0.84) skewX(-9deg);
-    color: #fedad9;
+    color: var(--md-sys-color-primary);
     text-shadow:
       -3px -2px 0 #973b42,
       3px 2px 0 rgb(0 0 0 / 0.7);
@@ -351,7 +351,7 @@ const letters: [string, number, number, number, number, number, number, number][
     font-weight: 700;
     translate: -0.03em 0.07em;
     transform: skewX(18deg) rotate(-5deg);
-    color: #ffffff;
+    color: var(--md-sys-color-on-surface);
     text-shadow: 4px 0 0 #ff3b5c;
   }
 
@@ -362,7 +362,7 @@ const letters: [string, number, number, number, number, number, number, number][
     translate: 0.04em -0.04em;
     transform: scaleX(0.75) skewX(-12deg);
     opacity: 0.28;
-    color: #ffffff;
+    color: var(--md-sys-color-on-surface);
   }
 
   /* 7: Horizontal scanline clip slice */
@@ -373,7 +373,7 @@ const letters: [string, number, number, number, number, number, number, number][
     translate: -0.05em 0.02em;
     transform: skewX(11deg);
     clip-path: inset(12% 0 18% 0);
-    color: #ffffff;
+    color: var(--md-sys-color-on-surface);
     text-shadow:
       -5px 0 0 #3df2ff,
       5px 0 0 #e37e81;
@@ -386,7 +386,7 @@ const letters: [string, number, number, number, number, number, number, number][
     font-weight: 900;
     translate: 0 -0.07em;
     transform: scale(1.12, 0.9) rotate(4deg);
-    color: #ffffff;
+    color: var(--md-sys-color-on-surface);
     text-shadow:
       -3px 2px 0 #e37e81,
       3px -2px 0 #3df2ff;
@@ -400,7 +400,7 @@ const letters: [string, number, number, number, number, number, number, number][
     font-variation-settings: 'ROND' var(--h-rond);
     translate: 0 -0.08em;
     transform: none;
-    color: #ffffff;
+    color: var(--md-sys-color-on-surface);
     text-shadow: none;
     -webkit-text-stroke: 0;
     clip-path: none;
@@ -409,12 +409,12 @@ const letters: [string, number, number, number, number, number, number, number][
 
   .letter:has(+ .letter:hover) {
     translate: -0.04em -0.03em;
-    color: #d6d6d6;
+    color: var(--md-sys-color-on-surface-variant);
   }
 
   .letter:hover + .letter {
     translate: 0.04em -0.03em;
-    color: #d6d6d6;
+    color: var(--md-sys-color-on-surface-variant);
   }
 
   /*

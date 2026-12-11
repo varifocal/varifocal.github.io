@@ -5,12 +5,13 @@ import Avatar from './Avatar.astro';
 import BrandIcon, { type BrandIconName } from './BrandIcon.astro';
 import Icon from './Icon.astro';
 import SearchDialog from './SearchDialog.astro';
+import ThemeToggle from './ThemeToggle.astro';
 import { site } from '../lib/site';
 import { url, vtName } from '../lib/url';
 
 /**
- * Brand, breadcrumb trail chips, and search. Rendered on its own in custom
- * pages and inside Starlight's fixed header on docs pages.
+ * Brand, breadcrumb trail chips, theme switcher, and search. Rendered on its
+ * own in custom pages and inside Starlight's fixed header on docs pages.
  */
 export interface TrailItem {
   label: string;
@@ -105,7 +106,10 @@ const hasTrail = trail.length > 0;
       })
     }
   </nav>
-  <SearchDialog />
+  <div class="top-actions">
+    <ThemeToggle compact />
+    <SearchDialog />
+  </div>
 </div>
 
 <style>
@@ -123,6 +127,13 @@ const hasTrail = trail.length > 0;
     align-items: center;
     gap: 4px;
     min-inline-size: 0;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
   }
 
   .brand {
@@ -261,6 +272,10 @@ const hasTrail = trail.length > 0;
     .top-bar {
       gap: 8px;
       min-inline-size: 0;
+    }
+
+    .top-actions {
+      gap: 6px;
     }
 
     .trail {

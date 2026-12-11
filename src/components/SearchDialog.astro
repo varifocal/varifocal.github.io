@@ -7,16 +7,25 @@ import { quickDestinations } from '../lib/site';
 import { url } from '../lib/url';
 
 /**
- * Material 3 Expressive site search dialog.
- * - Expands straight out of the top-bar search button via FLIP Container
- *   Transform and collapses smoothly back into it on close.
- * - Queries the build-time Pagefind index with clickable suggestion chips,
- *   instant quick-jump shortcuts (driven by site.config.ts), inline clear
- *   button, and full ArrowUp / ArrowDown / Enter / Escape keyboard navigation.
+ * Rebuilt Material 3 Expressive site search dialog.
+ * - Powered by our build-time `/search-index.json` endpoint (works in dev, preview, and production).
+ * - Covers every device, ROM, kernel, recovery, test build, doc guide, blog post, project, and page.
+ * - Instant weighted multi-token + fuzzy matching, live category filter chips, safe DOM <mark>
+ *   highlighting, FLIP container transform (with instant lite/reduced-motion fallback),
+ *   and full keyboard & Android touch accessibility.
  */
 
-const suggestions = ['LineageOS', 'kernel', 'TWRP', 'blog', 'marino', 'bootloader'] as const;
+const suggestions = ['LineageOS', 'a12s', 'test', 'kernel', 'TWRP', 'marino'] as const;
 const quickJumps = quickDestinations.slice(0, 4);
+const filterTabs = [
+  { id: 'all', label: 'All' },
+  { id: 'device', label: 'Devices' },
+  { id: 'build', label: 'ROMs & Kernels' },
+  { id: 'test', label: 'Test Builds' },
+  { id: 'guide', label: 'Guides' },
+  { id: 'blog', label: 'Blog' },
+  { id: 'page', label: 'Pages' },
+] as const;
 ---
 
 <button
@@ -38,11 +47,13 @@ const quickJumps = quickDestinations.slice(0, 4);
       <input
         type="search"
         name="q"
-        placeholder="Search builds, devices, guides, repos…"
+        placeholder="Search devices, ROMs, kernels, test builds, guides…"
         autocomplete="off"
         spellcheck="false"
         enterkeyhint="go"
-        aria-label="Search"
+        role="combobox"
+        aria-label="Search the site"
+        aria-expanded="false"
         aria-autocomplete="list"
         aria-controls="vf-search-results"
         data-search-input
@@ -57,24 +68,40 @@ const quickJumps = quickDestinations.slice(0, 4);
       >
         <Icon name="close" />
       </button>
-      <button class="btn btn-icon btn-s close" type="button" aria-label="Close search" title="Close search" data-search-close>
+      <button
+        class="btn btn-icon btn-s close"
+        type="button"
+        aria-label="Close search"
+        title="Close search"
+        data-search-close
+      >
         <Icon name="close" />
       </button>
     </form>
 
+    <div class="filter-strip" role="tablist" aria-label="Filter search results" data-search-filters>
+      {
+        filterTabs.map((tab, i) => (
+          <button
+            type="button"
+            role="tab"
+            class:list={['filter-chip', i === 0 && 'is-active']}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            data-search-filter={tab.id}
+          >
+            {tab.label}
+          </button>
+        ))
+      }
+    </div>
+
     <div class="body">
       <div class="loading" data-search-loading hidden>
-        <LoadingIndicator label="Loading search" />
-        <p>Warming up search index…</p>
+        <LoadingIndicator label="Loading search index" />
+        <p>Loading search index…</p>
       </div>
 
-      <ul class="skeleton" data-search-skeleton hidden aria-hidden="true">
-        <li></li>
-        <li></li>
-        <li></li>
-      </ul>
-
-      <ol class="results" id="vf-search-results" role="listbox" data-search-results></ol>
+      <ol class="results" id="vf-search-results" role="listbox" aria-label="Search results" data-search-results></ol>
 
       <div class="empty-panel" data-search-empty>
         <div class="chips-block">
@@ -96,7 +123,7 @@ const quickJumps = quickDestinations.slice(0, 4);
             {
               quickJumps.map((item) => (
                 <li>
-                  <a class="jump-card state" href={url(item.href)}>
+                  <a class="jump-card state" href={url(item.href)} data-vt-source="search">
                     <span class="jump-icon" aria-hidden="true">
                       <Icon name={item.icon} fill />
                     </span>
@@ -127,21 +154,24 @@ const quickJumps = quickDestinations.slice(0, 4);
 <script>
   import { warmIndicators } from '../scripts/loading';
 
-  interface PagefindResult {
+  type SearchKind = 'device' | 'build' | 'test' | 'guide' | 'blog' | 'page';
+
+  interface SearchEntry {
+    id: string;
     url: string;
-    excerpt: string;
-    meta: { title?: string };
-    sub_results?: { title: string; url: string; excerpt: string }[];
+    title: string;
+    subtitle: string;
+    kind: SearchKind;
+    badge: string;
+    tone: 'primary' | 'secondary' | 'tertiary';
+    keywords: string;
+    priority: number;
   }
 
-  interface Pagefind {
-    options(options: Record<string, unknown>): Promise<void>;
-    init(): Promise<void>;
-    debouncedSearch(
-      query: string,
-      options?: Record<string, unknown>,
-      wait?: number,
-    ): Promise<{ results: { data(): Promise<PagefindResult> }[] } | null>;
+  interface PreparedEntry extends SearchEntry {
+    titleLc: string;
+    subLc: string;
+    kwLc: string;
   }
 
   const base = import.meta.env.BASE_URL;
@@ -151,19 +181,19 @@ const quickJumps = quickDestinations.slice(0, 4);
   const clearBtn = dialog?.querySelector<HTMLButtonElement>('[data-search-clear]');
   const closeBtn = dialog?.querySelector<HTMLButtonElement>('[data-search-close]');
   const loading = dialog?.querySelector<HTMLElement>('[data-search-loading]');
-  const skeleton = dialog?.querySelector<HTMLElement>('[data-search-skeleton]');
   const list = dialog?.querySelector<HTMLOListElement>('[data-search-results]');
   const emptyPanel = dialog?.querySelector<HTMLElement>('[data-search-empty]');
   const status = dialog?.querySelector<HTMLElement>('[data-search-status]');
+  const filterStrip = dialog?.querySelector<HTMLElement>('[data-search-filters]');
 
-  if (dialog && inner && input && clearBtn && closeBtn && loading && skeleton && list && emptyPanel && status) {
-    let pagefind: Promise<Pagefind> | undefined;
+  if (dialog && inner && input && clearBtn && closeBtn && loading && list && emptyPanel && status && filterStrip) {
+    let indexPromise: Promise<PreparedEntry[]> | undefined;
     let originBtn: HTMLElement | null = null;
     let closing = false;
     let shellAnim: Animation | null = null;
     let innerAnim: Animation | null = null;
     let activeIdx = -1;
-    let queryId = 0;
+    let activeFilter: 'all' | SearchKind = 'all';
 
     const isReduced = () =>
       document.documentElement.dataset.motion === 'lite' ||
@@ -201,28 +231,81 @@ const quickJumps = quickDestinations.slice(0, 4);
       return { dx, dy, sx, sy, rx, ry };
     }
 
-    function loadPagefind(): Promise<Pagefind> {
-      pagefind ??= (async () => {
-        const bundle = `${base.replace(/\/$/, '')}/pagefind/pagefind.js`;
-        const module: Pagefind = await import(/* @vite-ignore */ bundle);
-        await module.options({ baseUrl: base });
-        await module.init();
-        return module;
+    function loadIndex(): Promise<PreparedEntry[]> {
+      indexPromise ??= (async () => {
+        const indexUrl = `${base.replace(/\/$/, '')}/search-index.json`;
+        const res = await fetch(indexUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const raw: SearchEntry[] = await res.json();
+        return raw.map((item) => ({
+          ...item,
+          titleLc: item.title.toLowerCase(),
+          subLc: item.subtitle.toLowerCase(),
+          kwLc: item.keywords.toLowerCase(),
+        }));
       })();
-      return pagefind;
+      return indexPromise;
     }
 
-    function kind(urlStr: string): { label: string; tone: string } {
-      const path = urlStr.slice(base.length - 1);
-      if (path.startsWith('/about/')) return { label: 'About', tone: 'tertiary' };
-      if (path.startsWith('/blog/')) return { label: 'Blog', tone: 'tertiary' };
-      if (path.startsWith('/projects/android/')) return { label: 'Download', tone: 'primary' };
-      if (path.startsWith('/projects/')) return { label: 'Project', tone: 'secondary' };
-      if (path.startsWith('/docs/')) return { label: 'Guide', tone: 'primary' };
-      if (path.startsWith('/faq/')) return { label: 'FAQ', tone: 'tertiary' };
-      if (path.startsWith('/changelog/')) return { label: 'Changelog', tone: 'secondary' };
-      if (path.startsWith('/support/')) return { label: 'Support', tone: 'tertiary' };
-      return { label: 'Site', tone: 'secondary' };
+    function isSubsequence(needle: string, haystack: string): boolean {
+      let ni = 0;
+      for (let hi = 0; hi < haystack.length && ni < needle.length; hi++) {
+        if (haystack[hi] === needle[ni]) ni++;
+      }
+      return ni === needle.length;
+    }
+
+    function scoreEntry(entry: PreparedEntry, tokens: string[], rawQuery: string): number {
+      let score = 0;
+
+      // Bonus for full-phrase match in title
+      if (entry.titleLc === rawQuery) score += 160;
+      else if (entry.titleLc.startsWith(rawQuery)) score += 95;
+      else if (entry.titleLc.includes(rawQuery)) score += 60;
+
+      for (const tok of tokens) {
+        let tokenScore = 0;
+        if (entry.titleLc === tok) tokenScore = 75;
+        else if (entry.titleLc.startsWith(tok)) tokenScore = 58;
+        else if (entry.titleLc.includes(` ${tok}`) || entry.titleLc.includes(`-${tok}`) || entry.titleLc.includes(`(${tok}`))
+          tokenScore = 48;
+        else if (entry.titleLc.includes(tok)) tokenScore = 36;
+        else if (entry.subLc.includes(tok)) tokenScore = 24;
+        else if (entry.kwLc.includes(tok)) tokenScore = 16;
+        else if (tok.length >= 3 && isSubsequence(tok, entry.titleLc)) tokenScore = 9;
+
+        if (tokenScore === 0) return 0; // All tokens must match somewhere
+        score += tokenScore;
+      }
+
+      return score + entry.priority * 0.25;
+    }
+
+    function appendHighlighted(container: HTMLElement, text: string, tokens: string[]) {
+      if (!tokens.length) {
+        container.textContent = text;
+        return;
+      }
+      const escaped = tokens
+        .filter((t) => t.length >= 2)
+        .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      if (!escaped.length) {
+        container.textContent = text;
+        return;
+      }
+      const re = new RegExp(`(${escaped.join('|')})`, 'gi');
+      const parts = text.split(re);
+      for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (!part) continue;
+        if (i % 2 === 1) {
+          const mark = document.createElement('mark');
+          mark.textContent = part;
+          container.append(mark);
+        } else {
+          container.append(document.createTextNode(part));
+        }
+      }
     }
 
     function setActiveResult(nextIdx: number) {
@@ -230,8 +313,10 @@ const quickJumps = quickDestinations.slice(0, 4);
       if (links.length === 0) {
         activeIdx = -1;
         input!.removeAttribute('aria-activedescendant');
+        input!.setAttribute('aria-expanded', 'false');
         return;
       }
+      input!.setAttribute('aria-expanded', 'true');
       const wrapped = ((nextIdx % links.length) + links.length) % links.length;
       activeIdx = wrapped;
       links.forEach((link, i) => {
@@ -245,12 +330,12 @@ const quickJumps = quickDestinations.slice(0, 4);
       });
     }
 
-    function render(results: PagefindResult[]) {
+    function render(results: PreparedEntry[], tokens: string[]) {
       activeIdx = -1;
       list!.replaceChildren(
         ...results.map((result, i) => {
           const item = document.createElement('li');
-          item.style.setProperty('--i', String(i));
+          item.style.setProperty('--i', String(Math.min(i, 8)));
           item.setAttribute('role', 'none');
 
           const link = document.createElement('a');
@@ -258,31 +343,34 @@ const quickJumps = quickDestinations.slice(0, 4);
           link.id = `vf-sr-${i}`;
           link.setAttribute('role', 'option');
           link.setAttribute('aria-selected', 'false');
+          link.setAttribute('data-vt-source', 'search');
           link.href = result.url;
+          if (/^https?:\/\//i.test(result.url)) {
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+          }
 
           const copy = document.createElement('span');
           copy.className = 'result-copy';
 
-          const meta = kind(result.url);
           const badge = document.createElement('span');
-          badge.className = `kind tone-${meta.tone}`;
-          badge.textContent = meta.label;
+          badge.className = `kind tone-${result.tone}`;
+          badge.textContent = result.badge;
 
           const title = document.createElement('span');
           title.className = 'title';
-          title.textContent = result.meta.title ?? result.url;
+          appendHighlighted(title, result.title, tokens);
 
-          // Pagefind escapes page text and only adds <mark> around matches.
           const excerpt = document.createElement('span');
           excerpt.className = 'excerpt';
-          excerpt.innerHTML = result.sub_results?.[0]?.excerpt ?? result.excerpt;
+          appendHighlighted(excerpt, result.subtitle, tokens);
 
           copy.append(badge, title, excerpt);
 
           const arrow = document.createElement('span');
           arrow.className = 'icon result-arrow';
           arrow.setAttribute('aria-hidden', 'true');
-          arrow.textContent = 'arrow_forward';
+          arrow.textContent = /^https?:\/\//i.test(result.url) ? 'open_in_new' : 'arrow_forward';
 
           link.append(copy, arrow);
           link.addEventListener('pointerenter', () => setActiveResult(i));
@@ -291,47 +379,66 @@ const quickJumps = quickDestinations.slice(0, 4);
         }),
       );
       if (results.length > 0) setActiveResult(0);
+      else {
+        input!.removeAttribute('aria-activedescendant');
+        input!.setAttribute('aria-expanded', 'false');
+      }
     }
 
-    async function search() {
-      const text = input!.value.trim();
-      const id = ++queryId;
-      clearBtn!.hidden = text.length === 0;
+    async function runSearch() {
+      const raw = input!.value.trim();
+      clearBtn!.hidden = raw.length === 0;
 
-      if (!text) {
+      if (!raw && activeFilter === 'all') {
         list!.replaceChildren();
-        skeleton!.hidden = true;
         emptyPanel!.hidden = false;
         status!.hidden = true;
         activeIdx = -1;
+        input!.setAttribute('aria-expanded', 'false');
         return;
       }
 
       emptyPanel!.hidden = true;
-      skeleton!.hidden = list!.childElementCount > 0;
-      let engine: Pagefind;
+
+      let entries: PreparedEntry[];
       try {
-        engine = await loadPagefind();
+        entries = await loadIndex();
       } catch {
-        skeleton!.hidden = true;
         status!.hidden = false;
-        status!.textContent = 'Live search runs on the published site. Use Quick jumps below in local dev.';
+        status!.textContent = 'Could not load the search index. Try refreshing the page.';
         emptyPanel!.hidden = false;
         return;
       }
 
-      const found = await engine.debouncedSearch(text, {}, 130);
-      if (!found || id !== queryId) return;
+      const pool = activeFilter === 'all' ? entries : entries.filter((e) => e.kind === activeFilter);
+      const rawLc = raw.toLowerCase();
+      const tokens = rawLc.split(/\s+/).filter(Boolean);
 
-      const results = await Promise.all(found.results.slice(0, 8).map((result) => result.data()));
-      if (id !== queryId) return;
+      let matched: PreparedEntry[];
+      if (tokens.length === 0) {
+        // User clicked a filter tab with no query: show top items in that category
+        matched = [...pool].sort((a, b) => b.priority - a.priority || a.title.localeCompare(b.title));
+      } else {
+        matched = pool
+          .map((entry) => ({ entry, score: scoreEntry(entry, tokens, rawLc) }))
+          .filter((item) => item.score > 0)
+          .sort((a, b) => b.score - a.score || a.entry.title.localeCompare(b.entry.title))
+          .map((item) => item.entry);
+      }
 
-      skeleton!.hidden = true;
-      render(results);
+      const shown = matched.slice(0, 18);
+      render(shown, tokens);
+
       status!.hidden = false;
-      status!.textContent = results.length
-        ? `${found.results.length} result${found.results.length === 1 ? '' : 's'}`
-        : `Nothing found for "${text}".`;
+      if (matched.length === 0) {
+        status!.textContent = raw
+          ? `Nothing found for "${raw}"${activeFilter !== 'all' ? ' in this category' : ''}.`
+          : 'No items in this category yet.';
+      } else if (matched.length > shown.length) {
+        status!.textContent = `Showing top ${shown.length} of ${matched.length} results`;
+      } else {
+        status!.textContent = `${matched.length} result${matched.length === 1 ? '' : 's'}`;
+      }
     }
 
     async function open(trigger?: HTMLElement | null) {
@@ -360,10 +467,10 @@ const quickJumps = quickDestinations.slice(0, 4);
         source.style.visibility = 'hidden';
 
         const isStandard = document.documentElement.dataset.motion === 'standard';
-        const dur = isStandard ? 280 : 400;
+        const dur = isStandard ? 260 : 380;
         const stiffness = isStandard ? 760 : 440;
         const damping = isStandard ? 0.92 : 0.78;
-        const steps = 26;
+        const steps = 16;
         const frames: Keyframe[] = [];
         for (let i = 0; i <= steps; i++) {
           const frac = i / steps;
@@ -378,7 +485,7 @@ const quickJumps = quickDestinations.slice(0, 4);
             offset: frac,
             transform: `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`,
             borderRadius: `${rx.toFixed(1)}px / ${ry.toFixed(1)}px`,
-            opacity: Math.min(1, 0.72 + frac * 1.4),
+            opacity: Math.min(1, 0.75 + frac * 1.4),
           });
         }
 
@@ -386,8 +493,8 @@ const quickJumps = quickDestinations.slice(0, 4);
         shellAnim = dialog!.animate(frames, { duration: dur, easing: 'linear' });
         innerAnim = inner!.animate(
           [
-            { opacity: 0, transform: 'scale(0.94)' },
-            { opacity: 0, transform: 'scale(0.94)', offset: 0.14 },
+            { opacity: 0, transform: 'scale(0.95)' },
+            { opacity: 0, transform: 'scale(0.95)', offset: 0.14 },
             { opacity: 1, transform: 'scale(1)' },
           ],
           { duration: Math.round(dur * 0.7), easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'both' },
@@ -407,15 +514,18 @@ const quickJumps = quickDestinations.slice(0, 4);
         dialog!.dataset.state = 'open';
       }
 
-      if (!pagefind) {
+      if (!indexPromise) {
         loading!.hidden = false;
         warmIndicators();
         try {
-          await loadPagefind();
+          await loadIndex();
         } catch {
-          // Handled cleanly when typing.
+          // Handled cleanly in runSearch().
         }
         loading!.hidden = true;
+      }
+      if (input!.value.trim() || activeFilter !== 'all') {
+        runSearch();
       }
     }
 
@@ -434,16 +544,6 @@ const quickJumps = quickDestinations.slice(0, 4);
           source.style.visibility = '';
           if (source.isConnected) {
             source.focus({ preventScroll: true });
-            if (!isReduced()) {
-              source.animate(
-                [
-                  { transform: 'scale(0.92)' },
-                  { transform: 'scale(1.06)', offset: 0.55 },
-                  { transform: 'scale(1)' },
-                ],
-                { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
-              );
-            }
           }
         }
         originBtn = null;
@@ -469,9 +569,9 @@ const quickJumps = quickDestinations.slice(0, 4);
       innerAnim = inner!.animate(
         [
           { opacity: 1, transform: 'scale(1)' },
-          { opacity: 0, transform: 'scale(0.94)' },
+          { opacity: 0, transform: 'scale(0.95)' },
         ],
-        { duration: 110, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+        { duration: 100, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
       );
 
       dialog!.style.willChange = 'transform, border-radius';
@@ -494,7 +594,7 @@ const quickJumps = quickDestinations.slice(0, 4);
             opacity: 0,
           },
         ],
-        { duration: 270, easing: 'cubic-bezier(0.3, 0, 0.15, 1)', fill: 'forwards' },
+        { duration: 240, easing: 'cubic-bezier(0.3, 0, 0.15, 1)', fill: 'forwards' },
       );
 
       shellAnim.onfinish = () => {
@@ -515,19 +615,34 @@ const quickJumps = quickDestinations.slice(0, 4);
 
     clearBtn.addEventListener('click', () => {
       input.value = '';
-      search();
+      runSearch();
       input.focus();
+    });
+
+    filterStrip.addEventListener('click', (event) => {
+      const tab = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-search-filter]');
+      if (!tab) return;
+      const next = (tab.dataset.searchFilter || 'all') as 'all' | SearchKind;
+      activeFilter = next;
+      filterStrip.querySelectorAll<HTMLButtonElement>('[data-search-filter]').forEach((btn) => {
+        const isCurrent = btn === tab;
+        btn.classList.toggle('is-active', isCurrent);
+        btn.setAttribute('aria-selected', String(isCurrent));
+      });
+      runSearch();
     });
 
     dialog.querySelectorAll<HTMLButtonElement>('[data-search-chip]').forEach((chip) => {
       chip.addEventListener('click', () => {
         input.value = chip.dataset.searchChip ?? '';
         input.focus();
-        search();
+        runSearch();
       });
     });
 
-    input.addEventListener('input', search);
+    input.addEventListener('input', () => {
+      runSearch();
+    });
 
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
@@ -613,11 +728,11 @@ const quickJumps = quickDestinations.slice(0, 4);
 
   @media (min-width: 40rem) {
     .search {
-      inset: 9vh 0 auto;
+      inset: 8vh 0 auto;
       margin-inline: auto;
-      inline-size: min(42rem, 100% - 32px);
+      inline-size: min(44rem, 100% - 32px);
       block-size: auto;
-      max-block-size: 82vh;
+      max-block-size: 84vh;
       border-radius: var(--md-sys-shape-corner-extra-large);
       border: 1px solid var(--md-sys-color-outline-variant);
       box-shadow: var(--md-sys-elevation-level4);
@@ -690,6 +805,58 @@ const quickJumps = quickDestinations.slice(0, 4);
     --btn-fg: var(--md-sys-color-on-surface-variant);
   }
 
+  .filter-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-block-end: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container);
+    flex-shrink: 0;
+  }
+
+  .filter-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-chip {
+    flex-shrink: 0;
+    min-block-size: 34px;
+    padding-inline: 14px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--type-label-m-em);
+    letter-spacing: var(--track-label-m);
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background-color var(--spring-fast-effects),
+      color var(--spring-fast-effects),
+      border-color var(--spring-fast-effects);
+  }
+
+  .filter-chip:hover {
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .filter-chip.is-active {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-color: transparent;
+  }
+
+  @media (pointer: coarse) {
+    .filter-chip {
+      min-block-size: 40px;
+      padding-inline: 16px;
+    }
+  }
+
   .body {
     flex: 1;
     min-block-size: 0;
@@ -711,14 +878,12 @@ const quickJumps = quickDestinations.slice(0, 4);
   }
 
   .loading[hidden],
-  .skeleton[hidden],
   .empty-panel[hidden],
   .status[hidden] {
     display: none;
   }
 
-  .results,
-  .skeleton {
+  .results {
     display: grid;
     gap: 3px;
     margin: 0;
@@ -730,45 +895,15 @@ const quickJumps = quickDestinations.slice(0, 4);
     display: none;
   }
 
-  .skeleton li {
-    block-size: 84px;
-    border-radius: var(--md-sys-shape-corner-small);
-    background:
-      linear-gradient(
-        90deg,
-        transparent 0%,
-        color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent) 50%,
-        transparent 100%
-      )
-      0 0 / 200% 100% no-repeat,
-      var(--md-sys-color-surface-container-highest);
-    animation: shimmer 1.2s linear infinite;
-  }
-
-  .skeleton li:first-child {
-    border-start-start-radius: var(--md-sys-shape-corner-large);
-    border-start-end-radius: var(--md-sys-shape-corner-large);
-  }
-
-  .skeleton li:last-child {
-    border-end-start-radius: var(--md-sys-shape-corner-large);
-    border-end-end-radius: var(--md-sys-shape-corner-large);
-  }
-
-  @keyframes shimmer {
-    from {
-      background-position: 150% 0, 0 0;
-    }
-    to {
-      background-position: -50% 0, 0 0;
-    }
-  }
-
   .results :global(li) {
     animation:
       vf-rise var(--spring-fast-spatial) both,
       vf-fade var(--spring-fast-effects) both;
-    animation-delay: calc(var(--i) * 20ms);
+    animation-delay: calc(var(--i) * 16ms);
+  }
+
+  :root[data-motion='lite'] .results :global(li) {
+    animation: none;
   }
 
   .results :global(.result) {
@@ -776,9 +911,12 @@ const quickJumps = quickDestinations.slice(0, 4);
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px;
-    padding: 14px 16px;
+    min-block-size: 60px;
+    padding: 12px 16px;
     border-radius: var(--md-sys-shape-corner-small);
     background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    text-decoration: none;
     transition: background-color var(--spring-fast-effects);
   }
 
@@ -800,69 +938,68 @@ const quickJumps = quickDestinations.slice(0, 4);
 
   .results :global(.result-copy) {
     display: grid;
-    gap: 4px;
+    gap: 3px;
     min-inline-size: 0;
   }
 
   .results :global(.kind) {
     justify-self: start;
-    padding: 2px 8px;
-    border-radius: var(--md-sys-shape-corner-full);
-    font: var(--type-label-s-em);
+    padding: 2px 9px;
+    border-radius: var(--shape-full);
+    font: var(--type-label-s);
     letter-spacing: var(--track-label-s);
+    font-variation-settings: var(--font-rond-ui);
   }
 
-  .results :global(.kind.tone-primary) {
+  .results :global(.tone-primary) {
     background-color: var(--md-sys-color-primary-container);
     color: var(--md-sys-color-on-primary-container);
   }
 
-  .results :global(.kind.tone-secondary) {
+  .results :global(.tone-secondary) {
     background-color: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
   }
 
-  .results :global(.kind.tone-tertiary) {
+  .results :global(.tone-tertiary) {
     background-color: var(--md-sys-color-tertiary-container);
     color: var(--md-sys-color-on-tertiary-container);
   }
 
   .results :global(.title) {
     font: var(--type-title-m-em);
+    letter-spacing: var(--track-title-m);
     color: var(--md-sys-color-on-surface);
+    overflow-wrap: anywhere;
   }
 
   .results :global(.excerpt) {
-    font: var(--type-body-m);
+    font: var(--type-body-s);
+    letter-spacing: var(--track-body-s);
     color: var(--md-sys-color-on-surface-variant);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    overflow-wrap: anywhere;
   }
 
   .results :global(mark) {
-    background-color: color-mix(in srgb, var(--md-sys-color-primary-container) 82%, transparent);
-    color: var(--md-sys-color-on-primary-container);
-    padding: 0 4px;
+    padding: 0 3px;
     border-radius: 4px;
-    font-weight: 660;
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
   }
 
   .results :global(.result-arrow) {
-    --icon-size: 20px;
     color: var(--md-sys-color-outline);
+    --icon-size: 20px;
     transition:
       translate var(--spring-fast-spatial),
       color var(--spring-fast-effects);
   }
 
-  .results :global(.result:is(:hover, :focus-visible, [data-active]) .result-arrow) {
-    color: var(--md-sys-color-primary);
+  .results :global(.result:hover .result-arrow),
+  .results :global(.result[data-active] .result-arrow) {
     translate: 4px 0;
+    color: var(--md-sys-color-primary);
   }
-
-  /* Empty state: clickable suggestion chips + quick jumps ----------------- */
 
   .empty-panel {
     display: grid;
@@ -890,14 +1027,9 @@ const quickJumps = quickDestinations.slice(0, 4);
     gap: 8px;
   }
 
-  .chip-btn {
-    --btn-bg: var(--md-sys-color-surface-container-highest);
-    --btn-fg: var(--md-sys-color-on-surface);
-  }
-
   .jumps-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
     gap: 8px;
     margin: 0;
     padding: 0;
@@ -910,14 +1042,14 @@ const quickJumps = quickDestinations.slice(0, 4);
     align-items: center;
     gap: 12px;
     padding: 12px 14px;
-    border-radius: var(--md-sys-shape-corner-large);
+    border-radius: var(--shape-l);
     background-color: var(--md-sys-color-surface-container-low);
     color: var(--md-sys-color-on-surface);
+    text-decoration: none;
     transition: background-color var(--spring-fast-effects);
   }
 
-  .jump-card:hover,
-  .jump-card:focus-visible {
+  .jump-card:hover {
     background-color: var(--md-sys-color-surface-container-highest);
   }
 
@@ -926,19 +1058,20 @@ const quickJumps = quickDestinations.slice(0, 4);
     place-items: center;
     inline-size: 38px;
     block-size: 38px;
-    border-radius: var(--md-sys-shape-corner-medium);
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
+    border-radius: var(--shape-m);
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
     --icon-size: 20px;
   }
 
   .jump-copy {
     display: grid;
+    gap: 2px;
     min-inline-size: 0;
   }
 
   .jump-title {
-    font: var(--type-label-l-em);
+    font: var(--type-title-s-em);
     color: var(--md-sys-color-on-surface);
   }
 
@@ -951,63 +1084,44 @@ const quickJumps = quickDestinations.slice(0, 4);
   }
 
   .jump-arrow {
-    --icon-size: 18px;
     color: var(--md-sys-color-outline);
-    transition:
-      translate var(--spring-fast-spatial),
-      color var(--spring-fast-effects);
-  }
-
-  .jump-card:hover .jump-arrow {
-    color: var(--md-sys-color-primary);
-    translate: 3px 0;
+    --icon-size: 18px;
   }
 
   .status {
     margin: 0;
-    padding: 6px 4px 2px;
-    font: var(--type-body-m);
-    font-variant-numeric: tabular-nums;
-    color: var(--md-sys-color-on-surface-variant);
+    padding: 6px 4px;
     text-align: center;
+    font: var(--type-label-m);
+    color: var(--md-sys-color-on-surface-variant);
   }
 
   .foot {
-    display: flex;
+    display: none;
     align-items: center;
     justify-content: flex-end;
-    gap: 14px;
-    padding: 10px 16px;
+    gap: 16px;
+    padding: 10px 18px;
     border-block-start: 1px solid var(--md-sys-color-outline-variant);
     background-color: var(--md-sys-color-surface-container);
     font: var(--type-label-s);
     color: var(--md-sys-color-on-surface-variant);
-    flex-shrink: 0;
-  }
-
-  .foot span {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
   }
 
   .foot kbd {
+    display: inline-block;
     padding: 2px 6px;
-    border-radius: var(--md-sys-shape-corner-extra-small);
-    background-color: var(--md-sys-color-surface-container-highest);
-    color: var(--md-sys-color-on-surface);
-    font-family: var(--md-ref-typeface-mono);
-    font-size: 0.6875rem;
+    margin-inline-end: 3px;
+    border-radius: 6px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container-high);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
   }
 
-  @media (max-width: 40rem) {
+  @media (min-width: 40rem) {
     .foot {
-      display: none;
+      display: flex;
     }
-  }
-
-  :global(:root[data-motion='lite']) .results :global(li),
-  :global(:root[data-motion='lite']) .skeleton li {
-    animation: none;
   }
 </style>

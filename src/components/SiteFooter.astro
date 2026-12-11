@@ -5,6 +5,7 @@ import BrandIcon from './BrandIcon.astro';
 import FooterBackdrop from './FooterBackdrop.astro';
 import Icon from './Icon.astro';
 import MotionToggle from './MotionToggle.astro';
+import ThemeToggle from './ThemeToggle.astro';
 import Wordmark from './Wordmark.astro';
 import { footerPages, site, socials } from '../lib/site';
 import { url } from '../lib/url';
@@ -19,7 +20,7 @@ import { url } from '../lib/url';
 
     <div class="top">
       <div class="about">
-        <p>Android ROMs, Linux kernels, and open-source software by Varifocal.</p>
+        <p>Android ROMs, Linux kernels, and open-source tools built by Varifocal — kept lean, open, and easy to flash.</p>
       </div>
 
       <nav class="links" aria-label="Footer">
@@ -66,7 +67,10 @@ import { url } from '../lib/url';
           <a href={site.sourceUrl} rel="noopener">Source code</a>
         </p>
       </div>
-      <MotionToggle />
+      <div class="footer-controls">
+        <ThemeToggle />
+        <MotionToggle />
+      </div>
     </div>
   </div>
 </footer>
@@ -166,7 +170,7 @@ import { url } from '../lib/url';
   }
 
   .site-footer :global(:focus-visible) {
-    outline-color: var(--md-sys-color-primary-fixed);
+    outline-color: var(--md-sys-color-focus-ring);
   }
 
   .social a {
@@ -219,12 +223,21 @@ import { url } from '../lib/url';
     translate: none;
   }
 
-  .site-footer :global(.motion-toggle) {
+  .footer-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .site-footer :global(.motion-toggle),
+  .site-footer :global(.theme-toggle) {
     --btn-fg: var(--md-sys-color-on-surface);
     --btn-border: var(--md-sys-color-outline);
   }
 
-  .site-footer :global(.motion-toggle:hover) {
+  .site-footer :global(.motion-toggle:hover),
+  .site-footer :global(.theme-toggle:hover) {
     --btn-fg: var(--md-sys-color-primary);
     --btn-border: var(--md-sys-color-primary);
   }

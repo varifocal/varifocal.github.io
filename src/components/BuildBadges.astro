@@ -4,15 +4,17 @@
 import Icon from './Icon.astro';
 
 /**
- * GitHub pre-releases are shown as test builds, everything else is an
- * official build. The newest official build also gets a "Latest" badge.
+ * Open build channel badges:
+ *  - `prerelease: true`  -> "Test" (experimental / early bring-up)
+ *  - `latest: true`      -> "Latest" (newest standard release in its group)
+ *  - older standard      -> "Older" (previous standard release)
  */
 interface Props {
   prerelease: boolean;
   latest?: boolean;
 }
 
-const { prerelease, latest } = Astro.props;
+const { prerelease, latest = false } = Astro.props;
 ---
 
 {
@@ -21,18 +23,15 @@ const { prerelease, latest } = Astro.props;
       <Icon name="science" />
       Test
     </span>
-  ) : (
-    <span class="badge badge-official">
-      <Icon name="verified" />
-      Official
-    </span>
-  )
-}
-{
-  latest && (
+  ) : latest ? (
     <span class="badge badge-latest">
       <Icon name="bolt" />
       Latest
+    </span>
+  ) : (
+    <span class="badge badge-older">
+      <Icon name="history" />
+      Older
     </span>
   )
 }

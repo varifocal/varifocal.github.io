@@ -10,7 +10,7 @@ import CopyButton from '../../../../../components/CopyButton.astro';
 import DisforaComments from '../../../../../components/DisforaComments.astro';
 import Icon from '../../../../../components/Icon.astro';
 import ReleaseLogo from '../../../../../components/ReleaseLogo.astro';
-import { detectReleaseBrand, releaseBrandMeta } from '../../../../../lib/brands';
+import { detectReleaseBrand, detectReleaseGroup, releaseBrandMeta, releaseGroupMeta } from '../../../../../lib/brands';
 import { categories, categoryIds, type CategoryId } from '../../../../../lib/categories';
 import {
   curatedSlug,
@@ -33,11 +33,14 @@ export async function getStaticPaths() {
   const builds = await getBuilds();
 
   const buildPaths = builds.flatMap((build) => {
-    if (build.data.prerelease) return [];
     const device = devices.find((entry) => entry.id === build.data.device);
     if (!device) return [];
+    const buildGroup = detectReleaseGroup(`${build.data.title} ${build.data.subtitle ?? ''} ${build.data.tag}`);
     const siblings = builds.filter(
-      (other) => other.data.device === build.data.device && other.data.category === build.data.category,
+      (other) =>
+        other.data.device === build.data.device &&
+        other.data.category === build.data.category &&
+        detectReleaseGroup(`${other.data.title} ${other.data.subtitle ?? ''} ${other.data.tag}`) === buildGroup,
     );
     return [
       {
@@ -117,6 +120,8 @@ const curatedHost = (() => {
 
 const releaseBrand = detectReleaseBrand(`${title} ${subtitle ?? ''} ${curated?.tag ?? ''} ${tag}`, category);
 const releaseBrandLabel = releaseBrandMeta[releaseBrand].label;
+const releaseGroup = detectReleaseGroup(`${title} ${subtitle ?? ''} ${curated?.tag ?? ''} ${tag}`);
+const releaseGroupLabel = releaseGroupMeta[releaseGroup].label;
 
 const fileIcon = (file: string) => (file.endsWith('.zip') ? 'folder_zip' : file.endsWith('.img') ? 'deployed_code' : 'description');
 const curatedIcon = (kind: string) =>
@@ -141,6 +146,12 @@ const curatedIcon = (kind: string) =>
       href: `/projects/android/${device.id}/${category}/`,
       icon: info.icon,
       transitionName: vtName('crumb-cat', device.id, category),
+    },
+    {
+      label: releaseGroupLabel,
+      href: `/projects/android/${device.id}/${category}/group/${releaseGroup}/`,
+      icon: prerelease ? 'science' : info.icon,
+      transitionName: vtName('crumb-cat-group', device.id, category, releaseGroup),
     },
   ]}
   searchTitle={`${title}${title.toLowerCase().includes(info.singular.toLowerCase()) ? '' : ` ${info.singular}`} for ${deviceBrand} ${name}`}

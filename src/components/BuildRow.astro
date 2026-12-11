@@ -13,9 +13,10 @@ import { url, vtName } from '../lib/url';
 interface Props {
   build: Build;
   latest?: boolean;
+  showDevice?: string;
 }
 
-const { build, latest } = Astro.props;
+const { build, latest = false, showDevice } = Astro.props;
 const { title, subtitle, prerelease, publishedAt, tag, device, category } = build.data;
 const asset = primaryAsset(build);
 const leadShape = prerelease ? morphStyle('Clover4Leaf', 'Gem') : morphStyle('Cookie9Sided', 'Sunny');
@@ -26,6 +27,7 @@ const brandLabel = releaseBrandMeta[brand].label;
 <li
   class="build-row state morph-host"
   data-channel={prerelease ? 'test' : 'official'}
+  data-device={device}
   data-brand={brand}
   data-filter-value={prerelease ? 'test' : 'official'}
   style={`view-transition-name: ${vtName('build', device, category, tag)}`}
@@ -42,6 +44,7 @@ const brandLabel = releaseBrandMeta[brand].label;
         <ReleaseLogo brand={brand} size="chip" />
         {brandLabel}
       </span>
+      {showDevice && <span class="device-chip">{showDevice}</span>}
       <span>{formatDate(publishedAt)}</span>
       {
         asset &&
@@ -54,8 +57,8 @@ const brandLabel = releaseBrandMeta[brand].label;
     </p>
   </div>
   <div class="trail" aria-hidden="true">
-    <span class:list={['status-pill', prerelease ? 'is-test' : latest ? 'is-latest' : 'is-official']}>
-      <Icon name={prerelease ? 'science' : latest ? 'bolt' : 'verified'} fill />
+    <span class:list={['status-pill', prerelease ? 'is-test' : latest ? 'is-latest' : 'is-older']}>
+      <Icon name={prerelease ? 'science' : latest ? 'bolt' : 'history'} fill />
     </span>
     <Icon name="arrow_forward" class="row-arrow" />
   </div>
@@ -136,9 +139,10 @@ const brandLabel = releaseBrandMeta[brand].label;
     transition: scale var(--spring-fast-spatial);
   }
 
-  .status-pill.is-official {
-    background-color: var(--md-sys-color-tertiary-container);
-    color: var(--md-sys-color-on-tertiary-container);
+  .status-pill.is-official,
+  .status-pill.is-older {
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface-variant);
   }
 
   .status-pill.is-latest {
@@ -201,6 +205,16 @@ const brandLabel = releaseBrandMeta[brand].label;
     color: var(--md-sys-color-on-surface-variant);
   }
 
+  .device-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--type-label-m-em);
+  }
+
   .brand-chip {
     display: inline-flex;
     align-items: center;
@@ -237,7 +251,7 @@ const brandLabel = releaseBrandMeta[brand].label;
   }
 
   .build-row:has(.title:focus-visible) {
-    outline: 3px solid var(--md-sys-color-primary-fixed);
+    outline: 3px solid var(--md-sys-color-focus-ring);
     outline-offset: 2px;
   }
 

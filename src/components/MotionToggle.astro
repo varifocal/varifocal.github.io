@@ -4,101 +4,133 @@
 import Icon from './Icon.astro';
 
 /**
- * Cycles the M3 motion scheme between Expressive (default), Standard, Lite,
- * and Auto. Persisted in localStorage and applied before paint by SharedHead.
+ * Cycles the M3 motion scheme between Auto (default smart potato detection),
+ * Expressive, Standard, and Lite. Manual overrides are persisted in
+ * localStorage and never overwritten by the live FPS probe.
  */
 ---
 
 <button class="btn btn-outlined square motion-toggle" type="button" data-motion-toggle>
-  <Icon name="animation" data-motion-icon />
-  <span>Motion: <span data-motion-label>Expressive</span></span>
+  <Icon name="motion_photos_auto" data-motion-icon />
+  <span>Motion: <span data-motion-label>Auto</span></span>
 </button>
 
 <script>
-  const root = document.documentElement;
-  const order = ['expressive', 'standard', 'lite', 'auto'] as const;
-  type Pref = (typeof order)[number];
-  const labels: Record<Pref, string> = {
-    expressive: 'Expressive',
-    standard: 'Standard',
-    lite: 'Lite',
-    auto: 'Auto',
-  };
-  const icons: Record<Pref, string> = {
-    expressive: 'animation',
-    standard: 'bolt',
-    lite: 'motion_photos_off',
-    auto: 'motion_photos_auto',
-  };
+  const win = window as Window & { __vfMotionBound?: boolean };
+  if (!win.__vfMotionBound) {
+    win.__vfMotionBound = true;
 
-  const current = (): Pref => {
-    const raw = root.dataset.motionPref;
-    const pref = (raw === 'full' ? 'expressive' : raw) as Pref | undefined;
-    return pref && order.includes(pref) ? pref : 'expressive';
-  };
+    const root = document.documentElement;
+    const order = ['auto', 'expressive', 'standard', 'lite'] as const;
+    type Pref = (typeof order)[number];
 
-  function apply(pref: Pref) {
-    root.dataset.motionPref = pref;
-    root.dataset.motion = pref === 'auto' ? (root.dataset.motionAuto ?? 'expressive') : pref;
-    try {
-      if (pref === 'expressive') localStorage.removeItem('motion');
-      else localStorage.setItem('motion', pref);
-    } catch {
-      // Private browsing can block storage, the choice then lasts for this page.
-    }
-    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]')) {
-      const mode = root.dataset.motion ?? 'expressive';
-      button.dataset.scheme = pref;
-      button.classList.toggle('square', pref !== 'auto');
-      button.querySelector('[data-motion-label]')!.textContent = labels[pref];
-      button.querySelector('[data-motion-icon]')!.textContent = icons[pref];
-      button.title = pref === 'auto' ? `Picked for this device: ${mode} motion` : `M3 ${labels[pref]} motion scheme`;
-    }
-  }
+    const labels: Record<Pref, string> = {
+      auto: 'Auto',
+      expressive: 'Expressive',
+      standard: 'Standard',
+      lite: 'Lite',
+    };
 
-  apply(current());
+    const icons: Record<Pref, string> = {
+      auto: 'motion_photos_auto',
+      expressive: 'animation',
+      standard: 'bolt',
+      lite: 'motion_photos_off',
+    };
 
-  document.querySelectorAll('[data-motion-toggle]').forEach((button) =>
-    button.addEventListener('click', () => {
-      apply(order[(order.indexOf(current()) + 1) % order.length]!);
-    }),
-  );
+    const current = (): Pref => {
+      const raw = root.dataset.motionPref;
+      const pref = (raw === 'full' ? 'expressive' : raw) as Pref | undefined;
+      return pref && order.includes(pref) ? pref : 'auto';
+    };
 
-  // When explicitly set to Auto, probe frame timing once per visit.
-  if (current() === 'auto' && root.dataset.motionAuto === 'expressive') {
-    let stored: string | null = null;
-    try {
-      stored = sessionStorage.getItem('motion-probe');
-    } catch {
-      stored = 'ok';
-    }
+    function apply(pref: Pref, persist = true) {
+      root.dataset.motionPref = pref;
+      const resolved = root.dataset.bare === '1' ? 'lite' : pref === 'auto' ? (root.dataset.motionAuto ?? 'expressive') : pref;
+      root.dataset.motion = resolved;
 
-    if (!stored) {
-      const gaps: number[] = [];
-      let last = 0;
-      const sample = (now: number) => {
-        if (last) gaps.push(now - last);
-        last = now;
-        if (gaps.length < 60) {
-          requestAnimationFrame(sample);
-          return;
-        }
-        gaps.sort((a, b) => a - b);
-        const median = gaps[gaps.length >> 1]!;
-        const slow = median > 34;
+      if (persist) {
         try {
-          sessionStorage.setItem('motion-probe', slow ? 'slow' : 'ok');
+          if (pref === 'auto') localStorage.removeItem('motion');
+          else localStorage.setItem('motion', pref);
         } catch {
-          // Nothing to remember it in.
+          // Private browsing storage block
         }
-        if (slow) {
-          root.dataset.motionAuto = 'lite';
-          apply('auto');
+      }
+
+      const reason = root.dataset.motionReason || 'capable';
+      for (const button of document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]')) {
+        button.dataset.scheme = pref;
+        button.classList.toggle('square', pref !== 'auto');
+        const labelEl = button.querySelector('[data-motion-label]');
+        const iconEl = button.querySelector('[data-motion-icon]');
+        if (labelEl) {
+          labelEl.textContent = pref === 'auto' ? `Auto (${labels[resolved as Pref] ?? resolved})` : labels[pref];
         }
+        if (iconEl) iconEl.textContent = icons[pref];
+        button.title =
+          pref === 'auto'
+            ? `Smart detection picked ${resolved} motion (${reason})`
+            : `Manual override: M3 ${labels[pref]} motion`;
+      }
+    }
+
+    apply(current(), false);
+
+    document.addEventListener('click', (event) => {
+      const btn = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-motion-toggle]');
+      if (!btn) return;
+      const next = order[(order.indexOf(current()) + 1) % order.length]!;
+      apply(next, true);
+    });
+
+    // Lightweight live FPS & jank probe (runs once per session, never overrides manual prefs)
+    let storedTier: string | null = null;
+    try {
+      storedTier = sessionStorage.getItem('vf-fps-tier');
+    } catch {
+      storedTier = 'ok';
+    }
+
+    if (!storedTier && root.dataset.bare !== '1') {
+      const runProbe = () => {
+        if (document.visibilityState !== 'visible') return;
+        const gaps: number[] = [];
+        let last = 0;
+
+        const sample = (now: number) => {
+          if (document.visibilityState !== 'visible') return;
+          if (last) gaps.push(now - last);
+          last = now;
+          if (gaps.length < 24) {
+            requestAnimationFrame(sample);
+            return;
+          }
+          const sorted = [...gaps].sort((a, b) => a - b);
+          const median = sorted[sorted.length >> 1] ?? 16;
+          const jankRatio = gaps.filter((g) => g > 34).length / gaps.length;
+
+          const tier = median > 34 || jankRatio > 0.35 ? 'lite' : median > 22 || jankRatio > 0.2 ? 'standard' : 'ok';
+          try {
+            sessionStorage.setItem('vf-fps-tier', tier);
+          } catch {}
+
+          if (tier === 'lite' && root.dataset.motionAuto !== 'lite') {
+            root.dataset.motionAuto = 'lite';
+            root.dataset.motionReason = `low-fps (~${Math.round(1000 / median)}fps)`;
+            if (current() === 'auto') apply('auto', false);
+          } else if (tier === 'standard' && root.dataset.motionAuto === 'expressive') {
+            root.dataset.motionAuto = 'standard';
+            root.dataset.motionReason = `mid-fps (~${Math.round(1000 / median)}fps)`;
+            if (current() === 'auto') apply('auto', false);
+          }
+        };
+
+        requestAnimationFrame(sample);
       };
-      const begin = () => requestAnimationFrame(sample);
-      if (document.readyState === 'complete') begin();
-      else addEventListener('load', begin, { once: true });
+
+      if (document.readyState === 'complete') window.setTimeout(runProbe, 350);
+      else window.addEventListener('load', () => window.setTimeout(runProbe, 350), { once: true });
     }
   }
 </script>

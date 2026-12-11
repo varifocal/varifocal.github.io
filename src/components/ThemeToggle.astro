@@ -1,0 +1,152 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+
+/**
+ * Material 3 Expressive theme switcher (Dark / Light / Auto).
+ * Uses inline Material Symbols Rounded SVGs so we don't bloat the icon font subset.
+ * Persists to localStorage under `vf-theme` and syncs all toggles on the page.
+ */
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+{
+  compact ? (
+    <button
+      class="btn btn-icon btn-m btn-standard theme-toggle-btn"
+      type="button"
+      aria-label="Switch color theme"
+      title="Theme: Dark"
+      data-theme-toggle
+    >
+      <span class="theme-glyph" aria-hidden="true" data-theme-svg>
+        <svg viewBox="0 -960 960 960" fill="currentColor" width="22" height="22">
+          <path d="M480-120q-150 0-255-105T120-480q0-150 105-255t255-105q14 0 27.5 1t26.5 3q-41 29-65.5 75.5T444-660q0 90 63 153t153 63q55 0 101-24.5t75-65.5q2 13 3 26.5t1 27.5q0 150-105 255T480-120Z" />
+        </svg>
+      </span>
+    </button>
+  ) : (
+    <button class="btn btn-outlined square theme-toggle" type="button" data-theme-toggle>
+      <span class="theme-glyph" aria-hidden="true" data-theme-svg>
+        <svg viewBox="0 -960 960 960" fill="currentColor" width="20" height="20">
+          <path d="M480-120q-150 0-255-105T120-480q0-150 105-255t255-105q14 0 27.5 1t26.5 3q-41 29-65.5 75.5T444-660q0 90 63 153t153 63q55 0 101-24.5t75-65.5q2 13 3 26.5t1 27.5q0 150-105 255T480-120Z" />
+        </svg>
+      </span>
+      <span>Theme: <span data-theme-label>Dark</span></span>
+    </button>
+  )
+}
+
+<script>
+  const win = window as Window & { __vfThemeBound?: boolean };
+  if (!win.__vfThemeBound) {
+    win.__vfThemeBound = true;
+
+    const root = document.documentElement;
+    const order = ['dark', 'light', 'auto'] as const;
+    type ThemePref = (typeof order)[number];
+
+    const labels: Record<ThemePref, string> = {
+      dark: 'Dark',
+      light: 'Light',
+      auto: 'Auto',
+    };
+
+    const svgPaths: Record<ThemePref, string> = {
+      dark: 'M480-120q-150 0-255-105T120-480q0-150 105-255t255-105q14 0 27.5 1t26.5 3q-41 29-65.5 75.5T444-660q0 90 63 153t153 63q55 0 101-24.5t75-65.5q2 13 3 26.5t1 27.5q0 150-105 255T480-120Z',
+      light:
+        'M480-280q-83 0-141.5-58.5T280-480q0-83 58.5-141.5T480-680q83 0 141.5 58.5T680-480q0 83-58.5 141.5T480-280ZM200-440H40v-80h160v80Zm720 0H760v-80h160v80ZM440-760v-160h80v160h-80Zm0 720v-160h80v160h-80ZM256-650l-101-97 57-59 96 100-52 56Zm492 496-97-101 53-55 101 97-57 59Zm-98-550 97-101 59 57-100 96-56-52ZM154-212l101-97 55 53-97 101-59-57Z',
+      auto: 'M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm40-83q119-15 199.5-104.5T800-480q0-123-80.5-212.5T520-797v634Z',
+    };
+
+    const resolveTheme = (pref: ThemePref): 'dark' | 'light' => {
+      if (pref === 'auto') {
+        return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      return pref;
+    };
+
+    const currentPref = (): ThemePref => {
+      const raw = root.dataset.themePref as ThemePref | undefined;
+      return raw && order.includes(raw) ? raw : 'dark';
+    };
+
+    const syncUi = (pref: ThemePref, resolved: 'dark' | 'light') => {
+      const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.content = resolved === 'light' ? '#fff8f7' : '#1a1313';
+      const metaScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+      if (metaScheme) metaScheme.content = resolved;
+
+      for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
+        const pathEl = btn.querySelector<SVGPathElement>('[data-theme-svg] path');
+        const labelEl = btn.querySelector<HTMLElement>('[data-theme-label]');
+        if (pathEl) pathEl.setAttribute('d', svgPaths[pref]);
+        if (labelEl) {
+          labelEl.textContent = pref === 'auto' ? `Auto (${resolved === 'light' ? 'Light' : 'Dark'})` : labels[pref];
+        }
+        const desc =
+          pref === 'auto'
+            ? `Theme: Auto (following system ${resolved} mode)`
+            : `Theme: ${labels[pref]} mode (click to switch)`;
+        btn.title = desc;
+        if (!labelEl) btn.setAttribute('aria-label', desc);
+        btn.dataset.themeState = pref;
+      }
+    };
+
+    const applyTheme = (pref: ThemePref, persist = true) => {
+      const resolved = resolveTheme(pref);
+      root.dataset.themePref = pref;
+      root.dataset.theme = resolved;
+      if (persist) {
+        try {
+          if (pref === 'dark') localStorage.removeItem('vf-theme');
+          else localStorage.setItem('vf-theme', pref);
+        } catch {
+          // Ignore private browsing storage blocks.
+        }
+      }
+      syncUi(pref, resolved);
+    };
+
+    applyTheme(currentPref(), false);
+
+    document.addEventListener('click', (event) => {
+      const btn = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-theme-toggle]');
+      if (!btn) return;
+      const next = order[(order.indexOf(currentPref()) + 1) % order.length]!;
+      applyTheme(next, true);
+    });
+
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    mq.addEventListener('change', () => {
+      if (currentPref() === 'auto') applyTheme('auto', false);
+    });
+  }
+</script>
+
+<style>
+  .theme-glyph {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--icon-size, 22px);
+    block-size: var(--icon-size, 22px);
+    transition: rotate var(--spring-fast-spatial);
+  }
+
+  .theme-toggle-btn:hover .theme-glyph,
+  .theme-toggle:hover .theme-glyph {
+    rotate: -14deg;
+  }
+
+  @media (max-width: 42rem) {
+    .theme-toggle-btn {
+      --btn-height: 44px;
+      --icon-size: 20px;
+    }
+  }
+</style>

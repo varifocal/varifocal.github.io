@@ -46,8 +46,8 @@ export default defineConfig({
         ThemeSelect: './src/components/starlight/Empty.astro',
       },
       expressiveCode: {
-        themes: ['github-dark-default'],
-        useStarlightDarkModeSwitch: false,
+        themes: ['github-dark-default', 'github-light-default'],
+        useStarlightDarkModeSwitch: true,
         useStarlightUiThemeColors: false,
         styleOverrides: {
           borderRadius: '16px',
@@ -73,4 +73,3 @@ export default defineConfig({
     }),
   ],
 });
-
