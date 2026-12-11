@@ -1,0 +1,28 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+import Default from '@astrojs/starlight/components/Sidebar.astro';
+import { stripBase } from '../../lib/url';
+
+/**
+ * Separates Docs and Blog sidebars cleanly:
+ * - Blog pages show ONLY the Blog group + Help (FAQ).
+ * - Docs pages show ONLY the Docs groups + Help (FAQ).
+ */
+const path = stripBase(Astro.url.pathname);
+const isBlog = path.startsWith('/blog/');
+const route = Astro.locals.starlightRoute;
+
+if (route && Array.isArray(route.sidebar)) {
+  route.sidebar = route.sidebar.filter((entry) => {
+    const label = entry.label.trim().toLowerCase();
+    if (label === 'help') return true;
+    if (isBlog) {
+      return label === 'blog';
+    }
+    return label !== 'blog';
+  });
+}
+---
+
+<Default />

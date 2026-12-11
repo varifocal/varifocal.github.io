@@ -42,6 +42,8 @@ export default defineConfig({
         Header: './src/components/starlight/Header.astro',
         PageFrame: './src/components/starlight/PageFrame.astro',
         PageTitle: './src/components/starlight/PageTitle.astro',
+        Pagination: './src/components/starlight/Pagination.astro',
+        Sidebar: './src/components/starlight/Sidebar.astro',
         ThemeProvider: './src/components/starlight/Empty.astro',
         ThemeSelect: './src/components/starlight/Empty.astro',
       },

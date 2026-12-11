@@ -12,64 +12,77 @@ import { url } from '../lib/url';
 
 <footer class="site-footer">
   <FooterBackdrop />
-  <div class="page">
-    <div class="stage">
-      <Wordmark />
-    </div>
+  <div class="page footer-inner">
+    <!-- Disclaimer at the very top of the footer -->
+    <p class="footer-disclaimer">
+      Flash at your own risk. Not affiliated with Samsung, Google or LineageOS.
+    </p>
 
-    <div class="top">
-      <div class="about">
-        <p>Android ROMs, Linux kernels, and open-source tools built by Varifocal — kept lean, open, and easy to flash.</p>
-      </div>
-
-      <nav class="links" aria-label="Footer">
-        <div>
-          <h2>Pages</h2>
-          <ul>
-            {
-              footerPages.map((page) => (
-                <li>
-                  <a href={url(page.href)}>{page.label}</a>
-                </li>
-              ))
-            }
-          </ul>
-        </div>
-        <div>
-          <h2>Social</h2>
-          <ul class="social">
-            {
-              socials.map((social) => (
-                <li>
-                  <a href={social.href} rel={social.icon === 'mail' ? undefined : 'me noopener'}>
-                    {social.icon === 'mail' ? <Icon name="mail" /> : <BrandIcon name={social.icon} />}
-                    <span>
-                      {social.label}
-                      <small>{social.handle}</small>
-                    </span>
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-        </div>
-      </nav>
-    </div>
-
-    <div class="bottom">
-      <div class="legal">
-        <p>Flash at your own risk. Not affiliated with Samsung, Google or LineageOS.</p>
-        <p class="license">
-          Licensed under{' '}
-          <a href={site.licenseUrl} rel="license noopener">{site.license}</a>
-          {' · '}
-          <a href={site.sourceUrl} rel="noopener">Source code</a>
-        </p>
-      </div>
-      <div class="footer-controls">
+    <!-- Motion toggle in top-left corner on the same line as the centered glitchy logo -->
+    <div class="footer-head">
+      <div class="footer-motion">
         <MotionToggle />
       </div>
+      <div class="stage">
+        <Wordmark />
+      </div>
+      <div class="footer-head-spacer" aria-hidden="true"></div>
     </div>
+
+    <!-- Neat separator line below the logo -->
+    <div class="footer-sep" aria-hidden="true"></div>
+
+    <!-- 2 horizontal rows of box-highlighted links -->
+    <nav class="footer-rows" aria-label="Footer navigation">
+      <!-- Row 1: Site pages -->
+      <ul class="footer-row footer-row-pages">
+        {
+          footerPages.map((page) => (
+            <li>
+              <a class="footer-pill state" href={url(page.href)}>
+                <span>{page.label}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <!-- Row 2: Socials + Custom SVG-boxed License & Source Code links -->
+      <ul class="footer-row footer-row-meta">
+        {
+          socials.map((social) => (
+            <li>
+              <a
+                class="footer-pill footer-social state"
+                href={social.href}
+                rel={social.icon === 'mail' ? undefined : 'me noopener'}
+              >
+                {social.icon === 'mail' ? <Icon name="mail" /> : <BrandIcon name={social.icon} />}
+                <span>{social.label}</span>
+              </a>
+            </li>
+          ))
+        }
+        <li>
+          <a class="footer-pill footer-badge-box footer-license state" href={site.licenseUrl} rel="license noopener">
+            <svg class="badge-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l7 3v5c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6l7-3z" />
+              <path d="M9.5 12l1.8 1.8 3.6-3.6" />
+            </svg>
+            <span>Licensed under {site.license}</span>
+          </a>
+        </li>
+        <li>
+          <a class="footer-pill footer-badge-box footer-source state" href={site.sourceUrl} rel="noopener">
+            <svg class="badge-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" />
+            </svg>
+            <span>Source code</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
   </div>
 </footer>
 
@@ -82,9 +95,9 @@ import { url } from '../lib/url';
     overflow: clip;
     contain: layout style;
     content-visibility: auto;
-    contain-intrinsic-size: auto 420px;
-    margin-block-start: clamp(1rem, 4vw, 3rem);
-    padding-block: clamp(9rem, 14vw, 13rem) calc(var(--toolbar-height) + 4rem);
+    contain-intrinsic-size: auto 460px;
+    margin-block-start: clamp(1.5rem, 4vw, 3rem);
+    padding-block: clamp(7rem, 11vw, 10rem) calc(var(--toolbar-height) + 4.5rem);
     color: var(--md-sys-color-on-surface-variant);
   }
 
@@ -98,134 +111,149 @@ import { url } from '../lib/url';
     background: linear-gradient(
       to bottom,
       transparent 0rem,
-      color-mix(in srgb, var(--md-sys-color-background) 45%, transparent) 2.5rem,
+      color-mix(in srgb, var(--md-sys-color-background) 48%, transparent) 2.5rem,
       var(--md-sys-color-background) 6rem,
       var(--md-sys-color-background) 100%
     );
   }
 
-  .page {
+  .footer-inner {
     position: relative;
     z-index: 1;
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .footer-disclaimer {
+    margin: 0;
+    text-align: center;
+    font: var(--type-body-s);
+    color: var(--md-sys-color-on-surface-variant);
+    opacity: 0.88;
+  }
+
+  /* 3-column symmetric row keeps glitchy Wordmark dead-center while Motion sits top-left */
+  .footer-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+  }
+
+  .footer-motion {
+    justify-self: start;
+    align-self: start;
   }
 
   .stage {
-    inline-size: 100%;
-    margin-block-end: clamp(2rem, 5vw, 3.5rem);
+    justify-self: center;
+    display: flex;
+    justify-content: center;
+    inline-size: max-content;
+    max-inline-size: 100%;
+    overflow: visible;
   }
 
-  .top {
+  .stage :global(.wordmark) {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .footer-head-spacer {
+    justify-self: end;
+  }
+
+  .footer-sep {
+    inline-size: 100%;
+    block-size: 1px;
+    background: linear-gradient(
+      to right,
+      transparent,
+      color-mix(in srgb, var(--md-sys-color-outline-variant) 75%, transparent) 15%,
+      color-mix(in srgb, var(--md-sys-color-outline-variant) 75%, transparent) 85%,
+      transparent
+    );
+  }
+
+  .footer-rows {
+    display: grid;
+    gap: 12px;
+    justify-items: center;
+  }
+
+  .footer-row {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 2.5rem 3rem;
-  }
-
-  .about {
-    max-inline-size: 30rem;
-  }
-
-  .about p {
-    position: relative;
-    font: var(--type-body-l);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .links {
-    display: flex;
-    gap: clamp(2.5rem, 8vw, 6rem);
-  }
-
-  h2 {
-    margin-block-end: 1rem;
-    font: var(--type-title-s-em);
-    color: var(--md-sys-color-on-surface);
-  }
-
-  ul {
-    display: grid;
-    gap: 4px;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  a {
+  /* Box-highlighted footer pills (transform cleanly into page transition on click) */
+  .footer-pill {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 12px;
-    padding-block: 6px;
-    font: var(--type-body-l);
+    gap: 7px;
+    min-block-size: 38px;
+    padding: 7px 14px;
+    border-radius: var(--shape-m);
+    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-low) 78%, transparent);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
     color: var(--md-sys-color-on-surface);
+    font: var(--type-label-l);
+    --icon-size: 17px;
+    text-decoration: none;
     transition:
-      color var(--spring-default-effects),
-      translate var(--spring-fast-spatial);
+      background-color var(--spring-fast-effects),
+      border-color var(--spring-fast-effects),
+      color var(--spring-fast-effects);
   }
 
-  a:hover {
-    color: var(--md-sys-color-primary);
-    translate: 4px 0;
+  .footer-pill:hover {
+    background-color: var(--md-sys-color-surface-container-high);
+    border-color: color-mix(in srgb, var(--md-sys-color-primary) 45%, var(--md-sys-color-outline-variant));
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .footer-pill:active,
+  .footer-pill:focus-visible {
+    background-color: var(--md-sys-color-secondary-container);
+    border-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  /* Custom SVG-icon compact boxes for License & Source Code */
+  .footer-badge-box {
+    background-color: var(--md-sys-color-surface-container);
+    border-color: color-mix(in srgb, var(--md-sys-color-outline) 50%, transparent);
+    font: var(--type-label-m-em);
+  }
+
+  .footer-license {
+    background-color: color-mix(in srgb, var(--md-sys-color-tertiary-container) 55%, var(--md-sys-color-surface-container));
+    color: var(--md-sys-color-on-tertiary-container);
+    border-color: color-mix(in srgb, var(--md-sys-color-tertiary) 35%, transparent);
+  }
+
+  .footer-source {
+    background-color: color-mix(in srgb, var(--md-sys-color-secondary-container) 62%, var(--md-sys-color-surface-container));
+    color: var(--md-sys-color-on-secondary-container);
+    border-color: color-mix(in srgb, var(--md-sys-color-secondary) 35%, transparent);
+  }
+
+  .badge-svg {
+    display: block;
+    inline-size: 15px;
+    block-size: 15px;
+    flex-shrink: 0;
   }
 
   .site-footer :global(:focus-visible) {
     outline-color: var(--md-sys-color-focus-ring);
-  }
-
-  .social a {
-    --icon-size: 20px;
-  }
-
-  .social span {
-    display: grid;
-    min-inline-size: 0;
-  }
-
-  small {
-    font: var(--type-label-s);
-    color: var(--md-sys-color-on-surface-variant);
-    overflow-wrap: anywhere;
-  }
-
-  .bottom {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem 2rem;
-    margin-block-start: 3rem;
-    padding-block-start: 2rem;
-    border-block-start: 1px solid var(--md-sys-color-outline-variant);
-  }
-
-  .legal {
-    display: grid;
-    gap: 4px;
-  }
-
-  .bottom p {
-    font: var(--type-body-s);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .license a {
-    display: inline;
-    padding: 0;
-    font: inherit;
-    color: var(--md-sys-color-on-surface);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  .license a:hover {
-    color: var(--md-sys-color-primary);
-    translate: none;
-  }
-
-  .footer-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
   }
 
   .site-footer :global(.motion-toggle) {
@@ -238,23 +266,42 @@ import { url } from '../lib/url';
     --btn-border: var(--md-sys-color-primary);
   }
 
-  @media (max-width: 40rem) {
+  /* Mobile: keep Varifocal logo full size, give footer taller generous height */
+  @media (max-width: 52rem) {
     .site-footer {
-      padding-block: clamp(6rem, 12vw, 8.5rem) calc(var(--toolbar-height) + 3.5rem);
+      min-block-size: 32rem;
+      padding-block: 5.5rem calc(var(--toolbar-height) + 6.5rem);
     }
 
-    .top {
-      gap: 2rem;
+    .footer-inner {
+      gap: 1.75rem;
     }
 
-    .links {
-      flex-wrap: wrap;
-      gap: 2rem 3rem;
+    .footer-head {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      gap: 1.25rem;
     }
 
-    .bottom {
-      margin-block-start: 2rem;
-      padding-block-start: 1.5rem;
+    .footer-motion {
+      justify-self: start;
+    }
+
+    .footer-head-spacer {
+      display: none;
+    }
+
+    .stage {
+      inline-size: 100%;
+    }
+
+    .stage :global(.wordmark) {
+      font-size: clamp(3.4rem, 15.5vw, 5.2rem);
+    }
+
+    .footer-rows {
+      gap: 14px;
+      padding-block-start: 0.5rem;
     }
   }
 </style>

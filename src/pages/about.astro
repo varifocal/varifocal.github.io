@@ -11,7 +11,7 @@ import { categories } from '../lib/categories';
 import { buildPath, getBuilds, getDevices, getEnrichedProjects, getPortfolio } from '../lib/data';
 import { formatDate, plural } from '../lib/format';
 import { orgInfo } from '../lib/projects';
-import { morphStyle } from '../lib/shapes';
+import { morphStyle, shapePath } from '../lib/shapes';
 import { socials } from '../lib/site';
 import { url } from '../lib/url';
 
@@ -60,11 +60,14 @@ const langColors = [
     >
       <div class="id-main">
         <a class="pfp morph-host" href={profile.htmlUrl} aria-label="Vari on GitHub">
-          <span
-            class="pfp-ring morph"
-            style={`${morphStyle('Cookie12Sided', 'Sunny')}; --spin: 18s`}
-            aria-hidden="true"></span>
-          <span class="pfp-frame">
+          <svg class="pfp-clip-defs" width="0" height="0" aria-hidden="true" focusable="false">
+            <defs>
+              <clipPath id="vf-pfp-wavy-clip" clipPathUnits="objectBoundingBox">
+                <path d={shapePath('Cookie12Sided')} />
+              </clipPath>
+            </defs>
+          </svg>
+          <span class="pfp-frame morph" style={`${morphStyle('Cookie12Sided', 'Sunny')}; --spin: 0s`}>
             <Avatar />
             <img
               class="pfp-photo"
@@ -108,6 +111,12 @@ const langColors = [
             </li>
           ))
         }
+        <li>
+          <a class="btn social state" href={url('/support/')}>
+            <Icon name="support_agent" />
+            <span>Support</span>
+          </a>
+        </li>
       </ul>
     </header>
 
@@ -121,26 +130,35 @@ const langColors = [
       </div>
 
       <ul class="ethos-grid">
-        <li class="ethos-card">
-          <span class="ethos-icon icon-primary" aria-hidden="true"><Icon name="smartphone" fill /></span>
-          <div class="ethos-copy">
-            <h3>Old budget phones</h3>
-            <p>The Galaxy A12 and M12 (Exynos 850) still work fine once Samsung stops sending updates. I build Android 17 ROMs and Linux 4.19 kernels for them so they don't get thrown out.</p>
-          </div>
+        <li>
+          <a class="ethos-card state" href={url('/projects/android/')}>
+            <span class="ethos-icon icon-primary" aria-hidden="true"><Icon name="smartphone" fill /></span>
+            <div class="ethos-copy">
+              <h3>Old budget phones</h3>
+              <p>The Galaxy A12 and M12 (Exynos 850) still work fine once Samsung stops sending updates. I build Android 17 ROMs and Linux 4.19 kernels for them so they don't get thrown out.</p>
+            </div>
+            <Icon name="arrow_forward" class="ethos-arrow" />
+          </a>
         </li>
-        <li class="ethos-card">
-          <span class="ethos-icon" aria-hidden="true"><Icon name="deployed_code" fill /></span>
-          <div class="ethos-copy">
-            <h3>Everything's public</h3>
-            <p>Device trees, vendor lists, kernel defconfigs, flashing guides. All of it is on GitHub, so you can read it, fork it or ship it without redoing the groundwork.</p>
-          </div>
+        <li>
+          <a class="ethos-card state" href={orgInfo['a12s-dev'].href} rel="noopener noreferrer">
+            <span class="ethos-icon" aria-hidden="true"><Icon name="deployed_code" fill /></span>
+            <div class="ethos-copy">
+              <h3>Everything's public</h3>
+              <p>Device trees, vendor lists, kernel defconfigs, flashing guides. All of it is on GitHub, so you can read it, fork it or ship it without redoing the groundwork.</p>
+            </div>
+            <Icon name="arrow_outward" class="ethos-arrow" />
+          </a>
         </li>
-        <li class="ethos-card">
-          <span class="ethos-icon" aria-hidden="true"><Icon name="bolt" fill /></span>
-          <div class="ethos-copy">
-            <h3>Details</h3>
-            <p>SELinux policies, a virtual proximity debounce in the kernel, spring physics on this site. Most people will never notice any of it, and I still care about getting it right.</p>
-          </div>
+        <li>
+          <a class="ethos-card state" href={url('/blog/')}>
+            <span class="ethos-icon" aria-hidden="true"><Icon name="bolt" fill /></span>
+            <div class="ethos-copy">
+              <h3>Details</h3>
+              <p>SELinux policies, a virtual proximity debounce in the kernel, spring physics on this site. Most people will never notice any of it, and I still care about getting it right.</p>
+            </div>
+            <Icon name="arrow_forward" class="ethos-arrow" />
+          </a>
         </li>
       </ul>
     </section>
@@ -371,6 +389,35 @@ const langColors = [
               <a class="btn btn-m btn-outlined" href={url('/changelog/')}>
                 <Icon name="history" />
                 Changelog
+              </a>
+            </div>
+          </ExpandCard>
+        </li>
+        <li>
+          <ExpandCard
+            id="me-community"
+            icon="support_agent"
+            shape="SoftBurst"
+            kicker="Community & support"
+            title="Open testing & help"
+            summary="Telegram group, Discord chat, GitHub issues, and ServerHive build compute."
+            note="Good bug reports with logcat and device codename get fixed fast."
+            index={2}
+          >
+            <p class="xcard-desc">Everything is tested in the open with real Galaxy A12, M12, A13, and K8 Plus users.</p>
+            <ul class="xcard-list">
+              <li>Fastest help and early test builds on Telegram (@Varifocal)</li>
+              <li>Full flashing guides and FAQ maintained directly alongside the ROM trees</li>
+              <li>Compute sponsored via ServerHive for compiling Android 17 from source</li>
+            </ul>
+            <div class="button-group">
+              <a class="btn btn-m btn-tonal" href={url('/support/')}>
+                <Icon name="support_agent" />
+                Support
+              </a>
+              <a class="btn btn-m btn-outlined" href={url('/faq/')}>
+                <Icon name="help" />
+                FAQ
               </a>
             </div>
           </ExpandCard>
@@ -690,12 +737,11 @@ const langColors = [
     scale: 0.94;
   }
 
-  .pfp-ring {
+  .pfp-clip-defs {
     position: absolute;
-    inset: -10px;
-    z-index: -1;
-    background-color: var(--md-sys-color-primary);
-    opacity: 0.42;
+    inline-size: 0;
+    block-size: 0;
+    pointer-events: none;
   }
 
   .pfp-frame {
@@ -704,8 +750,14 @@ const langColors = [
     inline-size: 100%;
     block-size: 100%;
     overflow: hidden;
-    border-radius: var(--md-sys-shape-corner-full);
+    clip-path: url(#vf-pfp-wavy-clip);
     background-color: var(--md-sys-color-surface-container-highest);
+  }
+
+  @supports (clip-path: shape(from 0% 0%, close)) {
+    .pfp-frame {
+      clip-path: var(--morph-from);
+    }
   }
 
   .pfp-frame :global(svg),
@@ -841,9 +893,22 @@ const langColors = [
     list-style: none;
   }
 
+  .ethos-arrow {
+    --icon-size: 18px;
+    color: var(--md-sys-color-on-surface-variant);
+    justify-self: end;
+    align-self: center;
+    transition: translate var(--spring-fast-spatial), color var(--spring-fast-effects);
+  }
+
+  .ethos-card:hover .ethos-arrow {
+    color: var(--md-sys-color-primary);
+    translate: 3px 0;
+  }
+
   .ethos-card {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: start;
     gap: 16px;
     padding: 20px 22px;
@@ -1152,4 +1217,19 @@ const langColors = [
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
+
+  @media (max-width: 44rem) {
+    .id-main {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 18px;
+    }
+
+    .id-copy {
+      flex: none;
+      inline-size: 100%;
+    }
+  }
+
 </style>

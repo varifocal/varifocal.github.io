@@ -1,0 +1,421 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { getDevices } from '../../lib/data';
+import { plural } from '../../lib/format';
+import { morphStyle } from '../../lib/shapes';
+import { url } from '../../lib/url';
+
+const [rawDocs, devices] = await Promise.all([
+  getCollection('docs', ({ id }) => id.startsWith('docs/')),
+  getDevices(),
+]);
+
+const deviceOrder = ['a12s', 'm12s', 'a13', 'marino'] as const;
+const deviceMeta = new Map(devices.map((d) => [d.id, d.data]));
+
+const guideOrder: Record<string, string[]> = {
+  a12s: ['before-you-flash', 'unlock-bootloader', 'install-lineageos', 'flash-kernel', 'root-and-gsi', 'updating'],
+  m12s: ['install-lineageos', 'flash-kernel'],
+  a13: ['install-lineageos', 'flash-kernel'],
+  marino: ['root-and-twrp', 'install-gsi', 'troubleshooting'],
+};
+
+const iconForSlug = (slug: string): string => {
+  if (slug.includes('unlock')) return 'lock_open';
+  if (slug.includes('kernel')) return 'memory';
+  if (slug.includes('install')) return 'download';
+  if (slug.includes('before')) return 'warning';
+  if (slug.includes('updating')) return 'update';
+  if (slug.includes('root') || slug.includes('twrp')) return 'build';
+  if (slug.includes('troubleshoot')) return 'bug_report';
+  return 'menu_book';
+};
+
+interface GuideEntry {
+  slug: string;
+  href: string;
+  title: string;
+  description: string;
+  icon: string;
+}
+
+interface DeviceGroup {
+  id: string;
+  name: string;
+  sub: string;
+  downloadsHref: string;
+  guides: GuideEntry[];
+}
+
+const groups: DeviceGroup[] = deviceOrder
+  .map((devId) => {
+    const meta = deviceMeta.get(devId);
+    const matching = rawDocs
+      .filter((entry) => entry.id.startsWith(`docs/${devId}/`))
+      .map((entry) => {
+        const cleanId = entry.id.replace(/\.mdx?$/, '');
+        const shortSlug = cleanId.split('/').pop() ?? cleanId;
+        return {
+          slug: shortSlug,
+          href: `/${cleanId}/`,
+          title: entry.data.title,
+          description: entry.data.description ?? '',
+          icon: iconForSlug(shortSlug),
+        };
+      });
+
+    const order = guideOrder[devId] ?? [];
+    matching.sort((a, b) => {
+      const ia = order.indexOf(a.slug);
+      const ib = order.indexOf(b.slug);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.title.localeCompare(b.title);
+    });
+
+    return {
+      id: devId,
+      name: meta ? `${meta.brand} ${meta.name}` : devId,
+      sub: meta ? `${meta.codename} · ${meta.model}` : devId,
+      downloadsHref: `/projects/android/${devId}/`,
+      guides: matching,
+    };
+  })
+  .filter((g) => g.guides.length > 0);
+
+const totalGuides = groups.reduce((acc, g) => acc + g.guides.length, 0);
+---
+
+<Base
+  title="Documentation"
+  description="Step-by-step bootloader unlock, ROM installation, custom kernel flashing, and recovery guides for Varifocal devices."
+  searchTitle="Documentation"
+  trail={[{ label: 'Docs', sub: 'Install guides', icon: 'menu_book', chip: true, transitionName: 'section-docs' }]}
+>
+  <section class="page docs-intro" style="view-transition-name: docs-hero">
+    <div class="docs-hero morph-host rise" style="--i: 0">
+      <span
+        class="hero-decor morph"
+        style={`${morphStyle('Cookie12Sided', 'SoftBurst')}; --spin: 42s`}
+        aria-hidden="true"></span>
+      <div class="hero-copy">
+        <p class="hero-kicker">Documentation · {plural(totalGuides, 'guide')}</p>
+        <h1>Install &amp; flashing guides</h1>
+        <p class="hero-lede">
+          Device-specific walkthroughs for unlocking, flashing recoveries, sideloading Android 17 ROMs, and updating
+          cleanly.
+        </p>
+      </div>
+      <div class="hero-actions button-group">
+        <a class="btn btn-m btn-filled" href={url('/docs/a12s/before-you-flash/')}>
+          <Icon name="menu_book" />
+          Start with Galaxy A12
+        </a>
+        <a class="btn btn-m btn-tonal" href={url('/faq/')}>
+          <Icon name="help" />
+          FAQ
+        </a>
+      </div>
+    </div>
+
+    <nav class="device-pills filter-pills" aria-label="Jump to device guides">
+      {
+        groups.map((g) => (
+          <a class="filter-pill state" href={`#guides-${g.id}`}>
+            <Icon name="smartphone" />
+            <span>{g.name}</span>
+            <small>{g.guides.length}</small>
+          </a>
+        ))
+      }
+      <a class="filter-pill pill-help state" href={url('/faq/')}>
+        <Icon name="help" />
+        <span>FAQ</span>
+      </a>
+    </nav>
+  </section>
+
+  <div class="page docs-groups">
+    {
+      groups.map((group, gi) => (
+        <section class="doc-group rise" id={`guides-${group.id}`} style={`--i: ${gi + 1}`} aria-labelledby={`h-${group.id}`}>
+          <header class="group-head">
+            <div class="group-title">
+              <span class="group-badge" aria-hidden="true">
+                <Icon name="smartphone" fill />
+              </span>
+              <div>
+                <h2 id={`h-${group.id}`}>{group.name}</h2>
+                <p>{group.sub}</p>
+              </div>
+            </div>
+            <a class="btn btn-xs btn-tonal" href={url(group.downloadsHref)}>
+              <Icon name="download" />
+              Downloads
+            </a>
+          </header>
+
+          <ul class="guide-grid">
+            {group.guides.map((guide) => (
+              <li>
+                <a class="guide-card state" href={url(guide.href)}>
+                  <span class="guide-icon" aria-hidden="true">
+                    <Icon name={guide.icon} />
+                  </span>
+                  <span class="guide-copy">
+                    <span class="guide-title">{guide.title}</span>
+                    {guide.description && <span class="guide-desc">{guide.description}</span>}
+                  </span>
+                  <Icon name="arrow_forward" class="guide-arrow" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+</Base>
+
+<style>
+  .docs-intro {
+    display: grid;
+    gap: 16px;
+    padding-block: clamp(1.25rem, 3.5vw, 2.25rem) 1.25rem;
+  }
+
+  .docs-hero {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px 24px;
+    padding: clamp(22px, 4vw, 38px);
+    border-radius: var(--shape-xxl);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    overflow: hidden;
+  }
+
+  .hero-decor {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: -38%;
+    inset-inline-end: -8%;
+    inline-size: min(24rem, 56%);
+    aspect-ratio: 1;
+    background-color: var(--md-sys-color-primary);
+    opacity: 0.2;
+    pointer-events: none;
+  }
+
+  .hero-copy {
+    display: grid;
+    gap: 8px;
+    max-inline-size: 38rem;
+  }
+
+  .hero-kicker {
+    font: var(--type-label-l-em);
+    color: var(--md-sys-color-on-primary-container);
+    opacity: 0.85;
+  }
+
+  .docs-hero h1 {
+    font: var(--type-display-s-em);
+    color: var(--md-sys-color-on-primary-container);
+    text-wrap: balance;
+  }
+
+  .hero-lede {
+    font: var(--type-body-l);
+    color: var(--md-sys-color-on-primary-container);
+    opacity: 0.9;
+  }
+
+  .hero-actions {
+    flex-shrink: 0;
+  }
+
+  .docs-hero .btn-filled {
+    --btn-bg: var(--md-sys-color-primary);
+    --btn-fg: var(--md-sys-color-on-primary);
+  }
+
+  .docs-hero .btn-tonal {
+    --btn-bg: color-mix(in srgb, var(--md-sys-color-on-primary-container) 14%, transparent);
+    --btn-fg: var(--md-sys-color-on-primary-container);
+  }
+
+  .device-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+    font: var(--type-label-l);
+    --icon-size: 16px;
+    transition:
+      background-color var(--spring-fast-effects),
+      border-color var(--spring-fast-effects);
+  }
+
+  .filter-pill:hover {
+    background-color: var(--md-sys-color-surface-container-high);
+    border-color: var(--md-sys-color-outline);
+  }
+
+  .filter-pill small {
+    font: var(--type-label-s);
+    color: var(--md-sys-color-on-surface-variant);
+    padding: 1px 7px;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-highest);
+  }
+
+  .filter-pill.pill-help {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-color: transparent;
+  }
+
+  .docs-groups {
+    display: grid;
+    gap: clamp(1.75rem, 4vw, 2.5rem);
+    padding-block: 0.75rem 2.5rem;
+  }
+
+  .doc-group {
+    display: grid;
+    gap: 14px;
+    scroll-margin-top: 5.5rem;
+  }
+
+  .group-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .group-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .group-badge {
+    display: grid;
+    place-items: center;
+    inline-size: 38px;
+    block-size: 38px;
+    border-radius: var(--shape-m);
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    --icon-size: 19px;
+    flex-shrink: 0;
+  }
+
+  .group-head h2 {
+    font: var(--type-title-l-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .group-head p {
+    font: var(--type-body-s);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .guide-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    block-size: 100%;
+    padding: 13px 15px;
+    border-radius: var(--shape-l);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
+    transition:
+      background-color var(--spring-default-effects),
+      border-color var(--spring-default-effects);
+  }
+
+  .guide-card:hover {
+    background-color: var(--md-sys-color-surface-container);
+    border-color: color-mix(in srgb, var(--md-sys-color-primary) 42%, var(--md-sys-color-outline-variant));
+  }
+
+  .guide-icon {
+    display: grid;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    border-radius: var(--shape-m);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-primary);
+    --icon-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .guide-copy {
+    display: grid;
+    gap: 2px;
+    min-inline-size: 0;
+  }
+
+  .guide-title {
+    font: var(--type-title-s-em);
+    color: var(--md-sys-color-on-surface);
+    line-height: 1.25;
+  }
+
+  .guide-desc {
+    font: var(--type-body-s);
+    color: var(--md-sys-color-on-surface-variant);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .guide-arrow {
+    --icon-size: 17px;
+    color: var(--md-sys-color-on-surface-variant);
+    transition:
+      translate var(--spring-fast-spatial),
+      color var(--spring-fast-effects);
+  }
+
+  .guide-card:hover .guide-arrow {
+    color: var(--md-sys-color-primary);
+    translate: 3px 0;
+  }
+</style>

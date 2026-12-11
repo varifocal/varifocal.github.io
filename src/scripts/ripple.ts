@@ -34,6 +34,10 @@ const RIPPLE_SELECTOR = [
   '.cl-card',
   '.result',
   '.search-chip',
+  '.footer-pill',
+  '.account-card',
+  '.guide-card',
+  '.side-link',
 ].join(', ');
 
 /** Every card, row, and interactive container across custom pages, docs, blog, and help pages. */
@@ -68,6 +72,9 @@ const SPRING_CARD_SELECTOR = [
   '.support-sponsor',
   '.support-step',
   '.blog-meta-pill',
+  '.account-card',
+  '.guide-card',
+  '.ethos-card',
 ].join(', ');
 
 /** Controls that widen slightly on press/hover and push adjacent siblings outward. */
@@ -87,6 +94,9 @@ const PUSH_CONTROL_SELECTOR = [
   '.filter-pill',
   '.search-chip',
   '.meta-tag',
+  '.footer-pill',
+  '.side-link',
+  '.toc-item-link',
 ].join(', ');
 
 /** Horizontal control groups that also get subtle pointer-fine hover neighbor nudge. */
@@ -98,6 +108,8 @@ const HOVER_NUDGE_CONTAINER_SELECTOR = [
   '.filter-pills',
   '.search-chips',
   '.meta-tags',
+  '.footer-row',
+  '.device-pills',
 ].join(', ');
 
 /** Siblings eligible to be nudged outward by an adjacent pressed/hovered control or card. */
@@ -128,6 +140,10 @@ const NUDGEABLE_SIBLING_SELECTOR = [
   '.cl-card',
   '.support-channel',
   '.support-step',
+  '.footer-pill',
+  '.account-card',
+  '.guide-card',
+  '.side-link',
   'a',
   'button',
 ].join(', ');

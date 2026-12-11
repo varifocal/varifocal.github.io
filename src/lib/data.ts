@@ -1,3 +1,4 @@
+import { detectReleaseGroup } from './brands';
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
@@ -155,7 +156,8 @@ export function androidPath(device?: string): string {
 }
 
 export function buildPath(build: Build): string {
-  return `/projects/android/${build.data.device}/${build.data.category}/${build.data.tag}/`;
+  const group = detectReleaseGroup(`${build.data.title} ${build.data.subtitle ?? ''} ${build.data.tag}`);
+  return `/projects/android/${build.data.device}/${build.data.category}/group/${group}/${build.data.tag}/`;
 }
 
 /** Deterministic URL slug for curated category files and extras. */
@@ -167,7 +169,8 @@ export function curatedSlug(name: string): string {
 }
 
 export function curatedCategoryPath(device: string, category: CategoryId, name: string): string {
-  return `/projects/android/${device}/${category}/${curatedSlug(name)}/`;
+  const group = detectReleaseGroup(name);
+  return `/projects/android/${device}/${category}/group/${group}/${curatedSlug(name)}/`;
 }
 
 export function extraFilePath(device: string, name: string): string {

@@ -4,7 +4,6 @@
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import BlogSwitch from '../../components/BlogSwitch.astro';
-import BrandIcon from '../../components/BrandIcon.astro';
 import FilterSegments from '../../components/FilterSegments.astro';
 import Icon from '../../components/Icon.astro';
 import { formatDate, plural } from '../../lib/format';
@@ -54,7 +53,6 @@ const shapes: Array<[ShapeName, ShapeName]> = [
   ['Gem', 'Sunny'],
 ];
 
-const newPostUrl = `${site.sourceUrl}/new/main/src/content/docs/blog`;
 ---
 
 <Base
@@ -151,32 +149,6 @@ const newPostUrl = `${site.sourceUrl}/new/main/src/content/docs/blog`;
         </div>
       )
     }
-
-    <aside class="contrib-card morph-host rise" style="--i: 4" aria-label="Contribute a post">
-      <div class="contrib-lead">
-        <span class="shape-icon" style={morphStyle('Clover4Leaf', 'Sunny')} aria-hidden="true">
-          <BrandIcon name="github" />
-        </span>
-        <div>
-          <p class="contrib-kicker">Open source · MDX</p>
-          <h2>Write or edit an article</h2>
-          <p class="contrib-desc">
-            Every blog post and documentation guide lives in <code>src/content/docs/</code> as an editable MDX file.
-            Propose a correction or submit a new write-up with a pull request.
-          </p>
-        </div>
-      </div>
-      <div class="contrib-actions">
-        <a class="btn btn-m btn-filled" href={newPostUrl} rel="noopener noreferrer">
-          <BrandIcon name="github" />
-          New post on GitHub
-        </a>
-        <a class="btn btn-m btn-outlined" href={url('/docs/')}>
-          <Icon name="menu_book" />
-          Browse docs
-        </a>
-      </div>
-    </aside>
   </section>
 </Base>
 

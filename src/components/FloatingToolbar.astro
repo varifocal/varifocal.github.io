@@ -26,7 +26,7 @@ const { current } = Astro.props;
       sections.map((section) => {
         const active = section.id === current;
         return (
-          <li>
+          <li data-section={section.id}>
             <a
               class:list={['item', 'state', { active }]}
               href={url(section.href)}
@@ -142,8 +142,13 @@ const { current } = Astro.props;
 
     ul {
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 2px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    li[data-section='projects'],
+    li[data-section='android'] {
+      display: none;
     }
 
     .item {
