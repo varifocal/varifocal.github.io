@@ -15,16 +15,13 @@ export default defineConfig({
   site,
   base,
   trailingSlash: 'always',
-  // Lossless whitespace removal. The default JSX-style rules drop the spaces
-  // between inline elements that sit on separate lines.
   compressHTML: true,
   markdown: {
     rehypePlugins: [rehypeTableWrap],
   },
-  prefetch: {
-    prefetchAll: true,
-    defaultStrategy: 'hover',
-  },
+  // Network-aware Speculation Rules in SharedHead.astro handles prefetching without
+  // duplicating Astro's client prefetch script or prefetching on Save-Data / potato tiers.
+  prefetch: false,
   integrations: [
     starlight({
       title: 'Varifocal',
@@ -73,4 +70,3 @@ export default defineConfig({
     }),
   ],
 });
-

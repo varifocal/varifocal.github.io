@@ -497,7 +497,7 @@ const boardConfig = {
         const img = document.createElement('img');
         img.src = shot.thumb;
         img.alt = shot.title;
-        img.loading = 'eager';
+        img.loading = 'lazy';
         img.decoding = 'async';
         const markLoaded = () => {
           frame.dataset.loaded = '1';

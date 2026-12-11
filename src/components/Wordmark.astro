@@ -58,7 +58,8 @@ const letters: [string, number, number, number, number, number, number, number][
   const GLITCH_MODES = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
 
   const isDisabled = () =>
-    document.documentElement.dataset.motion === 'lite' ||
+    document.documentElement.dataset.motion !== 'expressive' ||
+    document.documentElement.dataset.tier === 'potato' ||
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function shuffle<T>(arr: T[]): T[] {

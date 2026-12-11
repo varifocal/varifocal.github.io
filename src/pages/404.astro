@@ -17,9 +17,35 @@ const destinations = quickDestinations;
 >
   <script is:inline slot="head">
     (() => {
-      const m = location.pathname.match(/^\/(?:varifocal|o)(\/.*)?$/i);
-      if (m) {
-        location.replace((m[1] || '/') + location.search + location.hash);
+      const path = location.pathname;
+      const legacy = path.match(/^\/(?:varifocal|o)(\/.*)?$/i);
+      if (legacy) {
+        location.replace((legacy[1] || '/') + location.search + location.hash);
+        return;
+      }
+
+      // Smart Android ROM / child-route recovery:
+      // If a link points into /projects/android/.../roms/<bad-child> (or any broken
+      // child route under /projects/android/), immediately load the Custom ROM
+      // selection page instead of stranding the visitor on a 404.
+      const clean = path.replace(/\/+$/, '');
+      const romChild = clean.match(/^(\/projects\/android\/(a12s|m12s|a13|marino)\/roms)\/.+$/i);
+      if (romChild) {
+        location.replace(romChild[1].toLowerCase() + '/');
+        return;
+      }
+      const catChild = clean.match(/^(\/projects\/android\/(a12s|m12s|a13|marino)\/(kernels|recoveries|other))\/.+$/i);
+      if (catChild) {
+        location.replace(catChild[1].toLowerCase() + '/');
+        return;
+      }
+      const devChild = clean.match(/^(\/projects\/android\/(a12s|m12s|a13|marino))\/.+$/i);
+      if (devChild) {
+        location.replace(devChild[1].toLowerCase() + '/roms/');
+        return;
+      }
+      if (/^\/projects\/android\/.+/i.test(clean)) {
+        location.replace('/projects/android/');
       }
     })();
   </script>
@@ -40,9 +66,9 @@ const destinations = quickDestinations;
       </div>
 
       <p class="eyebrow">Error 404 · Not found</p>
-      <h1 class="display">Page not found.</h1>
+      <h1 class="display">Nothing here.</h1>
       <p class="lede">
-        The link may be outdated or the page may have moved. Use search or choose a section below.
+        That link might be old or something got moved around. Try searching or hop to one of the spots below.
       </p>
 
       <div class="path-pill" data-lost-path-wrap hidden>
@@ -116,7 +142,11 @@ const destinations = quickDestinations;
     const lower = rawPath.toLowerCase();
     const hints = [
       { test: /marino|k8|lenovo/, href: `${cleanBase}projects/android/marino/`, label: 'Did you mean Lenovo K8 Plus (marino)?' },
+      { test: /m12/, href: `${cleanBase}projects/android/m12s/`, label: 'Did you mean Galaxy M12 (m12s)?' },
+      { test: /a13/, href: `${cleanBase}projects/android/a13/`, label: 'Did you mean Galaxy A13 (a13)?' },
       { test: /a12|exynos|samsung/, href: `${cleanBase}projects/android/a12s/`, label: 'Did you mean Galaxy A12 (a12s)?' },
+      { test: /test|beta|pre/, href: `${cleanBase}projects/android/test/`, label: 'Looking for Test Builds?' },
+      { test: /board|photo|gallery|screen/, href: `${cleanBase}blog/board/`, label: 'Looking for the Image Board?' },
       { test: /rom|kernel|twrp|recovery|gsi|root|magisk|sukisu/, href: `${cleanBase}projects/android/`, label: 'Did you mean Android ROMs & Kernels?' },
       { test: /doc|guide|install|unlock|flash/, href: `${cleanBase}docs/`, label: 'Did you mean Install guides?' },
       { test: /project|repo|github|parfocal/, href: `${cleanBase}projects/`, label: 'Did you mean Projects?' },
