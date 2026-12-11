@@ -3,377 +3,101 @@
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 import Base from '../../../../layouts/Base.astro';
 import CategoryCard from '../../../../components/CategoryCard.astro';
-import DeviceArt from '../../../../components/DeviceArt.astro';
-import Icon from '../../../../components/Icon.astro';
 import OtherFilesPill from '../../../../components/OtherFilesPill.astro';
-import ReleaseLogo from '../../../../components/ReleaseLogo.astro';
 import SpecStrip from '../../../../components/SpecStrip.astro';
-import { detectReleaseBrand } from '../../../../lib/brands';
-import { categories, categoryIds } from '../../../../lib/categories';
-import { androidPath, buildPath, categoryRepos, getBuilds, getDevices, latestOfficial } from '../../../../lib/data';
-import { formatDate } from '../../../../lib/format';
-import { morphStyle } from '../../../../lib/shapes';
-import { url, vtName } from '../../../../lib/url';
+import { categoryIds } from '../../../../lib/categories';
+import { categoryRepos, getBuilds, getDevices, type Device } from '../../../../lib/data';
+import { vtName } from '../../../../lib/url';
 
 export async function getStaticPaths() {
   const devices = await getDevices();
-  return devices.map((device) => ({
-    params: { device: device.id },
-    props: { device, allDevices: devices },
-  }));
+  return devices.map((device) => ({ params: { device: device.id }, props: { device } }));
 }
 
-const { device, allDevices } = Astro.props;
-const allBuilds = await getBuilds(device.id);
-const builds = allBuilds;
-const recommended = latestOfficial(builds) ?? builds[0];
-const recommendedBrand = recommended
-  ? detectReleaseBrand(`${recommended.data.title} ${recommended.data.subtitle ?? ''} ${recommended.data.tag}`, recommended.data.category)
-  : null;
+interface Props {
+  device: Device;
+}
 
-const rows = categoryIds.map((id, index) => {
-  const source = device.data.categories[id];
-  const catBuilds = builds.filter((b) => b.data.category === id);
-  const newest = latestOfficial(catBuilds);
-  const hasPage = categoryRepos(source).length > 0 || source.files.length > 0;
-  const count = catBuilds.length + source.files.length;
-  const unit: 'build' | 'file' = catBuilds.length > 0 ? 'build' : 'file';
-  return {
-    id,
-    info: categories[id],
-    summary: source.summary,
-    count,
-    unit,
-    latest: newest ? `${newest.data.title} · ${formatDate(newest.data.publishedAt)}` : undefined,
-    href: hasPage ? `/projects/android/${device.id}/${id}/` : undefined,
-    index,
-  };
-});
-
-const extrasCount = device.data.extras.length;
-const siblings = allDevices.filter((d) => d.id !== device.id);
+const { device } = Astro.props;
+const { name, codename, brand, model, tagline } = device.data;
+const builds = await getBuilds(device.id);
 ---
 
 <Base
-  title={`${device.data.brand} ${device.data.name} (${device.data.codename})`}
-  description={`${device.data.tagline} Custom ROMs, kernels, recoveries, and guides for ${device.data.name}.`}
+  title={name}
+  description={`${brand} ${name} (${model}) downloads: LineageOS, custom kernels and recoveries.`}
   trail={[
+    { label: 'Projects', href: '/projects/', transitionName: 'section-projects' },
     { label: 'Android', href: '/projects/android/', transitionName: 'section-android' },
     {
-      label: device.data.name,
-      sub: device.data.codename,
+      label: name,
+      sub: codename,
       icon: 'smartphone',
       chip: true,
       transitionName: vtName('device', device.id),
     },
   ]}
+  searchTitle={`${brand} ${name} (${codename})`}
 >
-  <div class="page dev-page">
-    <header
-      class="card dev-hero morph-host rise"
-      style={`--i: 0; view-transition-name: ${vtName('device-card', device.id)}`}
-    >
-      <span
-        class="dev-decor morph"
-        style={`${morphStyle('Cookie9Sided', 'SoftBurst')}; --spin: 42s`}
-        aria-hidden="true"></span>
+  <section class="page intro" style={`view-transition-name: ${vtName('device-hero', device.id)}`}>
+    <h1 class="display">{name}</h1>
+    <p class="lede">Choose a download category below.</p>
+    <p class="note">{tagline}</p>
+  </section>
 
-      <div class="dev-hero-grid">
-        <div class="dev-copy">
-          <p class="eyebrow">
-            {device.data.brand} · {device.data.model} · <code>{device.data.codename}</code>
-          </p>
-          <h1 class="display">{device.data.name}</h1>
-          <p class="lede">{device.data.tagline}</p>
-
-          <div class="dev-actions button-group">
-            <a class="btn btn-m btn-filled state" href={url(device.data.guide)}>
-              <Icon name="menu_book" />
-              Install guide
-            </a>
-            <a class="btn btn-m btn-tonal state" href={device.data.source} target="_blank" rel="noopener noreferrer">
-              <Icon name="code" />
-              Device source
-            </a>
-          </div>
-        </div>
-
-        <div class="dev-art-wrap" aria-hidden="true">
-          <DeviceArt device={device.id} />
-        </div>
-      </div>
-    </header>
-
-    {
-      recommended && recommendedBrand && (
-        <section class="recommended card state rise" style="--i: 1" aria-label="Latest recommended build">
-          <div class="rec-lead">
-            <ReleaseLogo brand={recommendedBrand} size="card" />
-            <div class="rec-copy">
-              <span class="rec-kicker">{recommended.data.prerelease ? 'Latest test build' : 'Latest release'} · {categories[recommended.data.category].title}</span>
-              <h2 class="rec-title">
-                <a class="stretch" href={url(buildPath(recommended))}>
-                  {recommended.data.title}
-                </a>
-              </h2>
-              <p class="rec-meta">
-                {formatDate(recommended.data.publishedAt)} · Tag <code>{recommended.data.tag}</code>
-              </p>
-            </div>
-          </div>
-          <span class="btn btn-m btn-filled rec-cta" aria-hidden="true">
-            Get build
-            <Icon name="arrow_forward" />
-          </span>
-        </section>
-      )
-    }
-
-    {device.data.specs && <SpecStrip device={device} />}
-
-    <section class="section-block" aria-labelledby="cats-heading">
-      <div class="section-head">
-        <h2 id="cats-heading">Downloads</h2>
-        <p class="section-sub">Pick what you need for your {device.data.name} — ROMs, recoveries, or kernels.</p>
-      </div>
-
-      <div class="cat-grid">
-        {
-          rows.map((row) => (
-            <CategoryCard
-              href={row.href}
-              title={row.info.title}
-              summary={row.summary}
-              icon={row.info.icon}
-              shape={row.info.shape}
-              count={row.count}
-              unit={row.unit}
-              latest={row.latest}
-              role={row.info.role}
-              transitionName={vtName('cat-card', device.id, row.id)}
-              index={row.index + 1}
-            />
-          ))
-        }
-      </div>
-
-      {extrasCount > 0 && <OtherFilesPill device={device.id} count={extrasCount} />}
-    </section>
-
-    <nav class="sibling-bar" aria-label="Switch to another supported device">
-      <span class="sibling-label">Other devices:</span>
-      <div class="sibling-pills">
-        {
-          siblings.map((other) => (
-            <a class="sibling-pill state" href={url(androidPath(other.id))}>
-              <Icon name="smartphone" />
-              <span>{other.data.name}</span>
-              <code>{other.data.codename}</code>
-            </a>
-          ))
-        }
-      </div>
-    </nav>
-  </div>
+  <section class="page stack" aria-label="Downloads">
+    <ul class="push-grid push-stretch" style="--push-basis: 17rem; --push-gap: 20px">
+      {
+        categoryIds.map((category, i) => {
+          const source = device.data.categories[category];
+          const count = builds.filter((build) => build.data.category === category).length + source.files.length;
+          return (
+            <li class="rise" style={`--i: ${i}`}>
+              <CategoryCard
+                device={device.id}
+                category={category}
+                summary={source.summary}
+                count={count}
+                available={categoryRepos(source).length > 0 || source.files.length > 0}
+              />
+            </li>
+          );
+        })
+      }
+    </ul>
+    <div class="rise" style="--i: 3">
+      <OtherFilesPill
+        device={device.id}
+        count={device.data.extras.length}
+        folders={[...new Set(device.data.extras.map((e) => `${e.folder}/`))]}
+      />
+    </div>
+    <div class="rise" style="--i: 4">
+      <SpecStrip device={device} />
+    </div>
+  </section>
 </Base>
 
 <style>
-  .dev-page {
-    display: grid;
-    gap: 24px;
-    padding-block: 16px 32px;
-  }
-
-  .dev-hero {
+  .intro {
     view-transition-class: morph;
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    padding: clamp(22px, 4vw, 40px);
-    border-radius: var(--shape-xxl);
-    background-color: var(--md-sys-color-surface-container);
-    border: 1px solid var(--md-sys-color-outline-variant);
-  }
-
-  .dev-decor {
-    position: absolute;
-    z-index: -1;
-    inset-block-start: -36%;
-    inset-inline-end: -10%;
-    inline-size: min(24rem, 60%);
-    aspect-ratio: 1;
-    background-color: var(--md-sys-color-primary-container);
-    opacity: 0.25;
-    pointer-events: none;
-  }
-
-  .dev-hero-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 20px 28px;
+    gap: 12px;
+    padding-block: clamp(1.5rem, 4vw, 2.5rem) clamp(2rem, 4vw, 2.5rem);
   }
 
-  .dev-copy {
-    display: grid;
-    gap: 10px;
-    min-inline-size: 0;
+  .intro h1 {
+    margin-block-start: 8px;
   }
 
-  .dev-actions {
-    margin-block-start: 6px;
-  }
-
-  .dev-art-wrap {
-    inline-size: clamp(7rem, 16vw, 11rem);
-  }
-
-  .recommended {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 18px 22px;
-    border-radius: var(--shape-xl);
-    background-color: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
-  }
-
-  .rec-lead {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-inline-size: 0;
-    flex: 1 1 16rem;
-  }
-
-  .rec-copy {
-    display: grid;
-    gap: 2px;
-    min-inline-size: 0;
-  }
-
-  .rec-kicker {
-    font: var(--type-label-m-em);
-    opacity: 0.86;
-  }
-
-  .rec-title {
-    font: var(--type-title-l-em);
-    color: inherit;
-    overflow-wrap: anywhere;
-  }
-
-  .rec-meta {
-    font: var(--type-body-s);
-    opacity: 0.86;
-  }
-
-  .rec-cta {
-    pointer-events: none;
-    flex-shrink: 0;
-  }
-
-  .section-block {
-    display: grid;
-    gap: 14px;
-  }
-
-  .section-head {
-    display: grid;
-    gap: 4px;
-    padding-inline: 4px;
-  }
-
-  .section-head h2 {
-    font: var(--type-headline-m-em);
-    letter-spacing: var(--track-headline);
-  }
-
-  .section-sub {
+  .note {
     font: var(--type-body-m);
     color: var(--md-sys-color-on-surface-variant);
+    opacity: 0.8;
   }
 
-  .cat-grid {
+  .stack {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    gap: 14px;
-  }
-
-  .sibling-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 14px;
-    padding: 14px 18px;
-    border-radius: var(--shape-xl);
-    background-color: var(--md-sys-color-surface-container-low);
-    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
-  }
-
-  .sibling-label {
-    font: var(--type-label-l-em);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .sibling-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .sibling-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-block-size: 40px;
-    padding: 0 14px;
-    border-radius: var(--shape-full);
-    background-color: var(--md-sys-color-surface-container-high);
-    color: var(--md-sys-color-on-surface);
-    font: var(--type-label-l);
-    --icon-size: 16px;
-    transition: background-color var(--spring-fast-effects);
-  }
-
-  .sibling-pill:hover {
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
-  }
-
-  .sibling-pill code {
-    font-size: 0.78rem;
-    opacity: 0.78;
-  }
-
-  @media (max-width: 42rem) {
-    .dev-hero {
-      padding: 20px 18px;
-      border-radius: var(--shape-xl);
-    }
-
-    .dev-hero-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .dev-art-wrap {
-      display: none;
-    }
-
-    .dev-actions {
-      inline-size: 100%;
-    }
-
-    .dev-actions .btn {
-      flex: 1 1 auto;
-    }
-
-    .rec-cta {
-      inline-size: 100%;
-    }
+    gap: 24px;
   }
 </style>

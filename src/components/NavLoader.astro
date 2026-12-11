@@ -1,115 +1,119 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+import LoadingIndicator from './LoadingIndicator.astro';
+
 /**
- * Top navigation progress bar + organic button-to-page transition fallback.
- *
- * Hardcoded route-pair transitions are handled natively by SharedHead.astro via
- * `pageswap`/`pagereveal` + `view-transition-types`. NavLoader only tags a
- * clicked link with `vf-btn-page` when no hardcoded transition exists (or when
- * the element explicitly opts into `data-vt-organic`).
+ * Shows a contained loading indicator under the top bar when following a
+ * link takes longer than 300ms. Fast navigations never see it.
  */
-const baseUrl = import.meta.env.BASE_URL;
 ---
 
-<div class="nav-loader" data-nav-loader data-base-url={baseUrl} aria-hidden="true">
-  <span class="nav-loader-bar"></span>
+<div class="nav-loader" data-nav-loader hidden>
+  <LoadingIndicator contained label="Loading page" />
 </div>
 
 <script>
-  import { resolveTransitionType } from '../lib/transitions';
+  import { initDocsMotion } from '../scripts/docs-motion';
+  import { initRipples } from '../scripts/ripple';
+  initRipples();
+  initDocsMotion();
 
   const loader = document.querySelector<HTMLElement>('[data-nav-loader]');
-  const baseUrl = loader?.dataset.baseUrl || '/';
   let timer = 0;
+  let pendingMorphEl: HTMLElement | null = null;
+  let pendingMorphAt = 0;
 
-  const hideLoader = () => {
+  const isReducedMotion = () =>
+    document.documentElement.dataset.motion === 'lite' ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const hide = () => {
     clearTimeout(timer);
-    if (loader) loader.removeAttribute('data-active');
+    if (loader) loader.hidden = true;
   };
 
-  window.addEventListener('pageshow', hideLoader);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') hideLoader();
-  });
-
   document.addEventListener('click', (event) => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-      return;
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a');
+    if (!link || link.target || link.hasAttribute('download')) return;
+
+    const to = new URL(link.href, location.href);
+    if (to.origin !== location.origin) return;
+    if (to.pathname === location.pathname && to.search === location.search) return;
+
+    // Record clicked internal button/link for button-to-page ViewTransition morph
+    // if it is not inside persistent chrome and does not already carry a dedicated VT name.
+    pendingMorphEl = null;
+    if (!isReducedMotion() && !link.closest('.top-bar, .floating-toolbar')) {
+      const ownVt = getComputedStyle(link).getPropertyValue('view-transition-name').trim();
+      const hasNamedRelative =
+        link.closest('[style*="view-transition-name"]') || link.querySelector('[style*="view-transition-name"]');
+      if ((!ownVt || ownVt === 'none') && !hasNamedRelative) {
+        pendingMorphEl = link;
+        pendingMorphAt = performance.now();
+      }
     }
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const link = target.closest('a[href]');
-    if (!(link instanceof HTMLAnchorElement)) return;
-    if (link.target && link.target !== '_self') return;
-    if (link.hasAttribute('download')) return;
 
-    let dest: URL;
-    try {
-      dest = new URL(link.href, location.href);
-    } catch {
-      return;
-    }
-    if (dest.origin !== location.origin) return;
-    if (dest.pathname === location.pathname && dest.search === location.search) return;
-
-    // Show subtle top progress bar only if navigation takes longer than 180ms
-    clearTimeout(timer);
-    timer = window.setTimeout(() => {
-      if (loader) loader.setAttribute('data-active', '1');
-    }, 180);
-
-    // Organic button-to-page fallback: ONLY when no hardcoded route transition applies
-    // (or when explicitly opted-in via data-vt-organic), and not in lite mode.
-    if (document.documentElement.dataset.motion === 'lite') return;
-    const explicitOrganic = link.hasAttribute('data-vt-organic');
-    const transitionType = resolveTransitionType(location.pathname, dest.pathname, baseUrl);
-    if ((explicitOrganic || transitionType === 'organic') && !link.style.viewTransitionName) {
-      link.style.viewTransitionName = 'vf-btn-page';
-      window.setTimeout(() => {
-        if (link.style.viewTransitionName === 'vf-btn-page') {
-          link.style.viewTransitionName = '';
-        }
-      }, 900);
+    if (loader) {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => (loader.hidden = false), 300);
     }
   });
+
+  // Outgoing page: assign view-transition-name to the clicked button right before snapshot
+  window.addEventListener('pageswap', (event) => {
+    const vt = (event as Event & { viewTransition?: { finished: Promise<void> } }).viewTransition;
+    if (!vt || !pendingMorphEl || !pendingMorphEl.isConnected) return;
+    if (performance.now() - pendingMorphAt > 2000) return;
+
+    const el = pendingMorphEl;
+    pendingMorphEl = null;
+    el.style.setProperty('view-transition-name', 'vf-btn-page');
+    el.style.setProperty('view-transition-class', 'btn-page');
+    try {
+      sessionStorage.setItem('vf-btn-page', '1');
+    } catch {}
+    vt.finished
+      .catch(() => {})
+      .finally(() => {
+        el.style.removeProperty('view-transition-name');
+        el.style.removeProperty('view-transition-class');
+      });
+  });
+
+  // Coming back through the back/forward cache restores the old page as it
+  // was, loader included.
+  addEventListener('pageshow', hide);
+  addEventListener('pagehide', hide);
 </script>
 
 <style>
   .nav-loader {
     position: fixed;
-    inset-block-start: 0;
+    inset-block-start: calc(var(--top-bar-height) + 12px);
     inset-inline: 0;
-    block-size: 3px;
-    z-index: 200;
+    z-index: 30;
+    display: flex;
+    justify-content: center;
     pointer-events: none;
-    opacity: 0;
-    transition: opacity 150ms ease;
+    animation: pop var(--spring-fast-spatial) both;
   }
 
-  .nav-loader[data-active='1'] {
-    opacity: 1;
+  .nav-loader[hidden] {
+    display: none;
   }
 
-  .nav-loader-bar {
-    display: block;
-    block-size: 100%;
-    inline-size: 40%;
-    border-radius: var(--shape-full);
-    background-color: var(--md-sys-color-primary);
-    transform-origin: left center;
-    animation: vf-nav-sweep 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  .nav-loader :global(.loading-indicator) {
+    box-shadow: var(--elevation-3);
   }
 
-  @keyframes vf-nav-sweep {
-    0% {
-      transform: translate3d(-100%, 0, 0) scaleX(0.5);
-    }
-    50% {
-      transform: translate3d(120%, 0, 0) scaleX(1.1);
-    }
-    100% {
-      transform: translate3d(280%, 0, 0) scaleX(0.4);
+  @keyframes pop {
+    from {
+      scale: 0.4;
+      opacity: 0;
     }
   }
 </style>

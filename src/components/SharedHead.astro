@@ -2,26 +2,38 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 /**
- * Head tags every page needs (custom + Starlight):
- * - Font preloads
- * - Material 3 Expressive `linear()` spring tokens
- * - Instant pre-paint Potato Detection & Motion Tier selector (`auto` default)
- * - Network-aware Speculation Rules injection
- * - Deterministic cross-document View Transition type resolver (`pageswap` + `pagereveal`)
- * - Bare HTML fallback mode support
+ * Head tags every page needs, Starlight or not: font preloads, the spring
+ * motion tokens and the motion mode script that has to run before paint.
  */
 import sansUrl from '../assets/fonts/google-sans-flex.woff2?url';
 import iconsUrl from '../assets/fonts/material-symbols-rounded.woff2?url';
 import { motionCss } from '../lib/motion';
 
 const motion = motionCss();
-const baseUrl = import.meta.env.BASE_URL;
 ---
 
-<meta name="theme-color" content="#141010" />
+<meta name="theme-color" content="#1a1313" />
 <meta name="color-scheme" content="dark" />
 <link rel="preload" href={sansUrl} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={iconsUrl} as="font" type="font/woff2" crossorigin />
+<script
+  type="speculationrules"
+  is:inline
+  set:html={JSON.stringify({
+    prefetch: [
+      {
+        where: {
+          and: [
+            { href_matches: '/*' },
+            { not: { href_matches: '/downloads/*' } },
+            { not: { selector_matches: '[download], [target="_blank"]' } },
+          ],
+        },
+        eagerness: 'moderate',
+      },
+    ],
+  })}
+/>
 <style is:inline data-vf-bare-keep>
   /* Minimal readable styling active ONLY when Bare HTML fallback mode strips all CSS. */
   html[data-bare='1'] body {
@@ -34,7 +46,7 @@ const baseUrl = import.meta.env.BASE_URL;
     color: #eee;
   }
   html[data-bare='1'] a {
-    color: #ffb3b4;
+    color: #ff9c9f;
   }
   html[data-bare='1'] img {
     max-width: 100%;
@@ -60,213 +72,162 @@ const baseUrl = import.meta.env.BASE_URL;
   }
   html[data-bare='1'] [data-bare-banner] button {
     padding: 0.35rem 0.75rem;
-    background: #ffb3b4;
-    color: #141010;
-    border: 0;
-    border-radius: 4px;
-    font-weight: 600;
+    border: 1px solid #aaa;
+    background: #2c2c2c;
+    color: #fff;
     cursor: pointer;
   }
+  /* Inline safety layout for the compat prompt even if external stylesheets fail to load. */
+  [data-compat-prompt]:not([hidden]) {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.75);
+  }
 </style>
-<style is:inline set:html={motion} />
-<script is:inline define:vars={{ baseUrl }}>
-  (() => {
-    const root = document.documentElement;
-    const BASE = (baseUrl || '/').replace(/\/$/, '');
-
-    // 1. Bare HTML mode check (?mode=bare / ?mode=full / localStorage)
+<style is:inline set:html={motion}></style>
+<script is:inline>
+  // Incoming cross-document button-to-page morph (must register before pagereveal fires).
+  window.addEventListener('pagereveal', (event) => {
+    const vt = event.viewTransition;
+    let active = false;
     try {
-      const q = new URLSearchParams(location.search);
-      const modeParam = q.get('mode');
-      if (modeParam === 'bare') localStorage.setItem('vf-bare', '1');
-      else if (modeParam === 'full') localStorage.removeItem('vf-bare');
-      if (localStorage.getItem('vf-bare') === '1') {
-        root.dataset.bare = '1';
-        root.dataset.motion = 'lite';
-        root.dataset.tier = 'potato';
-        const stripStyles = () => {
-          document.querySelectorAll('link[rel="stylesheet"], style:not([data-vf-bare-keep])').forEach((n) => n.remove());
-        };
-        stripStyles();
-        document.addEventListener('DOMContentLoaded', stripStyles, { once: true });
-        return;
-      }
+      active = sessionStorage.getItem('vf-btn-page') === '1';
+      if (active) sessionStorage.removeItem('vf-btn-page');
     } catch {}
-
-    // 2. Instant Multi-Signal Potato Detection (0ms pre-paint, no layout reads)
-    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const slowDisplay = window.matchMedia && window.matchMedia('(update: slow)').matches;
-    const nav = navigator;
-    const conn = nav.connection || nav.mozConnection || nav.webkitConnection;
-    const mem = typeof nav.deviceMemory === 'number' ? nav.deviceMemory : 8;
-    const cores = typeof nav.hardwareConcurrency === 'number' ? nav.hardwareConcurrency : 8;
-    const saveData = Boolean(conn && conn.saveData);
-    const eff = conn && typeof conn.effectiveType === 'string' ? conn.effectiveType : '';
-    const rtt = conn && typeof conn.rtt === 'number' ? conn.rtt : 0;
-    const downlink = conn && typeof conn.downlink === 'number' ? conn.downlink : 10;
-
-    let cachedProbe = '';
-    try {
-      cachedProbe = sessionStorage.getItem('vf-perf-tier') || '';
-    } catch {}
-
-    let score = 0;
-    if (reduced || slowDisplay) score += 4;
-    if (mem <= 2) score += 3;
-    else if (mem <= 4) score += 1;
-    if (cores <= 2) score += 3;
-    else if (cores <= 4) score += 1;
-    if (saveData) score += 3;
-    if (eff === 'slow-2g' || eff === '2g') score += 3;
-    else if (eff === '3g') score += 1;
-    if (rtt >= 450) score += 2;
-    if (downlink > 0 && downlink < 1.2) score += 2;
-    if (cachedProbe === 'potato') score += 4;
-    else if (cachedProbe === 'mid') score += 2;
-
-    const tier = score >= 4 ? 'potato' : score >= 2 ? 'mid' : 'high';
-    root.dataset.tier = tier;
-    root.dataset.perfScore = String(score);
-
-    let pref = 'auto';
-    try {
-      const saved = localStorage.getItem('vf-motion');
-      if (saved === 'expressive' || saved === 'standard' || saved === 'lite' || saved === 'auto') {
-        pref = saved;
-      }
-    } catch {}
-
-    const resolvedMotion =
-      pref === 'auto'
-        ? reduced || tier === 'potato'
-          ? 'lite'
-          : tier === 'mid'
-            ? 'standard'
-            : 'expressive'
-        : pref;
-
-    root.dataset.motionPref = pref;
-    root.dataset.motion = resolvedMotion;
-
-    // 3. Network & Tier-Aware Speculation Rules (skip on Save-Data / 2G / potato)
-    if (!saveData && eff !== 'slow-2g' && eff !== '2g' && tier !== 'potato' && HTMLScriptElement.supports?.('speculationrules')) {
-      const spec = document.createElement('script');
-      spec.type = 'speculationrules';
-      spec.textContent = JSON.stringify({
-        prefetch: [
-          {
-            where: {
-              and: [
-                { href_matches: '/*' },
-                { not: { href_matches: '/downloads/*' } },
-                { not: { selector_matches: '[download], [target="_blank"], [data-no-prefetch]' } },
-              ],
-            },
-            eagerness: tier === 'high' ? 'moderate' : 'conservative',
-          },
-        ],
-      });
-      document.head.appendChild(spec);
+    if (!vt || !active) return;
+    if (
+      document.documentElement.dataset.motion === 'lite' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
     }
 
-    // 4. Hardcoded Cross-Document Route-Pair Transition Classifier (pageswap + pagereveal)
-    const CAT_ORDER = { roms: 0, recoveries: 1, kernels: 2, other: 3 };
-    const DEV_ORDER = { a12s: 0, m12s: 1, a13: 2, marino: 3 };
+    const selectors = [
+      'main .panel',
+      'main .hero',
+      'main .android-hub',
+      'main .blk-identity',
+      'main .blk-now',
+      'main .ig-shell',
+      'main .sl-container',
+      'main > section',
+      'main article',
+      'main',
+    ];
+    const seen = new Set();
+    const vh = window.innerHeight;
+    let best = null;
+    let bestArea = 0;
 
-    const norm = (pathname) => {
-      let p = pathname || '/';
-      if (BASE && p.startsWith(BASE)) p = p.slice(BASE.length);
-      if (!p.startsWith('/')) p = '/' + p;
-      p = p.replace(/\/index\.html$/i, '/').replace(/\.html$/i, '/');
-      if (p.length > 1 && !p.endsWith('/')) p += '/';
-      return p.toLowerCase();
-    };
-
-    const classify = (pathname) => {
-      const p = norm(pathname);
-      if (p === '/') return { kind: 'home', section: 'home', nav: 0, depth: 0 };
-      if (p === '/404/' || p === '/500/') return { kind: 'error', section: 'error', nav: -1, depth: 0 };
-      if (p === '/projects/') return { kind: 'projects', section: 'projects', nav: 1, depth: 1 };
-      if (p === '/about/') return { kind: 'about', section: 'about', nav: 5, depth: 1 };
-      if (p === '/blog/') return { kind: 'blog-hub', section: 'blog', nav: 4, depth: 1 };
-      if (p === '/blog/board/') return { kind: 'blog-board', section: 'blog', nav: 4, depth: 1 };
-      if (p.startsWith('/blog/')) return { kind: 'blog-post', section: 'blog', nav: 4, depth: 2 };
-      if (p === '/docs/') return { kind: 'docs-hub', section: 'docs', nav: 3, depth: 1 };
-      if (p === '/faq/' || p === '/changelog/' || p === '/support/') return { kind: 'docs-meta', section: 'docs', nav: 3, depth: 2 };
-      if (p.startsWith('/docs/')) return { kind: 'docs-guide', section: 'docs', nav: 3, depth: 2 };
-      if (p === '/projects/android/') return { kind: 'android-hub', section: 'android', nav: 2, depth: 1 };
-      if (p === '/projects/android/test/') return { kind: 'android-test', section: 'android', nav: 2, depth: 2 };
-      if (p.startsWith('/projects/android/')) {
-        const s = p.split('/').filter(Boolean);
-        const device = s[2];
-        if (s.length === 3) return { kind: 'android-device', section: 'android', nav: 2, depth: 2, device };
-        const cat = s[3];
-        if (s.length === 4) return { kind: 'android-category', section: 'android', nav: 2, depth: 3, device, cat };
-        if (s[4] === 'group' && s.length === 6) return { kind: 'android-group', section: 'android', nav: 2, depth: 4, device, cat };
-        return { kind: 'android-build', section: 'android', nav: 2, depth: 5, device, cat };
-      }
-      return { kind: 'unknown', section: 'unknown', nav: -1, depth: 1 };
-    };
-
-    const resolveType = (fromPath, toPath) => {
-      const from = classify(fromPath);
-      const to = classify(toPath);
-      if (from.kind === 'unknown' || to.kind === 'unknown') return 'organic';
-      if (from.kind === 'error' || to.kind === 'error') return 'error-recover';
-      if (from.kind === 'blog-hub' && to.kind === 'blog-board') return 'tab-forward';
-      if (from.kind === 'blog-board' && to.kind === 'blog-hub') return 'tab-back';
-      if ((from.section === 'android' && to.kind === 'docs-guide') || (from.kind === 'docs-guide' && to.section === 'android')) {
-        return 'context-bridge';
-      }
-      if ((from.kind === 'projects' && to.kind === 'android-hub') || (from.kind === 'android-hub' && to.kind === 'projects')) {
-        return 'context-bridge';
-      }
-      if (from.section === to.section) {
-        if (to.depth > from.depth) return 'drill-in';
-        if (to.depth < from.depth) return 'drill-out';
-        if (from.section === 'android') {
-          if (from.device && to.device && from.device !== to.device) {
-            return (DEV_ORDER[to.device] ?? 99) >= (DEV_ORDER[from.device] ?? 99) ? 'sibling-forward' : 'sibling-back';
-          }
-          if (from.cat && to.cat && from.cat !== to.cat) {
-            return (CAT_ORDER[to.cat] ?? 99) >= (CAT_ORDER[from.cat] ?? 99) ? 'sibling-forward' : 'sibling-back';
-          }
+    for (const sel of selectors) {
+      for (const el of document.querySelectorAll(sel)) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        const r = el.getBoundingClientRect();
+        if (r.width < 120 || r.height < 60) continue;
+        if (r.bottom <= 0 || r.top >= vh) continue;
+        const visH = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+        const area = r.width * visH;
+        if (area > bestArea) {
+          bestArea = area;
+          best = el;
         }
-        if (from.section === 'docs') return 'docs-glide';
-        return 'drill-in';
       }
-      if (from.kind === 'home') return 'drill-in';
-      if (to.kind === 'home') return 'drill-out';
-      if (from.nav >= 0 && to.nav >= 0 && from.nav !== to.nav) {
-        return to.nav > from.nav ? 'sibling-forward' : 'sibling-back';
-      }
-      return 'organic';
-    };
+      if (best && sel === 'main .panel') break;
+    }
+    if (!best) return;
 
-    const applyVT = (vt, fromUrl, toUrl) => {
-      if (!vt || !vt.types || !fromUrl || !toUrl) return;
-      if (root.dataset.motion === 'lite') return;
+    const prevName = best.style.getPropertyValue('view-transition-name');
+    const prevClass = best.style.getPropertyValue('view-transition-class');
+    best.style.setProperty('view-transition-name', 'vf-btn-page');
+    best.style.setProperty('view-transition-class', 'btn-page');
+    vt.finished
+      .catch(() => {})
+      .finally(() => {
+        if (prevName) best.style.setProperty('view-transition-name', prevName);
+        else best.style.removeProperty('view-transition-name');
+        if (prevClass) best.style.setProperty('view-transition-class', prevClass);
+        else best.style.removeProperty('view-transition-class');
+      });
+  });
+</script>
+<script is:inline>
+  // Motion scheme + hardware/browser fallback bootstrap (runs before paint).
+  (() => {
+    const root = document.documentElement;
+    const read = (store, key) => {
       try {
-        const fromPath = new URL(fromUrl).pathname;
-        const toPath = new URL(toUrl).pathname;
-        const type = resolveType(fromPath, toPath);
-        if (type && type !== 'organic') {
-          vt.types.add(type);
-        }
+        return window[store].getItem(key);
+      } catch {
+        return null;
+      }
+    };
+    const write = (store, key, val) => {
+      try {
+        window[store].setItem(key, val);
       } catch {}
     };
 
-    window.addEventListener('pageswap', (e) => {
-      if (!e.viewTransition || !e.activation) return;
-      applyVT(e.viewTransition, e.activation.from?.url, e.activation.entry?.url);
-    });
-
-    window.addEventListener('pagereveal', (e) => {
-      if (!e.viewTransition) return;
-      const act = window.navigation && window.navigation.activation;
-      if (act) {
-        applyVT(e.viewTransition, act.from?.url, act.entry?.url);
+    // Allow explicit URL override (?mode=bare | lite | full) for quick recovery/testing.
+    try {
+      const modeParam = new URLSearchParams(location.search).get('mode');
+      if (modeParam === 'bare') {
+        write('localStorage', 'vf-compat', 'bare');
+      } else if (modeParam === 'lite') {
+        write('localStorage', 'vf-compat', 'full');
+        write('localStorage', 'motion', 'lite');
+      } else if (modeParam === 'full') {
+        write('localStorage', 'vf-compat', 'full');
+        write('localStorage', 'motion', 'expressive');
       }
-    });
+    } catch {}
+
+    // If user chose Bare HTML mode, disable all site stylesheets before first paint.
+    const stripStyles = () => {
+      root.dataset.bare = '1';
+      root.dataset.motion = 'lite';
+      document.querySelectorAll('link[rel="stylesheet"], style:not([data-vf-bare-keep])').forEach((node) => {
+        if ('disabled' in node) node.disabled = true;
+      });
+    };
+
+    if (read('localStorage', 'vf-compat') === 'bare') {
+      stripStyles();
+      document.addEventListener('DOMContentLoaded', stripStyles);
+      window.addEventListener('load', stripStyles);
+    }
+
+    const nav = navigator;
+    const lowHardware =
+      (nav.deviceMemory !== undefined && nav.deviceMemory <= 2) ||
+      (nav.hardwareConcurrency !== undefined && nav.hardwareConcurrency <= 2);
+    const slowNet =
+      nav.connection?.saveData === true ||
+      nav.connection?.effectiveType === '2g' ||
+      nav.connection?.effectiveType === 'slow-2g';
+    const weak =
+      matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      lowHardware ||
+      slowNet ||
+      read('sessionStorage', 'motion-probe') === 'slow';
+
+    const raw = read('localStorage', 'motion') || 'expressive';
+    const pref = raw === 'full' ? 'expressive' : raw;
+    root.dataset.motionAuto = weak ? 'lite' : 'expressive';
+    root.dataset.motionPref = pref;
+    root.dataset.motion = root.dataset.bare === '1' ? 'lite' : pref === 'auto' ? root.dataset.motionAuto : pref;
+
+    const skip = (event) => {
+      if (root.dataset.motion === 'lite' || root.dataset.bare === '1') {
+        event.viewTransition?.skipTransition();
+      }
+    };
+    addEventListener('pageswap', skip);
+    addEventListener('pagereveal', skip);
   })();
 </script>

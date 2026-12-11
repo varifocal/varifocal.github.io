@@ -4,8 +4,8 @@
 import Icon from './Icon.astro';
 
 /**
- * GitHub pre-releases are marked as Test builds; standard releases are marked
- * as Latest (or Release when an explicit `latest={false}` is passed for older rows).
+ * GitHub pre-releases are shown as test builds, everything else is an
+ * official build. The newest official build also gets a "Latest" badge.
  */
 interface Props {
   prerelease: boolean;
@@ -13,7 +13,6 @@ interface Props {
 }
 
 const { prerelease, latest } = Astro.props;
-const showLatest = !prerelease && latest !== false;
 ---
 
 {
@@ -22,15 +21,18 @@ const showLatest = !prerelease && latest !== false;
       <Icon name="science" />
       Test
     </span>
-  ) : showLatest ? (
-    <span class="badge badge-latest">
-      <Icon name="bolt" />
-      Latest
-    </span>
   ) : (
     <span class="badge badge-official">
       <Icon name="verified" />
-      Release
+      Official
+    </span>
+  )
+}
+{
+  latest && (
+    <span class="badge badge-latest">
+      <Icon name="bolt" />
+      Latest
     </span>
   )
 }

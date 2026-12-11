@@ -73,7 +73,8 @@ const brandLabel = releaseBrandMeta[brand].label;
     border-radius: var(--shape-xs);
     background-color: var(--md-sys-color-surface-container-low);
     transition:
-            border-radius var(--spring-default-spatial),
+      padding-block var(--spring-default-spatial),
+      border-radius var(--spring-default-spatial),
       background-color var(--spring-default-effects);
   }
 
@@ -89,13 +90,15 @@ const brandLabel = releaseBrandMeta[brand].label;
 
   @media (hover: hover) {
     .build-row:hover {
-            border-radius: var(--shape-xl);
+      --row-pad: 22px;
+      border-radius: var(--shape-xl);
       background-color: var(--md-sys-color-surface-container);
     }
   }
 
   .build-row:has(:focus-visible) {
-        border-radius: var(--shape-xl);
+    --row-pad: 22px;
+    border-radius: var(--shape-xl);
     background-color: var(--md-sys-color-surface-container);
   }
 

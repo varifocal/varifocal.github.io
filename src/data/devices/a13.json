@@ -6,7 +6,7 @@
   "soc": "Exynos 850",
   "order": 3,
   "tagline": "Exynos 850 model (SM-A135F / SM-A135M, codename a13) with 6.6-inch PLS LCD display.",
-  "guide": "/docs/a13/install-lineageos/",
+  "guide": "/docs/a12s/before-you-flash/",
   "source": "https://github.com/a12s-dev/android_device_samsung_a13",
   "specs": {
     "fullName": "Samsung Galaxy A13",

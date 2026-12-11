@@ -1,294 +1,356 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
-/**
- * Unified runtime potato-device & legacy-browser guard.
- *
- * Runs ONCE per session during browser idle time:
- *   1. Checks WebGL renderer for software rasterizers (SwiftShader, llvmpipe, Basic Render).
- *   2. Samples 24 animation frames (p75 delta) + PerformanceObserver longtask bursts.
- *   3. Checks low-battery state via Battery Status API when available.
- *
- * In `auto` mode, silently steps down `data-motion` to `standard` or `lite` and
- * notifies MotionToggle via `vf:motion-change`. Only shows a polite, dismissible
- * fallback banner when the browser lacks modern CSS or sustains severe jank (> 70ms).
- */
 import Icon from './Icon.astro';
+
+/**
+ * Hardware & browser resilience fallback:
+ *   - On load, checks hardware (RAM/CPU/Data Saver), browser capabilities
+ *     (CSS Grid, color-mix, WAAPI, <dialog>), stylesheet load errors, and
+ *     actual frame rate (~20 frames).
+ *   - Prompts underpowered/unsupported devices with a resilient alertdialog
+ *     to either disable all animations (Lite mode) or strip every stylesheet
+ *     and render pure bare HTML.
+ *   - Renders a compact recovery bar at the top whenever Bare HTML mode is
+ *     active so users can switch back to Lite or Full mode in one tap.
+ *
+ * Manual test params: ?compat-prompt=1, ?mode=bare, ?mode=lite, ?mode=full
+ */
 ---
 
 <div class="bare-banner" data-bare-banner hidden>
-  <span>You're viewing <strong>Bare HTML mode</strong> — zero CSS animations or scripts.</span>
-  <button type="button" data-exit-bare>Switch back to full site</button>
+  <span><strong>Bare HTML mode:</strong> styles and animations are disabled for compatibility.</span>
+  <button type="button" data-bare-restore="full">Restore full site</button>
+  <button type="button" data-bare-restore="lite">Use Lite mode (styled, no animations)</button>
 </div>
 
-<aside
-  class="compat-toast"
-  data-compat-toast
-  role="status"
-  aria-live="polite"
+<div
+  class="compat-scrim"
+  data-compat-prompt
   hidden
+  role="alertdialog"
+  aria-modal="true"
+  aria-labelledby="compat-title"
+  aria-describedby="compat-desc"
 >
-  <div class="compat-copy">
-    <Icon name="bolt" />
-    <div>
-      <p class="compat-title" data-compat-title>Running a bit heavy?</p>
-      <p class="compat-desc" data-compat-desc>
-        This device is working hard to render animations. You can switch to Lite or Bare HTML mode anytime.
-      </p>
+  <div class="compat-box">
+    <div class="compat-head">
+      <span class="compat-icon" aria-hidden="true">
+        <Icon name="warning" fill />
+      </span>
+      <div class="compat-titles">
+        <p class="compat-kicker">Performance &amp; compatibility check</p>
+        <h2 id="compat-title">Switch to a lighter mode?</h2>
+      </div>
+    </div>
+
+    <p id="compat-desc" class="compat-desc" data-compat-reason>
+      Your device or browser may struggle with full animations and effects on this site.
+    </p>
+
+    <div class="compat-actions">
+      <button type="button" class="btn btn-m btn-filled" data-compat-action="lite">
+        <Icon name="motion_photos_off" />
+        <span>Turn off animations</span>
+      </button>
+      <button type="button" class="btn btn-m btn-tonal" data-compat-action="bare">
+        <Icon name="description" />
+        <span>Bare HTML (strip CSS)</span>
+      </button>
+      <button type="button" class="btn btn-s btn-text compat-keep" data-compat-action="keep">
+        Keep full site
+      </button>
     </div>
   </div>
-  <div class="compat-actions">
-    <button type="button" class="btn btn-s btn-filled" data-compat-lite>Use Lite</button>
-    <button type="button" class="btn btn-s btn-tonal" data-compat-bare>Bare HTML</button>
-    <button type="button" class="icon-btn compat-close" data-compat-dismiss aria-label="Dismiss notice">
-      <Icon name="close" />
-    </button>
-  </div>
-</aside>
+</div>
 
 <script>
-  const root = document.documentElement;
-  const bareBanner = document.querySelector<HTMLElement>('[data-bare-banner]');
-  const exitBareBtn = document.querySelector<HTMLButtonElement>('[data-exit-bare]');
-  const toast = document.querySelector<HTMLElement>('[data-compat-toast]');
-  const liteBtn = document.querySelector<HTMLButtonElement>('[data-compat-lite]');
-  const bareBtn = document.querySelector<HTMLButtonElement>('[data-compat-bare]');
-  const dismissBtn = document.querySelector<HTMLButtonElement>('[data-compat-dismiss]');
+  const win = window as Window & { __vfCompatBound?: boolean };
+  if (!win.__vfCompatBound) {
+    win.__vfCompatBound = true;
 
-  if (root.dataset.bare === '1' && bareBanner) {
-    bareBanner.hidden = false;
-  }
+    const root = document.documentElement;
+    const promptEl = document.querySelector<HTMLElement>('[data-compat-prompt]');
+    const reasonEl = promptEl?.querySelector<HTMLElement>('[data-compat-reason]');
+    const bareBanner = document.querySelector<HTMLElement>('[data-bare-banner]');
 
-  exitBareBtn?.addEventListener('click', () => {
-    try {
-      localStorage.removeItem('vf-bare');
-    } catch {}
-    const u = new URL(location.href);
-    u.searchParams.delete('mode');
-    location.href = u.toString();
-  });
-
-  const dismissToast = () => {
-    if (toast) toast.hidden = true;
-    try {
-      sessionStorage.setItem('vf-compat-dismissed', '1');
-    } catch {}
-  };
-
-  liteBtn?.addEventListener('click', () => {
-    try {
-      localStorage.setItem('vf-motion', 'lite');
-    } catch {}
-    root.dataset.motionPref = 'lite';
-    root.dataset.motion = 'lite';
-    window.dispatchEvent(new CustomEvent('vf:motion-change', { detail: { motion: 'lite', pref: 'lite' } }));
-    dismissToast();
-  });
-
-  bareBtn?.addEventListener('click', () => {
-    try {
-      localStorage.setItem('vf-bare', '1');
-    } catch {}
-    location.reload();
-  });
-
-  dismissBtn?.addEventListener('click', dismissToast);
-
-  // Skip runtime probing in Bare HTML mode or if already dismissed / probed this session
-  const alreadyProbed = (() => {
-    try {
-      return Boolean(sessionStorage.getItem('vf-perf-tier'));
-    } catch {
-      return false;
-    }
-  })();
-
-  const isDismissed = (() => {
-    try {
-      return sessionStorage.getItem('vf-compat-dismissed') === '1';
-    } catch {
-      return false;
-    }
-  })();
-
-  function detectSoftwareRenderer(): boolean {
-    try {
-      const canvas = document.createElement('canvas');
-      const gl = (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')) as WebGLRenderingContext | null;
-      if (!gl) return false;
-      const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      if (!ext) return false;
-      const renderer = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '');
-      return /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i.test(renderer);
-    } catch {
-      return false;
-    }
-  }
-
-  function applyAutoDowngrade(newTier: 'potato' | 'mid', severe = false) {
-    try {
-      sessionStorage.setItem('vf-perf-tier', newTier);
-    } catch {}
-    root.dataset.tier = newTier;
-
-    if (root.dataset.motionPref === 'auto') {
-      const nextMotion = newTier === 'potato' ? 'lite' : 'standard';
-      if (root.dataset.motion !== nextMotion) {
-        root.dataset.motion = nextMotion;
-        window.dispatchEvent(new CustomEvent('vf:motion-change', { detail: { motion: nextMotion, pref: 'auto' } }));
+    const read = (store: 'localStorage' | 'sessionStorage', key: string): string | null => {
+      try {
+        return window[store].getItem(key);
+      } catch {
+        return null;
       }
+    };
+
+    const write = (store: 'localStorage' | 'sessionStorage', key: string, val: string): void => {
+      try {
+        window[store].setItem(key, val);
+      } catch {
+        // Ignore private browsing / quota errors.
+      }
+    };
+
+    const cleanReload = (targetMode: 'full' | 'lite') => {
+      write('localStorage', 'vf-compat', 'full');
+      write('localStorage', 'motion', targetMode === 'lite' ? 'lite' : 'expressive');
+      write('sessionStorage', 'vf-compat-dismissed', '1');
+      try {
+        const nextUrl = new URL(location.href);
+        nextUrl.searchParams.delete('mode');
+        nextUrl.searchParams.delete('compat-prompt');
+        location.replace(nextUrl.toString());
+      } catch {
+        location.reload();
+      }
+    };
+
+    const activateBareHtml = () => {
+      write('localStorage', 'vf-compat', 'bare');
+      write('localStorage', 'motion', 'lite');
+      root.dataset.bare = '1';
+      root.dataset.motion = 'lite';
+      root.dataset.motionPref = 'lite';
+      document.querySelectorAll('link[rel="stylesheet"], style:not([data-vf-bare-keep])').forEach((node) => {
+        if ('disabled' in node) (node as HTMLStyleElement | HTMLLinkElement).disabled = true;
+      });
+      if (promptEl) promptEl.hidden = true;
+      if (bareBanner) {
+        bareBanner.hidden = false;
+        document.body.prepend(bareBanner);
+      }
+    };
+
+    const activateLiteMode = () => {
+      write('localStorage', 'vf-compat', 'full');
+      write('localStorage', 'motion', 'lite');
+      write('sessionStorage', 'vf-compat-dismissed', '1');
+      root.dataset.motion = 'lite';
+      root.dataset.motionPref = 'lite';
+      if (promptEl) promptEl.hidden = true;
+      // Sync footer MotionToggle label if present.
+      const toggleLabel = document.querySelector<HTMLElement>('[data-motion-toggle] [data-motion-label]');
+      if (toggleLabel) toggleLabel.textContent = 'Lite';
+    };
+
+    // Wire bare-mode restore banner buttons.
+    if (bareBanner) {
+      if (root.dataset.bare === '1') {
+        bareBanner.hidden = false;
+        document.body.prepend(bareBanner);
+      }
+      bareBanner.querySelectorAll<HTMLButtonElement>('[data-bare-restore]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.bareRestore === 'lite' ? 'lite' : 'full';
+          cleanReload(mode);
+        });
+      });
     }
 
-    if (severe && !isDismissed && toast && root.dataset.motion !== 'lite') {
-      toast.hidden = false;
-    }
-  }
+    if (promptEl && reasonEl) {
+      let shown = false;
 
-  // Legacy CSS feature check (older browsers without color-mix or CSS Grid)
-  const lacksModernCss =
-    typeof CSS === 'undefined' ||
-    typeof CSS.supports !== 'function' ||
-    !CSS.supports('display: grid') ||
-    !CSS.supports('color: color-mix(in srgb, white 50%, black)');
-
-  if (root.dataset.bare !== '1') {
-    if (lacksModernCss && !isDismissed && toast) {
-      const title = toast.querySelector('[data-compat-title]');
-      const desc = toast.querySelector('[data-compat-desc]');
-      if (title) title.textContent = 'Older browser detected';
-      if (desc) desc.textContent = 'Some styling might look off here. Bare HTML mode gives you a fast, clean version.';
-      toast.hidden = false;
-    } else if (!alreadyProbed && root.dataset.motion !== 'lite') {
-      const runProbe = () => {
-        if (document.visibilityState !== 'visible') return;
-
-        // 1. Software WebGL rasterizer check
-        if (detectSoftwareRenderer()) {
-          applyAutoDowngrade('potato', false);
-          return;
+      const showPrompt = (reason: string) => {
+        if (shown || root.dataset.bare === '1') return;
+        const forced = new URLSearchParams(location.search).get('compat-prompt') === '1';
+        if (!forced) {
+          if (read('sessionStorage', 'vf-compat-dismissed') === '1') return;
+          if (root.dataset.motion === 'lite' && read('localStorage', 'motion') === 'lite') return;
         }
-
-        // 2. Battery saver check (non-blocking)
-        const navAny = navigator as Navigator & { getBattery?: () => Promise<{ charging: boolean; level: number }> };
-        if (typeof navAny.getBattery === 'function') {
-          navAny
-            .getBattery()
-            .then((bat) => {
-              if (!bat.charging && bat.level <= 0.15 && root.dataset.tier === 'high') {
-                applyAutoDowngrade('mid', false);
-              }
-            })
-            .catch(() => {});
-        }
-
-        // 3. Lightweight 24-frame rAF p75 probe
-        const deltas: number[] = [];
-        let last = 0;
-        const sampleFrame = (ts: number) => {
-          if (document.visibilityState !== 'visible') return;
-          if (last > 0) {
-            const dt = ts - last;
-            if (dt > 0 && dt < 250) deltas.push(dt);
-          }
-          last = ts;
-          if (deltas.length < 24) {
-            requestAnimationFrame(sampleFrame);
-            return;
-          }
-          deltas.sort((a, b) => a - b);
-          const p75 = deltas[Math.floor(deltas.length * 0.75)] ?? 16.7;
-          if (p75 >= 70) {
-            applyAutoDowngrade('potato', true);
-          } else if (p75 >= 42) {
-            applyAutoDowngrade('potato', false);
-          } else if (p75 >= 28) {
-            applyAutoDowngrade('mid', false);
-          } else {
-            try {
-              sessionStorage.setItem('vf-perf-tier', 'high');
-            } catch {}
-          }
-        };
-        requestAnimationFrame(sampleFrame);
+        shown = true;
+        reasonEl.textContent = reason;
+        promptEl.hidden = false;
+        promptEl.querySelector<HTMLButtonElement>('[data-compat-action="lite"]')?.focus();
       };
 
-      const idle = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
-        .requestIdleCallback;
-      if (typeof idle === 'function') {
-        idle(runProbe, { timeout: 2200 });
+      promptEl.addEventListener('click', (event) => {
+        const btn = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-compat-action]');
+        if (!btn) return;
+        const action = btn.dataset.compatAction;
+        if (action === 'lite') {
+          activateLiteMode();
+        } else if (action === 'bare') {
+          activateBareHtml();
+        } else {
+          write('sessionStorage', 'vf-compat-dismissed', '1');
+          promptEl.hidden = true;
+        }
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !promptEl.hidden) {
+          write('sessionStorage', 'vf-compat-dismissed', '1');
+          promptEl.hidden = true;
+        }
+      });
+
+      // 1. Stylesheet load failure detection (captures broken CSS loads).
+      window.addEventListener(
+        'error',
+        (event) => {
+          const target = event.target;
+          if (target instanceof HTMLLinkElement && target.rel === 'stylesheet') {
+            showPrompt('A stylesheet failed to load. You can strip CSS into clean Bare HTML or turn off animations.');
+          }
+        },
+        true,
+      );
+
+      // 2. Manual preview query (?compat-prompt=1).
+      if (new URLSearchParams(location.search).get('compat-prompt') === '1') {
+        showPrompt('Previewing compatibility fallback prompt: choose Lite mode (no animations) or Bare HTML.');
       } else {
-        window.setTimeout(runProbe, 1600);
+        // 3. Static browser & hardware capability check.
+        const nav = navigator as Navigator & {
+          deviceMemory?: number;
+          connection?: { saveData?: boolean; effectiveType?: string };
+        };
+        const cssSupports = typeof CSS !== 'undefined' && typeof CSS.supports === 'function';
+        const unsupportedBrowser =
+          !cssSupports ||
+          !CSS.supports('display', 'grid') ||
+          !CSS.supports('color', 'color-mix(in srgb, red, blue)') ||
+          typeof Element.prototype.animate !== 'function' ||
+          typeof HTMLDialogElement === 'undefined';
+
+        const lowHardware =
+          (nav.deviceMemory !== undefined && nav.deviceMemory <= 2) ||
+          (nav.hardwareConcurrency !== undefined && nav.hardwareConcurrency <= 2);
+
+        const slowNetwork =
+          nav.connection?.saveData === true ||
+          nav.connection?.effectiveType === '2g' ||
+          nav.connection?.effectiveType === 'slow-2g';
+
+        if (unsupportedBrowser) {
+          showPrompt(
+            'Your browser is missing modern layout/animation features used by this site. Bare HTML mode renders clean unstyled content, or you can turn off animations.',
+          );
+        } else if (lowHardware || slowNetwork) {
+          showPrompt(
+            'Low-power hardware or Data Saver was detected. Turning off animations or switching to Bare HTML will make pages much faster.',
+          );
+        } else if (root.dataset.bare !== '1') {
+          // 4. Lightweight 20-frame live FPS probe after load to catch sluggish GPUs.
+          const runProbe = () => {
+            if (shown || document.visibilityState !== 'visible') return;
+            const deltas: number[] = [];
+            let last = 0;
+
+            const sample = (ts: number) => {
+              if (shown || document.visibilityState !== 'visible') return;
+              if (last) deltas.push(ts - last);
+              last = ts;
+              if (deltas.length < 20) {
+                requestAnimationFrame(sample);
+                return;
+              }
+              deltas.sort((a, b) => a - b);
+              const median = deltas[Math.floor(deltas.length / 2)] ?? 16;
+              // Median > 46ms (~< 21 FPS) indicates real hardware struggle.
+              if (median > 46) {
+                write('sessionStorage', 'motion-probe', 'slow');
+                showPrompt(
+                  `Low frame rate detected (~${Math.round(1000 / median)} FPS). Turning off animations or switching to Bare HTML will make browsing much smoother.`,
+                );
+              }
+            };
+
+            requestAnimationFrame(sample);
+          };
+
+          if (document.readyState === 'complete') {
+            window.setTimeout(runProbe, 400);
+          } else {
+            window.addEventListener('load', () => window.setTimeout(runProbe, 400), { once: true });
+          }
+        }
       }
     }
   }
 </script>
 
 <style>
-  .bare-banner {
+  .bare-banner[hidden],
+  .compat-scrim[hidden] {
     display: none;
   }
 
-  .compat-toast {
+  .compat-scrim {
     position: fixed;
-    inset-block-end: calc(var(--toolbar-height) + 1.5rem);
-    inset-inline-end: max(1rem, env(safe-area-inset-right));
-    z-index: 95;
+    inset: 0;
+    z-index: 200;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px 16px;
-    max-inline-size: min(26rem, calc(100vw - 2rem));
-    padding: 14px 16px;
-    border-radius: var(--shape-xl);
-    background-color: var(--md-sys-color-surface-container-highest);
-    color: var(--md-sys-color-on-surface);
-    border: 1px solid var(--md-sys-color-outline-variant);
-    box-shadow: var(--elevation-4);
+    justify-content: center;
+    padding: 16px;
+    background-color: rgb(0 0 0 / 0.72);
   }
 
-  .compat-copy {
+  .compat-box {
+    width: 100%;
+    max-width: 28rem;
+    display: grid;
+    gap: 16px;
+    padding: 24px;
+    border-radius: var(--md-sys-shape-corner-extra-large, 28px);
+    background-color: var(--md-sys-color-surface-container-high, #2f2828);
+    color: var(--md-sys-color-on-surface, #eae0e0);
+    border: 1px solid var(--md-sys-color-outline-variant, #524343);
+    box-shadow: var(--md-sys-elevation-level4);
+  }
+
+  .compat-head {
     display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    flex: 1 1 14rem;
-    --icon-size: 20px;
+    align-items: center;
+    gap: 14px;
   }
 
-  .compat-copy :global(.icon) {
-    color: var(--md-sys-color-primary);
+  .compat-icon {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 46px;
+    block-size: 46px;
+    border-radius: var(--md-sys-shape-corner-large, 16px);
+    background-color: var(--md-sys-color-tertiary-container, #50382b);
+    color: var(--md-sys-color-on-tertiary-container, #f7d6c6);
     flex-shrink: 0;
-    margin-block-start: 2px;
   }
 
-  .compat-title {
-    font: var(--type-title-s-em);
-    color: var(--md-sys-color-on-surface);
+  .compat-titles {
+    display: grid;
+    gap: 2px;
+  }
+
+  .compat-kicker {
+    margin: 0;
+    font: var(--type-label-m-em);
+    color: var(--md-sys-color-primary, #e37e81);
+  }
+
+  .compat-titles h2 {
+    margin: 0;
+    font: var(--type-title-l-em);
+    letter-spacing: var(--track-title-l);
+    color: var(--md-sys-color-on-surface, #eae0e0);
   }
 
   .compat-desc {
-    margin-block-start: 2px;
-    font: var(--type-body-s);
-    color: var(--md-sys-color-on-surface-variant);
+    margin: 0;
+    font: var(--type-body-m);
+    line-height: 1.5;
+    color: var(--md-sys-color-on-surface-variant, #d5c2c2);
   }
 
   .compat-actions {
-    display: flex;
-    align-items: center;
+    display: grid;
     gap: 8px;
-    flex-shrink: 0;
   }
 
-  .compat-close {
-    inline-size: 36px;
-    block-size: 36px;
+  .compat-actions .btn {
+    inline-size: 100%;
   }
 
-  @media (max-width: 40rem) {
-    .compat-toast {
-      inset-inline: 1rem;
-      max-inline-size: none;
-      inset-block-end: calc(var(--toolbar-height) + 1rem);
-    }
+  .compat-keep {
+    color: var(--md-sys-color-on-surface-variant, #d5c2c2);
   }
 </style>

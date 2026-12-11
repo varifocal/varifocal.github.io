@@ -124,65 +124,214 @@ const titleId = `${id}-dialog-title`;
 </article>
 
 <script>
-  import { animateDialogFromSource, animateDialogToSource } from '../scripts/spring-flip';
+  function evalSpring(tSec: number, stiffness: number, dampingRatio: number): number {
+    if (tSec <= 0) return 0;
+    const wn = Math.sqrt(stiffness);
+    if (dampingRatio < 1) {
+      const wd = wn * Math.sqrt(1 - dampingRatio * dampingRatio);
+      const decay = Math.exp(-dampingRatio * wn * tSec);
+      return (
+        1 -
+        decay *
+          (Math.cos(wd * tSec) + (dampingRatio / Math.sqrt(1 - dampingRatio * dampingRatio)) * Math.sin(wd * tSec))
+      );
+    }
+    const decay = Math.exp(-wn * tSec);
+    return 1 - decay * (1 + wn * tSec);
+  }
 
-  const win = window as Window & { __vfCardDialogBound?: boolean };
-  if (!win.__vfCardDialogBound) {
-    win.__vfCardDialogBound = true;
+  function parseRadius(el: HTMLElement): number {
+    const n = Number.parseFloat(getComputedStyle(el).borderTopLeftRadius);
+    return Number.isFinite(n) ? n : 16;
+  }
+
+  function computeFlip(fromRect: DOMRect, toRect: DOMRect, fromRadiusPx: number) {
+    const sx = Math.max(0.12, fromRect.width / Math.max(1, toRect.width));
+    const sy = Math.max(0.12, fromRect.height / Math.max(1, toRect.height));
+    const dx = fromRect.left + fromRect.width / 2 - (toRect.left + toRect.width / 2);
+    const dy = fromRect.top + fromRect.height / 2 - (toRect.top + toRect.height / 2);
+    const visualR = Math.min(fromRadiusPx, fromRect.width / 2, fromRect.height / 2);
+    const rx = Math.min(toRect.width / 2, visualR / sx);
+    const ry = Math.min(toRect.height / 2, visualR / sy);
+    return { dx, dy, sx, sy, rx, ry };
+  }
+
+  function buildSpringKeyframes(
+    from: { dx: number; dy: number; sx: number; sy: number; rx: number; ry: number; opacity: number },
+    to: { dx: number; dy: number; sx: number; sy: number; rx: number; ry: number; opacity: number },
+    durationMs: number,
+    stiffness: number,
+    dampingRatio: number,
+  ): Keyframe[] {
+    const steps = 26;
+    const frames: Keyframe[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const frac = i / steps;
+      const p = i === steps ? 1 : evalSpring((frac * durationMs) / 1000, stiffness, dampingRatio);
+      const x = from.dx + (to.dx - from.dx) * p;
+      const y = from.dy + (to.dy - from.dy) * p;
+      const sx = Math.max(0.05, from.sx + (to.sx - from.sx) * p);
+      const sy = Math.max(0.05, from.sy + (to.sy - from.sy) * p);
+      const rx = Math.max(0, from.rx + (to.rx - from.rx) * p);
+      const ry = Math.max(0, from.ry + (to.ry - from.ry) * p);
+      const op = Math.max(0, Math.min(1, from.opacity + (to.opacity - from.opacity) * Math.min(1, frac * 1.6)));
+      frames.push({
+        offset: frac,
+        transform: `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`,
+        borderRadius: `${rx.toFixed(1)}px / ${ry.toFixed(1)}px`,
+        opacity: op,
+      });
+    }
+    return frames;
+  }
+
+  if (!(window as Window & { __vfCardDialogBound?: boolean }).__vfCardDialogBound) {
+    (window as Window & { __vfCardDialogBound?: boolean }).__vfCardDialogBound = true;
     const returnFocus = new WeakMap<HTMLDialogElement, HTMLElement>();
+    const animsMap = new WeakMap<HTMLDialogElement, Animation[]>();
+
+    const isReduced = () =>
+      document.documentElement.dataset.motion === 'lite' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     function openCardDialog(dialog: HTMLDialogElement, trigger: HTMLElement) {
       if (dialog.open) return;
       returnFocus.set(dialog, trigger);
+      const prev = animsMap.get(dialog);
+      if (prev) prev.forEach((a) => a.cancel());
+
+      const fromRect = trigger.getBoundingClientRect();
+      const fromRadius = parseRadius(trigger);
+      dialog.dataset.state = 'opening';
       dialog.showModal();
-      animateDialogFromSource(dialog, trigger);
+
+      if (isReduced() || fromRect.width === 0 || fromRect.height === 0) {
+        dialog.dataset.state = 'open';
+        return;
+      }
+
+      const toRect = dialog.getBoundingClientRect();
+      const toRadius = parseRadius(dialog);
+      const flip = computeFlip(fromRect, toRect, fromRadius);
+
+      trigger.style.visibility = 'hidden';
+      const isStandard = document.documentElement.dataset.motion === 'standard';
+      const dur = isStandard ? 280 : 400;
+      const stiffness = isStandard ? 760 : 440;
+      const damping = isStandard ? 0.92 : 0.78;
+
+      const frames = buildSpringKeyframes(
+        { dx: flip.dx, dy: flip.dy, sx: flip.sx, sy: flip.sy, rx: flip.rx, ry: flip.ry, opacity: 0.78 },
+        { dx: 0, dy: 0, sx: 1, sy: 1, rx: toRadius, ry: toRadius, opacity: 1 },
+        dur,
+        stiffness,
+        damping,
+      );
+
+      dialog.style.willChange = 'transform, border-radius';
+      const shellAnim = dialog.animate(frames, { duration: dur, easing: 'linear' });
+      const head = dialog.querySelector<HTMLElement>('.xdialog-head');
+      const body = dialog.querySelector<HTMLElement>('.xdialog-body');
+      const running: Animation[] = [shellAnim];
+
+      for (const part of [head, body]) {
+        if (!part) continue;
+        running.push(
+          part.animate(
+            [
+              { opacity: 0, transform: 'scale(0.95)' },
+              { opacity: 0, transform: 'scale(0.95)', offset: 0.14 },
+              { opacity: 1, transform: 'scale(1)' },
+            ],
+            { duration: Math.round(dur * 0.72), easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'both' },
+          ),
+        );
+      }
+      animsMap.set(dialog, running);
+
+      requestAnimationFrame(() => {
+        dialog.dataset.state = 'open';
+      });
+
+      shellAnim.onfinish = () => {
+        dialog.style.willChange = '';
+        animsMap.delete(dialog);
+      };
     }
 
     function closeCardDialog(dialog: HTMLDialogElement) {
-      if (!dialog.open || dialog.dataset.closing === '1') return;
-      dialog.dataset.closing = '1';
-      const trigger = returnFocus.get(dialog) ?? null;
-      animateDialogToSource(dialog, trigger, () => {
-        delete dialog.dataset.closing;
-        if (trigger && trigger.isConnected) {
-          trigger.focus({ preventScroll: true });
+      if (!dialog.open || dialog.dataset.state === 'closing') return;
+      const prev = animsMap.get(dialog);
+      if (prev) prev.forEach((a) => a.cancel());
+
+      const trigger = returnFocus.get(dialog);
+      const finish = () => {
+        delete dialog.dataset.state;
+        dialog.style.willChange = '';
+        if (dialog.open) dialog.close();
+        if (trigger) {
+          trigger.style.visibility = '';
+          if (trigger.isConnected) trigger.focus({ preventScroll: true });
         }
-      });
+      };
+
+      if (isReduced() || !trigger || !trigger.isConnected) {
+        finish();
+        return;
+      }
+
+      const toRect = trigger.getBoundingClientRect();
+      const fromRect = dialog.getBoundingClientRect();
+      if (toRect.width === 0 || toRect.height === 0 || fromRect.width === 0) {
+        finish();
+        return;
+      }
+
+      dialog.dataset.state = 'closing';
+      const toRadius = parseRadius(trigger);
+      const fromRadius = parseRadius(dialog);
+      const flip = computeFlip(toRect, fromRect, toRadius);
+
+      trigger.style.visibility = 'hidden';
+      const frames = buildSpringKeyframes(
+        { dx: 0, dy: 0, sx: 1, sy: 1, rx: fromRadius, ry: fromRadius, opacity: 1 },
+        { dx: flip.dx, dy: flip.dy, sx: flip.sx, sy: flip.sy, rx: flip.rx, ry: flip.ry, opacity: 0 },
+        240,
+        900,
+        0.94,
+      );
+
+      dialog.style.willChange = 'transform, border-radius, opacity';
+      const anim = dialog.animate(frames, { duration: 240, easing: 'linear', fill: 'forwards' });
+      animsMap.set(dialog, [anim]);
+      anim.onfinish = () => {
+        anim.cancel();
+        animsMap.delete(dialog);
+        finish();
+      };
     }
 
     document.addEventListener('click', (event) => {
-      const target = event.target as HTMLElement | null;
-      if (!target) return;
-
-      const trigger = target.closest<HTMLElement>('[data-card-open]');
+      const target = event.target as Element | null;
+      const trigger = target?.closest<HTMLButtonElement>('[data-dialog-open]');
       if (trigger) {
-        if (target.closest('a[href]')) return;
-        const id = trigger.dataset.cardOpen;
-        const dialog = id ? document.getElementById(id) : null;
-        if (dialog instanceof HTMLDialogElement) {
-          openCardDialog(dialog, trigger);
-        }
+        const dialog = document.getElementById(trigger.dataset.dialogOpen!) as HTMLDialogElement | null;
+        if (dialog) openCardDialog(dialog, trigger);
         return;
       }
 
-      const closeBtn = target.closest<HTMLElement>('.xdialog-close');
+      const closeBtn = target?.closest<HTMLButtonElement>('dialog[data-card-dialog] .xdialog-close');
       if (closeBtn) {
-        const dialog = closeBtn.closest<HTMLDialogElement>('dialog.xcard-dialog');
-        if (dialog) {
-          event.preventDefault();
-          closeCardDialog(dialog);
-        }
+        event.preventDefault();
+        const dialog = closeBtn.closest<HTMLDialogElement>('dialog[data-card-dialog]');
+        if (dialog) closeCardDialog(dialog);
         return;
       }
 
-      if (target instanceof HTMLDialogElement && target.classList.contains('xcard-dialog')) {
-        const rect = target.getBoundingClientRect();
-        const inside =
-          event.clientX >= rect.left &&
-          event.clientX <= rect.right &&
-          event.clientY >= rect.top &&
-          event.clientY <= rect.bottom;
-        if (!inside) closeCardDialog(target);
+      // Clicking the backdrop outside the dialog content closes it cleanly.
+      const dialog = target?.closest<HTMLDialogElement>('dialog[data-card-dialog]');
+      if (dialog && event.target === dialog) {
+        closeCardDialog(dialog);
       }
     });
 
@@ -190,10 +339,9 @@ const titleId = `${id}-dialog-title`;
       'cancel',
       (event) => {
         const dialog = event.target;
-        if (dialog instanceof HTMLDialogElement && dialog.classList.contains('xcard-dialog')) {
-          event.preventDefault();
-          closeCardDialog(dialog);
-        }
+        if (!(dialog instanceof HTMLDialogElement) || !dialog.hasAttribute('data-card-dialog')) return;
+        event.preventDefault();
+        closeCardDialog(dialog);
       },
       true,
     );

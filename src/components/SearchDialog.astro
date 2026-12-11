@@ -1,951 +1,1013 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
-/**
- * Rebuilt Material 3 Expressive Search Dialog.
- *
- * - Instant zero-latency client search backed by `/search-index.json`
- * - Seamless Pagefind full-text enhancement in production builds
- * - Filter chips (All, Downloads, Guides, Projects, Blog) with live counts
- * - Recent search history in localStorage
- * - Full keyboard navigation (/, Ctrl+K, ArrowUp/Down, Enter, Esc) & ARIA combobox/listbox
- * - Mobile full-height sheet with sticky search bar & compositor-only spring animation
- */
 import Icon from './Icon.astro';
+import LoadingIndicator from './LoadingIndicator.astro';
 import { quickDestinations } from '../lib/site';
-import { morphStyle } from '../lib/shapes';
 import { url } from '../lib/url';
 
-const indexUrl = url('/search-index.json');
-const pagefindUrl = url('/pagefind/pagefind.js');
+/**
+ * Material 3 Expressive site search dialog.
+ * - Expands straight out of the top-bar search button via FLIP Container
+ *   Transform and collapses smoothly back into it on close.
+ * - Queries the build-time Pagefind index with clickable suggestion chips,
+ *   instant quick-jump shortcuts (driven by site.config.ts), inline clear
+ *   button, and full ArrowUp / ArrowDown / Enter / Escape keyboard navigation.
+ */
+
+const suggestions = ['LineageOS', 'kernel', 'TWRP', 'blog', 'marino', 'bootloader'] as const;
+const quickJumps = quickDestinations.slice(0, 4);
 ---
 
-<dialog
-  class="search-dialog"
-  id="vf-search-dialog"
-  aria-label="Search site"
-  data-search-dialog
-  data-index-url={indexUrl}
-  data-pagefind-url={pagefindUrl}
+<button
+  class="btn btn-icon btn-m btn-standard search-open"
+  type="button"
+  aria-label="Search"
+  title="Search (/ or Ctrl+K)"
+  aria-keyshortcuts="/ Control+K Meta+K"
+  aria-haspopup="dialog"
+  data-search-open
 >
-  <div class="search-shell">
-    <header class="search-header">
-      <div class="search-input-row">
-        <span class="search-lead-icon" aria-hidden="true">
-          <Icon name="search" />
-        </span>
-        <input
-          type="search"
-          class="search-input"
-          placeholder="Search ROMs, a12s, TWRP, guides, posts…"
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck="false"
-          role="combobox"
-          aria-autocomplete="list"
-          aria-expanded="true"
-          aria-controls="vf-search-listbox"
-          aria-label="Search site"
-          data-search-input
-        />
-        <button type="button" class="icon-btn search-clear" data-search-clear aria-label="Clear search" hidden>
-          <Icon name="close" />
-        </button>
-        <button type="button" class="icon-btn search-close" data-search-close aria-label="Close search">
-          <Icon name="close" />
-        </button>
-      </div>
+  <Icon name="search" />
+</button>
 
-      <div class="search-filters" role="tablist" aria-label="Filter search results" data-search-filters>
-        <button type="button" class="filter-chip" role="tab" aria-selected="true" data-filter="all">
-          All <span class="chip-count" data-count="all"></span>
-        </button>
-        <button type="button" class="filter-chip" role="tab" aria-selected="false" data-filter="downloads">
-          Downloads <span class="chip-count" data-count="downloads"></span>
-        </button>
-        <button type="button" class="filter-chip" role="tab" aria-selected="false" data-filter="guides">
-          Guides <span class="chip-count" data-count="guides"></span>
-        </button>
-        <button type="button" class="filter-chip" role="tab" aria-selected="false" data-filter="projects">
-          Projects <span class="chip-count" data-count="projects"></span>
-        </button>
-        <button type="button" class="filter-chip" role="tab" aria-selected="false" data-filter="blog">
-          Blog <span class="chip-count" data-count="blog"></span>
-        </button>
-      </div>
-    </header>
-
-    <div class="search-body" data-search-body>
-      <p class="sr-only" aria-live="polite" data-search-status></p>
-
-      <section class="search-recent" data-search-recent hidden>
-        <div class="section-bar">
-          <h2 class="section-label">Recent</h2>
-          <button type="button" class="text-action" data-clear-recent>Clear</button>
-        </div>
-        <div class="recent-chips" data-recent-list></div>
-      </section>
-
-      <section class="search-quick" data-search-quick>
-        <h2 class="section-label">Jump straight to</h2>
-        <ul class="quick-grid">
-          {
-            quickDestinations.map((dest, i) => (
-              <li>
-                <a class:list={['quick-card', `role-${dest.role}`, 'state', 'morph-host']} href={url(dest.href)}>
-                  <span
-                    class="shape-icon"
-                    style={`${morphStyle(dest.shape, dest.shape === 'Sunny' ? 'Cookie12Sided' : 'Sunny')}; --i: ${i}`}
-                    aria-hidden="true"
-                  >
-                    <Icon name={dest.icon} fill />
-                  </span>
-                  <span class="quick-copy">
-                    <span class="quick-title">{dest.label}</span>
-                    <span class="quick-sub">{dest.sub}</span>
-                  </span>
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </section>
-
-      <ul
-        id="vf-search-listbox"
-        class="search-results"
-        role="listbox"
-        aria-label="Search results"
-        data-search-results
+<dialog class="search" aria-label="Search the site" data-search>
+  <div class="search-inner" data-search-inner>
+    <form class="bar" method="dialog" role="search">
+      <Icon name="search" class="lead" />
+      <input
+        type="search"
+        name="q"
+        placeholder="Search builds, devices, guides, repos…"
+        autocomplete="off"
+        spellcheck="false"
+        enterkeyhint="go"
+        aria-label="Search"
+        aria-autocomplete="list"
+        aria-controls="vf-search-results"
+        data-search-input
+      />
+      <button
+        class="btn btn-icon btn-xs clear"
+        type="button"
+        aria-label="Clear search"
+        title="Clear search"
+        data-search-clear
         hidden
-      ></ul>
+      >
+        <Icon name="close" />
+      </button>
+      <button class="btn btn-icon btn-s close" type="button" aria-label="Close search" title="Close search" data-search-close>
+        <Icon name="close" />
+      </button>
+    </form>
 
-      <div class="search-empty" data-search-empty hidden>
-        <span class="shape-icon empty-emblem" style={morphStyle('Ghostish', 'Cookie9Sided')} aria-hidden="true">
-          <Icon name="search" />
-        </span>
-        <p class="empty-title">Nothing matched that</p>
-        <p class="empty-sub">Try a device codename like <code>a12s</code>, <code>m12s</code>, <code>marino</code>, or a keyword like <code>twrp</code> or <code>lineageos</code>.</p>
+    <div class="body">
+      <div class="loading" data-search-loading hidden>
+        <LoadingIndicator label="Loading search" />
+        <p>Warming up search index…</p>
       </div>
+
+      <ul class="skeleton" data-search-skeleton hidden aria-hidden="true">
+        <li></li>
+        <li></li>
+        <li></li>
+      </ul>
+
+      <ol class="results" id="vf-search-results" role="listbox" data-search-results></ol>
+
+      <div class="empty-panel" data-search-empty>
+        <div class="chips-block">
+          <p class="block-label">Try searching</p>
+          <div class="chips">
+            {
+              suggestions.map((term) => (
+                <button type="button" class="btn btn-xs btn-tonal chip-btn" data-search-chip={term}>
+                  {term}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+
+        <div class="jumps-block">
+          <p class="block-label">Quick jumps</p>
+          <ul class="jumps-grid">
+            {
+              quickJumps.map((item) => (
+                <li>
+                  <a class="jump-card state" href={url(item.href)}>
+                    <span class="jump-icon" aria-hidden="true">
+                      <Icon name={item.icon} fill />
+                    </span>
+                    <span class="jump-copy">
+                      <span class="jump-title">{item.label}</span>
+                      <span class="jump-sub">{item.sub}</span>
+                    </span>
+                    <Icon name="arrow_forward" class="jump-arrow" />
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+
+      <p class="status" data-search-status aria-live="polite" hidden></p>
     </div>
 
-    <footer class="search-footer">
-      <span class="kbd-hint"><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
-      <span class="kbd-hint"><kbd>Enter</kbd> open</span>
-      <span class="kbd-hint"><kbd>Esc</kbd> close</span>
+    <footer class="foot" aria-hidden="true">
+      <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+      <span><kbd>↵</kbd> open</span>
+      <span><kbd>Esc</kbd> close</span>
     </footer>
   </div>
 </dialog>
 
 <script>
-  import { animateDialogFromSource, animateDialogToSource } from '../scripts/spring-flip';
+  import { warmIndicators } from '../scripts/loading';
 
-  interface SearchItem {
-    title: string;
-    subtitle: string;
-    href: string;
-    kind: 'downloads' | 'guides' | 'projects' | 'blog';
-    badge: string;
-    icon: string;
-    keywords: string;
-  }
-
-  interface PagefindResultData {
+  interface PagefindResult {
     url: string;
-    excerpt?: string;
-    meta?: { title?: string };
+    excerpt: string;
+    meta: { title?: string };
+    sub_results?: { title: string; url: string; excerpt: string }[];
   }
 
-  interface PagefindModule {
-    search: (q: string) => Promise<{ results: Array<{ data: () => Promise<PagefindResultData> }> }>;
+  interface Pagefind {
+    options(options: Record<string, unknown>): Promise<void>;
+    init(): Promise<void>;
+    debouncedSearch(
+      query: string,
+      options?: Record<string, unknown>,
+      wait?: number,
+    ): Promise<{ results: { data(): Promise<PagefindResult> }[] } | null>;
   }
 
-  const RECENT_KEY = 'vf-recent-searches';
-  const MAX_RECENT = 5;
+  const base = import.meta.env.BASE_URL;
+  const dialog = document.querySelector<HTMLDialogElement>('[data-search]');
+  const inner = dialog?.querySelector<HTMLElement>('[data-search-inner]');
+  const input = dialog?.querySelector<HTMLInputElement>('[data-search-input]');
+  const clearBtn = dialog?.querySelector<HTMLButtonElement>('[data-search-clear]');
+  const closeBtn = dialog?.querySelector<HTMLButtonElement>('[data-search-close]');
+  const loading = dialog?.querySelector<HTMLElement>('[data-search-loading]');
+  const skeleton = dialog?.querySelector<HTMLElement>('[data-search-skeleton]');
+  const list = dialog?.querySelector<HTMLOListElement>('[data-search-results]');
+  const emptyPanel = dialog?.querySelector<HTMLElement>('[data-search-empty]');
+  const status = dialog?.querySelector<HTMLElement>('[data-search-status]');
 
-  const dialog = document.querySelector<HTMLDialogElement>('[data-search-dialog]');
-  if (dialog && dialog.dataset.bound !== '1') {
-    dialog.dataset.bound = '1';
-
-    const input = dialog.querySelector<HTMLInputElement>('[data-search-input]')!;
-    const clearBtn = dialog.querySelector<HTMLButtonElement>('[data-search-clear]')!;
-    const closeBtn = dialog.querySelector<HTMLButtonElement>('[data-search-close]')!;
-    const filterTabs = [...dialog.querySelectorAll<HTMLButtonElement>('[data-filter]')];
-    const recentWrap = dialog.querySelector<HTMLElement>('[data-search-recent]')!;
-    const recentList = dialog.querySelector<HTMLElement>('[data-recent-list]')!;
-    const clearRecentBtn = dialog.querySelector<HTMLButtonElement>('[data-clear-recent]')!;
-    const quickWrap = dialog.querySelector<HTMLElement>('[data-search-quick]')!;
-    const resultsList = dialog.querySelector<HTMLUListElement>('[data-search-results]')!;
-    const emptyWrap = dialog.querySelector<HTMLElement>('[data-search-empty]')!;
-    const statusEl = dialog.querySelector<HTMLElement>('[data-search-status]')!;
-
-    const indexUrl = dialog.dataset.indexUrl || '/search-index.json';
-    const pagefindUrl = dialog.dataset.pagefindUrl || '/pagefind/pagefind.js';
-
-    let indexItems: SearchItem[] | null = null;
-    let indexLoading: Promise<SearchItem[]> | null = null;
-    let pagefindMod: PagefindModule | null = null;
-    let pagefindAttempted = false;
-
-    let activeFilter: 'all' | SearchItem['kind'] = 'all';
+  if (dialog && inner && input && clearBtn && closeBtn && loading && skeleton && list && emptyPanel && status) {
+    let pagefind: Promise<Pagefind> | undefined;
+    let originBtn: HTMLElement | null = null;
+    let closing = false;
+    let shellAnim: Animation | null = null;
+    let innerAnim: Animation | null = null;
     let activeIdx = -1;
-    let currentMatches: SearchItem[] = [];
-    let openerEl: HTMLElement | null = null;
-    let searchSeq = 0;
+    let queryId = 0;
 
-    const escapeHtml = (s: string) =>
-      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const isReduced = () =>
+      document.documentElement.dataset.motion === 'lite' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const loadIndex = (): Promise<SearchItem[]> => {
-      if (indexItems) return Promise.resolve(indexItems);
-      if (indexLoading) return indexLoading;
-      indexLoading = fetch(indexUrl)
-        .then((r) => (r.ok ? r.json() : { items: [] }))
-        .then((data: { items?: SearchItem[] }) => {
-          indexItems = Array.isArray(data.items) ? data.items : [];
-          return indexItems;
-        })
-        .catch(() => {
-          indexItems = [];
-          return [];
+    function evalSpring(tSec: number, stiffness: number, dampingRatio: number): number {
+      if (tSec <= 0) return 0;
+      const wn = Math.sqrt(stiffness);
+      if (dampingRatio < 1) {
+        const wd = wn * Math.sqrt(1 - dampingRatio * dampingRatio);
+        const decay = Math.exp(-dampingRatio * wn * tSec);
+        return (
+          1 -
+          decay *
+            (Math.cos(wd * tSec) + (dampingRatio / Math.sqrt(1 - dampingRatio * dampingRatio)) * Math.sin(wd * tSec))
+        );
+      }
+      const decay = Math.exp(-wn * tSec);
+      return 1 - decay * (1 + wn * tSec);
+    }
+
+    function parseRadius(el: HTMLElement): number {
+      const n = Number.parseFloat(getComputedStyle(el).borderTopLeftRadius);
+      return Number.isFinite(n) ? n : 22;
+    }
+
+    function computeFlip(fromRect: DOMRect, toRect: DOMRect, fromRadiusPx: number) {
+      const sx = Math.max(0.08, fromRect.width / Math.max(1, toRect.width));
+      const sy = Math.max(0.08, fromRect.height / Math.max(1, toRect.height));
+      const dx = fromRect.left + fromRect.width / 2 - (toRect.left + toRect.width / 2);
+      const dy = fromRect.top + fromRect.height / 2 - (toRect.top + toRect.height / 2);
+      const visualR = Math.min(fromRadiusPx, fromRect.width / 2, fromRect.height / 2);
+      const rx = Math.min(toRect.width / 2, visualR / sx);
+      const ry = Math.min(toRect.height / 2, visualR / sy);
+      return { dx, dy, sx, sy, rx, ry };
+    }
+
+    function loadPagefind(): Promise<Pagefind> {
+      pagefind ??= (async () => {
+        const bundle = `${base.replace(/\/$/, '')}/pagefind/pagefind.js`;
+        const module: Pagefind = await import(/* @vite-ignore */ bundle);
+        await module.options({ baseUrl: base });
+        await module.init();
+        return module;
+      })();
+      return pagefind;
+    }
+
+    function kind(urlStr: string): { label: string; tone: string } {
+      const path = urlStr.slice(base.length - 1);
+      if (path.startsWith('/about/')) return { label: 'About', tone: 'tertiary' };
+      if (path.startsWith('/blog/')) return { label: 'Blog', tone: 'tertiary' };
+      if (path.startsWith('/projects/android/')) return { label: 'Download', tone: 'primary' };
+      if (path.startsWith('/projects/')) return { label: 'Project', tone: 'secondary' };
+      if (path.startsWith('/docs/')) return { label: 'Guide', tone: 'primary' };
+      if (path.startsWith('/faq/')) return { label: 'FAQ', tone: 'tertiary' };
+      if (path.startsWith('/changelog/')) return { label: 'Changelog', tone: 'secondary' };
+      if (path.startsWith('/support/')) return { label: 'Support', tone: 'tertiary' };
+      return { label: 'Site', tone: 'secondary' };
+    }
+
+    function setActiveResult(nextIdx: number) {
+      const links = Array.from(list!.querySelectorAll<HTMLAnchorElement>('a.result'));
+      if (links.length === 0) {
+        activeIdx = -1;
+        input!.removeAttribute('aria-activedescendant');
+        return;
+      }
+      const wrapped = ((nextIdx % links.length) + links.length) % links.length;
+      activeIdx = wrapped;
+      links.forEach((link, i) => {
+        const isCurrent = i === activeIdx;
+        link.toggleAttribute('data-active', isCurrent);
+        link.setAttribute('aria-selected', String(isCurrent));
+        if (isCurrent) {
+          input!.setAttribute('aria-activedescendant', link.id);
+          link.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    }
+
+    function render(results: PagefindResult[]) {
+      activeIdx = -1;
+      list!.replaceChildren(
+        ...results.map((result, i) => {
+          const item = document.createElement('li');
+          item.style.setProperty('--i', String(i));
+          item.setAttribute('role', 'none');
+
+          const link = document.createElement('a');
+          link.className = 'result state';
+          link.id = `vf-sr-${i}`;
+          link.setAttribute('role', 'option');
+          link.setAttribute('aria-selected', 'false');
+          link.href = result.url;
+
+          const copy = document.createElement('span');
+          copy.className = 'result-copy';
+
+          const meta = kind(result.url);
+          const badge = document.createElement('span');
+          badge.className = `kind tone-${meta.tone}`;
+          badge.textContent = meta.label;
+
+          const title = document.createElement('span');
+          title.className = 'title';
+          title.textContent = result.meta.title ?? result.url;
+
+          // Pagefind escapes page text and only adds <mark> around matches.
+          const excerpt = document.createElement('span');
+          excerpt.className = 'excerpt';
+          excerpt.innerHTML = result.sub_results?.[0]?.excerpt ?? result.excerpt;
+
+          copy.append(badge, title, excerpt);
+
+          const arrow = document.createElement('span');
+          arrow.className = 'icon result-arrow';
+          arrow.setAttribute('aria-hidden', 'true');
+          arrow.textContent = 'arrow_forward';
+
+          link.append(copy, arrow);
+          link.addEventListener('pointerenter', () => setActiveResult(i));
+          item.append(link);
+          return item;
+        }),
+      );
+      if (results.length > 0) setActiveResult(0);
+    }
+
+    async function search() {
+      const text = input!.value.trim();
+      const id = ++queryId;
+      clearBtn!.hidden = text.length === 0;
+
+      if (!text) {
+        list!.replaceChildren();
+        skeleton!.hidden = true;
+        emptyPanel!.hidden = false;
+        status!.hidden = true;
+        activeIdx = -1;
+        return;
+      }
+
+      emptyPanel!.hidden = true;
+      skeleton!.hidden = list!.childElementCount > 0;
+      let engine: Pagefind;
+      try {
+        engine = await loadPagefind();
+      } catch {
+        skeleton!.hidden = true;
+        status!.hidden = false;
+        status!.textContent = 'Live search runs on the published site. Use Quick jumps below in local dev.';
+        emptyPanel!.hidden = false;
+        return;
+      }
+
+      const found = await engine.debouncedSearch(text, {}, 130);
+      if (!found || id !== queryId) return;
+
+      const results = await Promise.all(found.results.slice(0, 8).map((result) => result.data()));
+      if (id !== queryId) return;
+
+      skeleton!.hidden = true;
+      render(results);
+      status!.hidden = false;
+      status!.textContent = results.length
+        ? `${found.results.length} result${found.results.length === 1 ? '' : 's'}`
+        : `Nothing found for "${text}".`;
+    }
+
+    async function open(trigger?: HTMLElement | null) {
+      if (dialog!.open && !closing) return;
+      closing = false;
+      shellAnim?.cancel();
+      innerAnim?.cancel();
+
+      const source = trigger ?? document.querySelector<HTMLElement>('[data-search-open]');
+      originBtn = source;
+
+      const fromRect = source?.getBoundingClientRect() ?? null;
+      const fromRadius = source ? parseRadius(source) : 22;
+
+      dialog!.dataset.state = 'opening';
+      dialog!.showModal();
+      input!.focus({ preventScroll: true });
+      input!.select();
+
+      const shouldMorph = !isReduced() && fromRect && fromRect.width > 0 && fromRect.height > 0;
+      if (shouldMorph && source && fromRect) {
+        const toRect = dialog!.getBoundingClientRect();
+        const toRadius = parseRadius(dialog!);
+        const flip = computeFlip(fromRect, toRect, fromRadius);
+
+        source.style.visibility = 'hidden';
+
+        const isStandard = document.documentElement.dataset.motion === 'standard';
+        const dur = isStandard ? 280 : 400;
+        const stiffness = isStandard ? 760 : 440;
+        const damping = isStandard ? 0.92 : 0.78;
+        const steps = 26;
+        const frames: Keyframe[] = [];
+        for (let i = 0; i <= steps; i++) {
+          const frac = i / steps;
+          const p = i === steps ? 1 : evalSpring((frac * dur) / 1000, stiffness, damping);
+          const x = flip.dx * (1 - p);
+          const y = flip.dy * (1 - p);
+          const sx = Math.max(0.05, flip.sx + (1 - flip.sx) * p);
+          const sy = Math.max(0.05, flip.sy + (1 - flip.sy) * p);
+          const rx = Math.max(0, flip.rx + (toRadius - flip.rx) * p);
+          const ry = Math.max(0, flip.ry + (toRadius - flip.ry) * p);
+          frames.push({
+            offset: frac,
+            transform: `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`,
+            borderRadius: `${rx.toFixed(1)}px / ${ry.toFixed(1)}px`,
+            opacity: Math.min(1, 0.72 + frac * 1.4),
+          });
+        }
+
+        dialog!.style.willChange = 'transform, border-radius';
+        shellAnim = dialog!.animate(frames, { duration: dur, easing: 'linear' });
+        innerAnim = inner!.animate(
+          [
+            { opacity: 0, transform: 'scale(0.94)' },
+            { opacity: 0, transform: 'scale(0.94)', offset: 0.14 },
+            { opacity: 1, transform: 'scale(1)' },
+          ],
+          { duration: Math.round(dur * 0.7), easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'both' },
+        );
+
+        requestAnimationFrame(() => {
+          dialog!.dataset.state = 'open';
         });
-      return indexLoading;
-    };
 
-    const loadPagefind = async (): Promise<PagefindModule | null> => {
-      if (pagefindMod) return pagefindMod;
-      if (pagefindAttempted) return null;
-      pagefindAttempted = true;
-      try {
-        const mod = (await import(/* @vite-ignore */ pagefindUrl)) as PagefindModule;
-        if (mod && typeof mod.search === 'function') {
-          pagefindMod = mod;
-          return mod;
-        }
-      } catch {
-        // Pagefind isn't present in astro dev; static index handles everything seamlessly.
-      }
-      return null;
-    };
-
-    const getRecent = (): string[] => {
-      try {
-        const raw = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
-        return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string').slice(0, MAX_RECENT) : [];
-      } catch {
-        return [];
-      }
-    };
-
-    const saveRecent = (q: string) => {
-      const clean = q.trim();
-      if (clean.length < 2) return;
-      try {
-        const next = [clean, ...getRecent().filter((x) => x.toLowerCase() !== clean.toLowerCase())].slice(0, MAX_RECENT);
-        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-      } catch {}
-    };
-
-    const renderRecent = () => {
-      const recent = getRecent();
-      if (!recent.length || input.value.trim()) {
-        recentWrap.hidden = true;
-        return;
-      }
-      recentList.innerHTML = recent
-        .map(
-          (term) =>
-            `<button type="button" class="recent-chip" data-recent-term="${escapeHtml(term)}">${escapeHtml(term)}</button>`,
-        )
-        .join('');
-      recentWrap.hidden = false;
-    };
-
-    const scoreItem = (item: SearchItem, tokens: string[], fullQuery: string): number => {
-      const title = item.title.toLowerCase();
-      const sub = item.subtitle.toLowerCase();
-      const kw = item.keywords;
-      let score = 0;
-
-      if (title === fullQuery) score += 120;
-      else if (title.startsWith(fullQuery)) score += 80;
-      else if (title.includes(fullQuery)) score += 55;
-
-      for (const tok of tokens) {
-        if (title.includes(tok)) score += 28;
-        else if (sub.includes(tok)) score += 16;
-        else if (kw.includes(tok)) score += 12;
-        else return 0; // require every token to match somewhere
+        shellAnim.onfinish = () => {
+          dialog!.style.willChange = '';
+          shellAnim = null;
+          innerAnim?.cancel();
+          innerAnim = null;
+        };
+      } else {
+        dialog!.dataset.state = 'open';
       }
 
-      if (item.kind === 'downloads') score += 4;
-      return score;
-    };
-
-    const updateFilterCounts = (allMatches: SearchItem[]) => {
-      const counts: Record<string, number> = {
-        all: allMatches.length,
-        downloads: 0,
-        guides: 0,
-        projects: 0,
-        blog: 0,
-      };
-      for (const item of allMatches) counts[item.kind] = (counts[item.kind] || 0) + 1;
-      for (const key of Object.keys(counts)) {
-        const badge = dialog.querySelector<HTMLElement>(`[data-count="${key}"]`);
-        if (badge) {
-          badge.textContent = input.value.trim() ? String(counts[key]) : '';
-        }
-      }
-    };
-
-    const setActiveOption = (nextIdx: number) => {
-      const options = [...resultsList.querySelectorAll<HTMLAnchorElement>('[role="option"]')];
-      if (!options.length) {
-        activeIdx = -1;
-        input.removeAttribute('aria-activedescendant');
-        return;
-      }
-      activeIdx = ((nextIdx % options.length) + options.length) % options.length;
-      options.forEach((opt, i) => {
-        const selected = i === activeIdx;
-        opt.setAttribute('aria-selected', selected ? 'true' : 'false');
-        if (selected) {
-          input.setAttribute('aria-activedescendant', opt.id);
-          opt.scrollIntoView({ block: 'nearest' });
-        }
-      });
-    };
-
-    const renderResults = (allMatches: SearchItem[]) => {
-      updateFilterCounts(allMatches);
-      const filtered = activeFilter === 'all' ? allMatches : allMatches.filter((m) => m.kind === activeFilter);
-      currentMatches = filtered.slice(0, 24);
-
-      if (!currentMatches.length) {
-        resultsList.hidden = true;
-        resultsList.innerHTML = '';
-        emptyWrap.hidden = false;
-        statusEl.textContent = 'No matching results found.';
-        activeIdx = -1;
-        return;
-      }
-
-      emptyWrap.hidden = true;
-      resultsList.hidden = false;
-      resultsList.innerHTML = currentMatches
-        .map((item, i) => {
-          const external = /^https?:\/\//i.test(item.href);
-          return `
-            <li role="none">
-              <a
-                id="vf-search-opt-${i}"
-                class="result-row state"
-                role="option"
-                aria-selected="${i === 0 ? 'true' : 'false'}"
-                href="${escapeHtml(item.href)}"
-                ${external ? 'target="_blank" rel="noopener noreferrer"' : ''}
-                data-result-link
-              >
-                <span class="result-badge kind-${item.kind}">${escapeHtml(item.badge)}</span>
-                <span class="result-copy">
-                  <span class="result-title">${escapeHtml(item.title)}</span>
-                  <span class="result-sub">${escapeHtml(item.subtitle)}</span>
-                </span>
-                <span class="result-arrow" aria-hidden="true">${external ? '↗' : '→'}</span>
-              </a>
-            </li>
-          `;
-        })
-        .join('');
-
-      activeIdx = 0;
-      input.setAttribute('aria-activedescendant', 'vf-search-opt-0');
-      statusEl.textContent = `${currentMatches.length} result${currentMatches.length === 1 ? '' : 's'} shown.`;
-    };
-
-    const runSearch = async () => {
-      const seq = ++searchSeq;
-      const raw = input.value.trim();
-      clearBtn.hidden = raw.length === 0;
-
-      if (!raw) {
-        resultsList.hidden = true;
-        emptyWrap.hidden = true;
-        quickWrap.hidden = false;
-        updateFilterCounts([]);
-        renderRecent();
-        activeIdx = -1;
-        input.removeAttribute('aria-activedescendant');
-        return;
-      }
-
-      quickWrap.hidden = true;
-      recentWrap.hidden = true;
-
-      const items = await loadIndex();
-      if (seq !== searchSeq) return;
-
-      const lower = raw.toLowerCase();
-      const tokens = lower.split(/\s+/).filter(Boolean);
-      const scored = items
-        .map((item) => ({ item, score: scoreItem(item, tokens, lower) }))
-        .filter((x) => x.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .map((x) => x.item);
-
-      renderResults(scored);
-
-      // Enhance with Pagefind full-text results in the background (if available & query >= 3 chars)
-      if (raw.length >= 3) {
-        const pf = await loadPagefind();
-        if (!pf || seq !== searchSeq) return;
+      if (!pagefind) {
+        loading!.hidden = false;
+        warmIndicators();
         try {
-          const pfRes = await pf.search(raw);
-          if (seq !== searchSeq || !pfRes?.results?.length) return;
-          const seen = new Set(scored.map((x) => x.href.replace(/\/$/, '')));
-          const extras: SearchItem[] = [];
-          const top = pfRes.results.slice(0, 6);
-          const loaded = await Promise.all(top.map((r) => r.data()));
-          if (seq !== searchSeq) return;
-
-          for (const d of loaded) {
-            const cleanHref = d.url.replace(/\/$/, '');
-            if (seen.has(cleanHref)) continue;
-            seen.add(cleanHref);
-            const isBlog = d.url.includes('/blog/');
-            const isDl = d.url.includes('/projects/android/');
-            const plainExcerpt = (d.excerpt || '').replace(/<[^>]+>/g, '').slice(0, 120);
-            extras.push({
-              title: d.meta?.title || d.url,
-              subtitle: plainExcerpt || 'Matched in page text',
-              href: d.url,
-              kind: isDl ? 'downloads' : isBlog ? 'blog' : 'guides',
-              badge: isDl ? 'Build' : isBlog ? 'Article' : 'Page',
-              icon: 'description',
-              keywords: '',
-            });
-          }
-
-          if (extras.length) {
-            renderResults([...scored, ...extras]);
-          }
-        } catch {}
-      }
-    };
-
-    const openSearch = (trigger: HTMLElement | null = null) => {
-      if (dialog.open) return;
-      openerEl = trigger;
-      dialog.showModal();
-      animateDialogFromSource(dialog, trigger);
-      renderRecent();
-      void loadIndex();
-      requestAnimationFrame(() => input.focus());
-    };
-
-    const closeSearch = () => {
-      if (!dialog.open || dialog.dataset.closing === '1') return;
-      dialog.dataset.closing = '1';
-      animateDialogToSource(dialog, openerEl, () => {
-        delete dialog.dataset.closing;
-        if (openerEl && openerEl.isConnected) {
-          openerEl.focus({ preventScroll: true });
+          await loadPagefind();
+        } catch {
+          // Handled cleanly when typing.
         }
-      });
-    };
-
-    // Event bindings
-    document.addEventListener('click', (e) => {
-      const target = e.target as HTMLElement | null;
-      const openBtn = target?.closest<HTMLElement>('[data-search-open]');
-      if (openBtn) {
-        e.preventDefault();
-        openSearch(openBtn);
+        loading!.hidden = true;
       }
-    });
+    }
 
-    document.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        if (dialog.open) closeSearch();
-        else openSearch(document.querySelector<HTMLElement>('[data-search-open]'));
+    function closeToButton() {
+      if (!dialog!.open || closing) return;
+      closing = true;
+      shellAnim?.cancel();
+      innerAnim?.cancel();
+
+      const source = originBtn;
+      const finish = () => {
+        closing = false;
+        delete dialog!.dataset.state;
+        if (dialog!.open) dialog!.close();
+        if (source) {
+          source.style.visibility = '';
+          if (source.isConnected) {
+            source.focus({ preventScroll: true });
+            if (!isReduced()) {
+              source.animate(
+                [
+                  { transform: 'scale(0.92)' },
+                  { transform: 'scale(1.06)', offset: 0.55 },
+                  { transform: 'scale(1)' },
+                ],
+                { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+              );
+            }
+          }
+        }
+        originBtn = null;
+      };
+
+      if (isReduced() || !source || !source.isConnected) {
+        finish();
         return;
       }
-      if (
-        e.key === '/' &&
-        !dialog.open &&
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey &&
-        !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || (e.target as HTMLElement)?.isContentEditable)
-      ) {
-        e.preventDefault();
-        openSearch(document.querySelector<HTMLElement>('[data-search-open]'));
+
+      const toRect = dialog!.getBoundingClientRect();
+      const fromRect = source.getBoundingClientRect();
+      if (fromRect.width === 0 || fromRect.height === 0) {
+        finish();
+        return;
       }
+
+      const fromRadius = parseRadius(source);
+      const toRadius = parseRadius(dialog!);
+      const flip = computeFlip(fromRect, toRect, fromRadius);
+
+      dialog!.dataset.state = 'closing';
+      innerAnim = inner!.animate(
+        [
+          { opacity: 1, transform: 'scale(1)' },
+          { opacity: 0, transform: 'scale(0.94)' },
+        ],
+        { duration: 110, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+      );
+
+      dialog!.style.willChange = 'transform, border-radius';
+      shellAnim = dialog!.animate(
+        [
+          {
+            transform: 'translate3d(0px, 0px, 0) scale(1, 1)',
+            borderRadius: `${toRadius}px / ${toRadius}px`,
+            opacity: 1,
+          },
+          {
+            transform: `translate3d(${flip.dx.toFixed(2)}px, ${flip.dy.toFixed(2)}px, 0) scale(${flip.sx.toFixed(4)}, ${flip.sy.toFixed(4)})`,
+            borderRadius: `${flip.rx.toFixed(1)}px / ${flip.ry.toFixed(1)}px`,
+            opacity: 0.9,
+            offset: 0.88,
+          },
+          {
+            transform: `translate3d(${flip.dx.toFixed(2)}px, ${flip.dy.toFixed(2)}px, 0) scale(${flip.sx.toFixed(4)}, ${flip.sy.toFixed(4)})`,
+            borderRadius: `${flip.rx.toFixed(1)}px / ${flip.ry.toFixed(1)}px`,
+            opacity: 0,
+          },
+        ],
+        { duration: 270, easing: 'cubic-bezier(0.3, 0, 0.15, 1)', fill: 'forwards' },
+      );
+
+      shellAnim.onfinish = () => {
+        dialog!.style.willChange = '';
+        shellAnim?.cancel();
+        innerAnim?.cancel();
+        shellAnim = null;
+        innerAnim = null;
+        finish();
+      };
+    }
+
+    document.querySelectorAll<HTMLElement>('[data-search-open]').forEach((button) => {
+      button.addEventListener('click', () => open(button));
     });
 
-    input.addEventListener('input', () => {
-      void runSearch();
-    });
-
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setActiveOption(activeIdx + 1);
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setActiveOption(activeIdx - 1);
-      } else if (e.key === 'Enter' && activeIdx >= 0) {
-        const activeLink = resultsList.querySelector<HTMLAnchorElement>(`#vf-search-opt-${activeIdx}`);
-        if (activeLink) {
-          saveRecent(input.value);
-          activeLink.click();
-        }
-      }
-    });
+    closeBtn.addEventListener('click', () => closeToButton());
 
     clearBtn.addEventListener('click', () => {
       input.value = '';
-      void runSearch();
+      search();
       input.focus();
     });
 
-    closeBtn.addEventListener('click', closeSearch);
-
-    dialog.addEventListener('cancel', (e) => {
-      e.preventDefault();
-      closeSearch();
+    dialog.querySelectorAll<HTMLButtonElement>('[data-search-chip]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        input.value = chip.dataset.searchChip ?? '';
+        input.focus();
+        search();
+      });
     });
 
-    dialog.addEventListener('click', (e) => {
-      if (e.target === dialog) closeSearch();
-      const target = e.target as HTMLElement;
-      const recentChip = target.closest<HTMLButtonElement>('[data-recent-term]');
-      if (recentChip) {
-        input.value = recentChip.dataset.recentTerm || '';
-        void runSearch();
-        input.focus();
+    input.addEventListener('input', search);
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeToButton();
         return;
       }
-      const resLink = target.closest<HTMLAnchorElement>('[data-result-link]');
-      if (resLink && input.value.trim()) {
-        saveRecent(input.value);
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        setActiveResult(activeIdx + 1);
+        return;
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        setActiveResult(activeIdx - 1);
+        return;
+      }
+      if (event.key === 'Enter') {
+        const links = list.querySelectorAll<HTMLAnchorElement>('a.result');
+        const chosen = activeIdx >= 0 ? links[activeIdx] : links[0];
+        if (chosen) {
+          event.preventDefault();
+          chosen.click();
+        }
       }
     });
 
-    clearRecentBtn.addEventListener('click', () => {
-      try {
-        localStorage.removeItem(RECENT_KEY);
-      } catch {}
-      renderRecent();
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) closeToButton();
     });
 
-    filterTabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        activeFilter = (tab.dataset.filter as typeof activeFilter) || 'all';
-        filterTabs.forEach((t) => t.setAttribute('aria-selected', t === tab ? 'true' : 'false'));
-        if (input.value.trim()) {
-          void runSearch();
-        }
-      });
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      closeToButton();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      const target = event.target as HTMLElement;
+      const typing = target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+      if ((event.key === 'k' && (event.metaKey || event.ctrlKey)) || (event.key === '/' && !typing)) {
+        event.preventDefault();
+        open();
+      }
     });
   }
 </script>
 
 <style>
-  .search-dialog {
+  .search {
+    position: fixed;
+    inset: 0;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    block-size: 100dvh;
+    max-block-size: 100dvh;
+    margin: 0;
     padding: 0;
-    border: 1px solid var(--md-sys-color-outline-variant);
-    border-radius: var(--shape-xl-plus);
+    border: 0;
     background-color: var(--md-sys-color-surface-container-high);
     color: var(--md-sys-color-on-surface);
-    inline-size: min(44rem, calc(100vw - 2rem));
-    max-block-size: min(42rem, 84dvh);
-    margin: max(3.5rem, 8vh) auto auto;
-    box-shadow: var(--elevation-5);
     overflow: hidden;
+    transform-origin: center center;
   }
 
-  .search-dialog[open] {
+  .search[open] {
     display: flex;
     flex-direction: column;
   }
 
-  .search-dialog::backdrop {
-    background-color: rgb(0 0 0 / 0.68);
+  .search::backdrop {
+    background-color: rgb(0 0 0 / 0);
+    transition: background-color 220ms cubic-bezier(0.2, 0, 0, 1);
   }
 
-  .search-shell {
+  .search[data-state='open']::backdrop {
+    background-color: rgb(0 0 0 / 0.62);
+  }
+
+  .search[data-state='closing']::backdrop {
+    background-color: rgb(0 0 0 / 0);
+    transition-duration: 180ms;
+  }
+
+  @media (min-width: 40rem) {
+    .search {
+      inset: 9vh 0 auto;
+      margin-inline: auto;
+      inline-size: min(42rem, 100% - 32px);
+      block-size: auto;
+      max-block-size: 82vh;
+      border-radius: var(--md-sys-shape-corner-extra-large);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      box-shadow: var(--md-sys-elevation-level4);
+    }
+  }
+
+  .search-inner {
     display: flex;
     flex-direction: column;
+    block-size: 100%;
     max-block-size: inherit;
     min-block-size: 0;
   }
 
-  .search-header {
-    display: grid;
-    gap: 10px;
-    padding: 14px 16px 12px;
-    background-color: var(--md-sys-color-surface-container);
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
-    flex-shrink: 0;
-  }
-
-  .search-input-row {
+  .bar {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    min-block-size: 64px;
+    padding-block-start: env(safe-area-inset-top);
+    padding-inline: 18px 12px;
+    border-block-end: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container);
+    flex-shrink: 0;
   }
 
-  .search-lead-icon {
-    display: grid;
-    place-items: center;
-    inline-size: 36px;
-    block-size: 36px;
+  @media (max-width: 42rem) {
+    .search-open {
+      --btn-height: 44px;
+      --icon-size: 22px;
+    }
+  }
+
+  .bar .lead {
     color: var(--md-sys-color-primary);
-    flex-shrink: 0;
     --icon-size: 22px;
   }
 
-  .search-input {
-    flex: 1 1 auto;
+  input {
+    flex: 1;
     min-inline-size: 0;
-    min-block-size: 44px;
+    block-size: 100%;
+    padding-inline: 8px;
     border: 0;
-    background: transparent;
+    background: none;
+    font: var(--type-body-l);
+    font-size: 1.0625rem;
     color: var(--md-sys-color-on-surface);
-    font: var(--type-title-m);
     outline: none;
   }
 
-  .search-input::placeholder {
+  input::placeholder {
     color: var(--md-sys-color-on-surface-variant);
-    opacity: 0.78;
   }
 
-  .search-input::-webkit-search-cancel-button {
+  input::-webkit-search-cancel-button {
     display: none;
   }
 
-  .search-clear,
-  .search-close {
-    inline-size: 40px;
-    block-size: 40px;
-    flex-shrink: 0;
+  .clear {
+    --btn-bg: var(--md-sys-color-surface-container-highest);
+    --btn-fg: var(--md-sys-color-on-surface-variant);
   }
 
-  .search-filters {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-block-end: 2px;
-  }
-
-  .search-filters::-webkit-scrollbar {
+  .clear[hidden] {
     display: none;
   }
 
-  .filter-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-block-size: 36px;
-    padding: 0 14px;
-    border-radius: var(--shape-full);
-    background-color: var(--md-sys-color-surface-container-highest);
-    color: var(--md-sys-color-on-surface-variant);
-    font: var(--type-label-l);
-    white-space: nowrap;
-    flex-shrink: 0;
-    transition:
-      background-color var(--spring-fast-effects),
-      color var(--spring-fast-effects);
+  .close {
+    --btn-fg: var(--md-sys-color-on-surface-variant);
   }
 
-  .filter-chip:hover {
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .filter-chip[aria-selected='true'] {
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
-    font: var(--type-label-l-em);
-  }
-
-  .chip-count:not(:empty) {
-    font-size: 0.75rem;
-    opacity: 0.82;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .search-body {
-    flex: 1 1 auto;
+  .body {
+    flex: 1;
+    min-block-size: 0;
     overflow-y: auto;
+    padding: 14px;
     overscroll-behavior: contain;
-    padding: 16px;
     display: grid;
-    gap: 18px;
     align-content: start;
+    gap: 12px;
   }
 
-  .section-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-block-end: 8px;
-  }
-
-  .section-label {
-    font: var(--type-label-l-em);
+  .loading {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding-block: 24px;
+    font: var(--type-body-m);
     color: var(--md-sys-color-on-surface-variant);
-    margin: 0 0 10px 4px;
   }
 
-  .section-bar .section-label {
-    margin-block-end: 0;
+  .loading[hidden],
+  .skeleton[hidden],
+  .empty-panel[hidden],
+  .status[hidden] {
+    display: none;
   }
 
-  .text-action {
-    font: var(--type-label-m-em);
-    color: var(--md-sys-color-primary);
-    padding: 4px 10px;
-    border-radius: var(--shape-full);
-  }
-
-  .recent-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .recent-chips :global(.recent-chip) {
-    min-block-size: 36px;
-    padding: 0 14px;
-    border-radius: var(--shape-full);
-    background-color: var(--md-sys-color-surface-container-highest);
-    color: var(--md-sys-color-on-surface);
-    font: var(--type-label-l);
-    transition: background-color var(--spring-fast-effects);
-  }
-
-  .recent-chips :global(.recent-chip:hover) {
-    background-color: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
-  }
-
-  .quick-grid {
+  .results,
+  .skeleton {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-    gap: 10px;
-    list-style: none;
-    padding: 0;
+    gap: 3px;
     margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .quick-card {
+  .results:empty {
+    display: none;
+  }
+
+  .skeleton li {
+    block-size: 84px;
+    border-radius: var(--md-sys-shape-corner-small);
+    background:
+      linear-gradient(
+        90deg,
+        transparent 0%,
+        color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent) 50%,
+        transparent 100%
+      )
+      0 0 / 200% 100% no-repeat,
+      var(--md-sys-color-surface-container-highest);
+    animation: shimmer 1.2s linear infinite;
+  }
+
+  .skeleton li:first-child {
+    border-start-start-radius: var(--md-sys-shape-corner-large);
+    border-start-end-radius: var(--md-sys-shape-corner-large);
+  }
+
+  .skeleton li:last-child {
+    border-end-start-radius: var(--md-sys-shape-corner-large);
+    border-end-end-radius: var(--md-sys-shape-corner-large);
+  }
+
+  @keyframes shimmer {
+    from {
+      background-position: 150% 0, 0 0;
+    }
+    to {
+      background-position: -50% 0, 0 0;
+    }
+  }
+
+  .results :global(li) {
+    animation:
+      vf-rise var(--spring-fast-spatial) both,
+      vf-fade var(--spring-fast-effects) both;
+    animation-delay: calc(var(--i) * 20ms);
+  }
+
+  .results :global(.result) {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px;
-    padding: 12px 14px;
-    border-radius: var(--shape-l);
+    padding: 14px 16px;
+    border-radius: var(--md-sys-shape-corner-small);
     background-color: var(--md-sys-color-surface-container-low);
-    color: var(--md-sys-color-on-surface);
     transition: background-color var(--spring-fast-effects);
   }
 
-  .quick-card:hover {
+  .results :global(li:first-child .result) {
+    border-start-start-radius: var(--md-sys-shape-corner-large);
+    border-start-end-radius: var(--md-sys-shape-corner-large);
+  }
+
+  .results :global(li:last-child .result) {
+    border-end-start-radius: var(--md-sys-shape-corner-large);
+    border-end-end-radius: var(--md-sys-shape-corner-large);
+  }
+
+  .results :global(.result:hover),
+  .results :global(.result:focus-visible),
+  .results :global(.result[data-active]) {
     background-color: var(--md-sys-color-surface-container-highest);
   }
 
-  .quick-card .shape-icon {
-    --shape-icon-size: 42px;
-    --icon-size: 20px;
-  }
-
-  .quick-card.role-primary .shape-icon {
-    --shape-bg: var(--md-sys-color-primary-container);
-    --shape-fg: var(--md-sys-color-on-primary-container);
-  }
-
-  .quick-card.role-secondary .shape-icon {
-    --shape-bg: var(--md-sys-color-secondary-container);
-    --shape-fg: var(--md-sys-color-on-secondary-container);
-  }
-
-  .quick-card.role-tertiary .shape-icon {
-    --shape-bg: var(--md-sys-color-tertiary-container);
-    --shape-fg: var(--md-sys-color-on-tertiary-container);
-  }
-
-  .quick-copy {
+  .results :global(.result-copy) {
     display: grid;
-    gap: 2px;
+    gap: 4px;
     min-inline-size: 0;
   }
 
-  .quick-title {
-    font: var(--type-title-s-em);
+  .results :global(.kind) {
+    justify-self: start;
+    padding: 2px 8px;
+    border-radius: var(--md-sys-shape-corner-full);
+    font: var(--type-label-s-em);
+    letter-spacing: var(--track-label-s);
   }
 
-  .quick-sub {
-    font: var(--type-body-s);
-    color: var(--md-sys-color-on-surface-variant);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .search-results {
-    display: grid;
-    gap: 4px;
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  .search-results :global(.result-row) {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
-    min-block-size: 56px;
-    padding: 10px 14px;
-    border-radius: var(--shape-l);
-    background-color: var(--md-sys-color-surface-container-low);
-    color: var(--md-sys-color-on-surface);
-    transition: background-color var(--spring-fast-effects);
-  }
-
-  .search-results :global(.result-row:hover),
-  .search-results :global(.result-row[aria-selected='true']) {
-    background-color: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
-  }
-
-  .search-results :global(.result-badge) {
-    padding: 3px 10px;
-    border-radius: var(--shape-full);
-    font: var(--type-label-s);
-    font-weight: 640;
-    background-color: var(--md-sys-color-surface-container-highest);
-    color: var(--md-sys-color-on-surface);
-    max-inline-size: 7.5rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .search-results :global(.result-badge.kind-downloads) {
+  .results :global(.kind.tone-primary) {
     background-color: var(--md-sys-color-primary-container);
     color: var(--md-sys-color-on-primary-container);
   }
 
-  .search-results :global(.result-badge.kind-blog) {
+  .results :global(.kind.tone-secondary) {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .results :global(.kind.tone-tertiary) {
     background-color: var(--md-sys-color-tertiary-container);
     color: var(--md-sys-color-on-tertiary-container);
   }
 
-  .search-results :global(.result-copy) {
+  .results :global(.title) {
+    font: var(--type-title-m-em);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .results :global(.excerpt) {
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .results :global(mark) {
+    background-color: color-mix(in srgb, var(--md-sys-color-primary-container) 82%, transparent);
+    color: var(--md-sys-color-on-primary-container);
+    padding: 0 4px;
+    border-radius: 4px;
+    font-weight: 660;
+  }
+
+  .results :global(.result-arrow) {
+    --icon-size: 20px;
+    color: var(--md-sys-color-outline);
+    transition:
+      translate var(--spring-fast-spatial),
+      color var(--spring-fast-effects);
+  }
+
+  .results :global(.result:is(:hover, :focus-visible, [data-active]) .result-arrow) {
+    color: var(--md-sys-color-primary);
+    translate: 4px 0;
+  }
+
+  /* Empty state: clickable suggestion chips + quick jumps ----------------- */
+
+  .empty-panel {
     display: grid;
-    gap: 2px;
+    gap: 18px;
+    padding: 4px 2px;
+  }
+
+  .chips-block,
+  .jumps-block {
+    display: grid;
+    gap: 10px;
+  }
+
+  .block-label {
+    margin: 0;
+    padding-inline: 4px;
+    font: var(--type-label-m-em);
+    letter-spacing: var(--track-label-m);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chip-btn {
+    --btn-bg: var(--md-sys-color-surface-container-highest);
+    --btn-fg: var(--md-sys-color-on-surface);
+  }
+
+  .jumps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .jump-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    transition: background-color var(--spring-fast-effects);
+  }
+
+  .jump-card:hover,
+  .jump-card:focus-visible {
+    background-color: var(--md-sys-color-surface-container-highest);
+  }
+
+  .jump-icon {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 38px;
+    block-size: 38px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    --icon-size: 20px;
+  }
+
+  .jump-copy {
+    display: grid;
     min-inline-size: 0;
   }
 
-  .search-results :global(.result-title) {
-    font: var(--type-title-s-em);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .jump-title {
+    font: var(--type-label-l-em);
+    color: var(--md-sys-color-on-surface);
   }
 
-  .search-results :global(.result-sub) {
+  .jump-sub {
     font: var(--type-body-s);
-    opacity: 0.82;
+    color: var(--md-sys-color-on-surface-variant);
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
-  .search-results :global(.result-arrow) {
-    font-size: 1rem;
-    opacity: 0.7;
+  .jump-arrow {
+    --icon-size: 18px;
+    color: var(--md-sys-color-outline);
+    transition:
+      translate var(--spring-fast-spatial),
+      color var(--spring-fast-effects);
   }
 
-  .search-empty {
-    display: grid;
-    justify-items: center;
-    gap: 10px;
-    padding: 28px 16px;
+  .jump-card:hover .jump-arrow {
+    color: var(--md-sys-color-primary);
+    translate: 3px 0;
+  }
+
+  .status {
+    margin: 0;
+    padding: 6px 4px 2px;
+    font: var(--type-body-m);
+    font-variant-numeric: tabular-nums;
+    color: var(--md-sys-color-on-surface-variant);
     text-align: center;
   }
 
-  .empty-emblem {
-    --shape-icon-size: 60px;
-    --shape-bg: var(--md-sys-color-surface-container-highest);
-    --shape-fg: var(--md-sys-color-on-surface-variant);
-  }
-
-  .empty-title {
-    font: var(--type-title-m-em);
-  }
-
-  .empty-sub {
-    font: var(--type-body-m);
-    color: var(--md-sys-color-on-surface-variant);
-    max-inline-size: 34ch;
-  }
-
-  .search-footer {
+  .foot {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 14px;
     padding: 10px 16px;
+    border-block-start: 1px solid var(--md-sys-color-outline-variant);
     background-color: var(--md-sys-color-surface-container);
-    border-top: 1px solid var(--md-sys-color-outline-variant);
     font: var(--type-label-s);
     color: var(--md-sys-color-on-surface-variant);
     flex-shrink: 0;
   }
 
-  .kbd-hint {
+  .foot span {
     display: inline-flex;
     align-items: center;
     gap: 4px;
   }
 
-  .kbd-hint kbd {
-    padding: 1px 6px;
-    border-radius: var(--shape-xs);
+  .foot kbd {
+    padding: 2px 6px;
+    border-radius: var(--md-sys-shape-corner-extra-small);
     background-color: var(--md-sys-color-surface-container-highest);
-    border: 1px solid var(--md-sys-color-outline-variant);
     color: var(--md-sys-color-on-surface);
-    font-size: 0.72rem;
+    font-family: var(--md-ref-typeface-mono);
+    font-size: 0.6875rem;
   }
 
-  /* Full-height mobile sheet */
   @media (max-width: 40rem) {
-    .search-dialog {
-      margin: 0;
-      inline-size: 100vw;
-      max-inline-size: 100vw;
-      block-size: 100dvh;
-      max-block-size: 100dvh;
-      border-radius: 0;
-      border: 0;
-    }
-
-    .search-footer {
+    .foot {
       display: none;
     }
+  }
 
-    .search-body {
-      padding-block-end: max(20px, env(safe-area-inset-bottom));
-    }
+  :global(:root[data-motion='lite']) .results :global(li),
+  :global(:root[data-motion='lite']) .skeleton li {
+    animation: none;
   }
 </style>

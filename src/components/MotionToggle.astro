@@ -1,150 +1,104 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
-/**
- * Footer performance & motion preset switcher.
- * Syncs with SharedHead + CompatFallback via `vf:motion-change` (zero duplicate probes).
- */
 import Icon from './Icon.astro';
+
+/**
+ * Cycles the M3 motion scheme between Expressive (default), Standard, Lite,
+ * and Auto. Persisted in localStorage and applied before paint by SharedHead.
+ */
 ---
 
-<div class="motion-controls" data-motion-controls>
-  <div class="motion-group" role="radiogroup" aria-label="Animation and performance mode">
-    <button type="button" class="motion-pill" role="radio" aria-checked="true" data-motion-opt="auto">
-      <Icon name="bolt" />
-      <span data-auto-label>Auto</span>
-    </button>
-    <button type="button" class="motion-pill" role="radio" aria-checked="false" data-motion-opt="expressive">
-      Expressive
-    </button>
-    <button type="button" class="motion-pill" role="radio" aria-checked="false" data-motion-opt="standard">
-      Standard
-    </button>
-    <button type="button" class="motion-pill" role="radio" aria-checked="false" data-motion-opt="lite">
-      Lite
-    </button>
-  </div>
-  <button type="button" class="bare-link" data-enter-bare>
-    Bare HTML
-  </button>
-</div>
+<button class="btn btn-outlined square motion-toggle" type="button" data-motion-toggle>
+  <Icon name="animation" data-motion-icon />
+  <span>Motion: <span data-motion-label>Expressive</span></span>
+</button>
 
 <script>
   const root = document.documentElement;
-  const groups = document.querySelectorAll<HTMLElement>('[data-motion-controls]');
-
-  const resolveAutoMotion = (): 'expressive' | 'standard' | 'lite' => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const tier = root.dataset.tier || 'high';
-    if (reduced || tier === 'potato') return 'lite';
-    if (tier === 'mid') return 'standard';
-    return 'expressive';
+  const order = ['expressive', 'standard', 'lite', 'auto'] as const;
+  type Pref = (typeof order)[number];
+  const labels: Record<Pref, string> = {
+    expressive: 'Expressive',
+    standard: 'Standard',
+    lite: 'Lite',
+    auto: 'Auto',
+  };
+  const icons: Record<Pref, string> = {
+    expressive: 'animation',
+    standard: 'bolt',
+    lite: 'motion_photos_off',
+    auto: 'motion_photos_auto',
   };
 
-  const syncUi = () => {
-    const pref = root.dataset.motionPref || 'auto';
-    const active = root.dataset.motion || 'expressive';
-    const labelMap: Record<string, string> = {
-      expressive: 'Auto · Full',
-      standard: 'Auto · Standard',
-      lite: 'Auto · Lite',
-    };
-
-    groups.forEach((group) => {
-      group.querySelectorAll<HTMLButtonElement>('[data-motion-opt]').forEach((btn) => {
-        const opt = btn.dataset.motionOpt;
-        btn.setAttribute('aria-checked', opt === pref ? 'true' : 'false');
-      });
-      const autoLabel = group.querySelector<HTMLElement>('[data-auto-label]');
-      if (autoLabel) {
-        autoLabel.textContent = pref === 'auto' ? (labelMap[active] || 'Auto') : 'Auto';
-      }
-    });
+  const current = (): Pref => {
+    const raw = root.dataset.motionPref;
+    const pref = (raw === 'full' ? 'expressive' : raw) as Pref | undefined;
+    return pref && order.includes(pref) ? pref : 'expressive';
   };
 
-  groups.forEach((group) => {
-    group.querySelectorAll<HTMLButtonElement>('[data-motion-opt]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const opt = btn.dataset.motionOpt || 'auto';
+  function apply(pref: Pref) {
+    root.dataset.motionPref = pref;
+    root.dataset.motion = pref === 'auto' ? (root.dataset.motionAuto ?? 'expressive') : pref;
+    try {
+      if (pref === 'expressive') localStorage.removeItem('motion');
+      else localStorage.setItem('motion', pref);
+    } catch {
+      // Private browsing can block storage, the choice then lasts for this page.
+    }
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]')) {
+      const mode = root.dataset.motion ?? 'expressive';
+      button.dataset.scheme = pref;
+      button.classList.toggle('square', pref !== 'auto');
+      button.querySelector('[data-motion-label]')!.textContent = labels[pref];
+      button.querySelector('[data-motion-icon]')!.textContent = icons[pref];
+      button.title = pref === 'auto' ? `Picked for this device: ${mode} motion` : `M3 ${labels[pref]} motion scheme`;
+    }
+  }
+
+  apply(current());
+
+  document.querySelectorAll('[data-motion-toggle]').forEach((button) =>
+    button.addEventListener('click', () => {
+      apply(order[(order.indexOf(current()) + 1) % order.length]!);
+    }),
+  );
+
+  // When explicitly set to Auto, probe frame timing once per visit.
+  if (current() === 'auto' && root.dataset.motionAuto === 'expressive') {
+    let stored: string | null = null;
+    try {
+      stored = sessionStorage.getItem('motion-probe');
+    } catch {
+      stored = 'ok';
+    }
+
+    if (!stored) {
+      const gaps: number[] = [];
+      let last = 0;
+      const sample = (now: number) => {
+        if (last) gaps.push(now - last);
+        last = now;
+        if (gaps.length < 60) {
+          requestAnimationFrame(sample);
+          return;
+        }
+        gaps.sort((a, b) => a - b);
+        const median = gaps[gaps.length >> 1]!;
+        const slow = median > 34;
         try {
-          localStorage.setItem('vf-motion', opt);
-        } catch {}
-        const nextMotion = opt === 'auto' ? resolveAutoMotion() : opt;
-        root.dataset.motionPref = opt;
-        root.dataset.motion = nextMotion;
-        window.dispatchEvent(new CustomEvent('vf:motion-change', { detail: { motion: nextMotion, pref: opt } }));
-        syncUi();
-      });
-    });
-
-    group.querySelector<HTMLButtonElement>('[data-enter-bare]')?.addEventListener('click', () => {
-      try {
-        localStorage.setItem('vf-bare', '1');
-      } catch {}
-      location.reload();
-    });
-  });
-
-  window.addEventListener('vf:motion-change', syncUi);
-  syncUi();
+          sessionStorage.setItem('motion-probe', slow ? 'slow' : 'ok');
+        } catch {
+          // Nothing to remember it in.
+        }
+        if (slow) {
+          root.dataset.motionAuto = 'lite';
+          apply('auto');
+        }
+      };
+      const begin = () => requestAnimationFrame(sample);
+      if (document.readyState === 'complete') begin();
+      else addEventListener('load', begin, { once: true });
+    }
+  }
 </script>
-
-<style>
-  .motion-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-  }
-
-  .motion-group {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 3px;
-    padding: 3px;
-    border-radius: var(--shape-full);
-    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 72%, transparent);
-    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 65%, transparent);
-  }
-
-  .motion-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    min-block-size: 36px;
-    padding: 0 12px;
-    border-radius: var(--shape-full);
-    font: var(--type-label-m-em);
-    color: var(--md-sys-color-on-surface-variant);
-    --icon-size: 15px;
-    transition:
-      background-color var(--spring-fast-effects),
-      color var(--spring-fast-effects);
-  }
-
-  .motion-pill:hover {
-    color: var(--md-sys-color-on-surface);
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
-  }
-
-  .motion-pill[aria-checked='true'] {
-    background-color: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
-  }
-
-  .bare-link {
-    min-block-size: 36px;
-    padding: 0 10px;
-    border-radius: var(--shape-full);
-    font: var(--type-label-m);
-    color: var(--md-sys-color-on-surface-variant);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    transition: color var(--spring-fast-effects);
-  }
-
-  .bare-link:hover {
-    color: var(--md-sys-color-primary);
-  }
-</style>

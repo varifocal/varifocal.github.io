@@ -1227,6 +1227,7 @@ dialog:not([open]) .shape-icon::before {
 }
 
 .list-row {
+  --row-pad: 14px;
   position: relative;
   isolation: isolate;
   contain: layout style;
@@ -1234,14 +1235,14 @@ dialog:not([open]) .shape-icon::before {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
-  min-block-size: var(--touch-min);
-  padding: 15px 20px 15px 16px;
+  padding: var(--row-pad) 20px var(--row-pad) 16px;
   border-radius: var(--shape-xs);
   background-color: var(--md-sys-color-surface-container-low);
   color: var(--md-sys-color-on-surface);
   text-decoration: none;
   transition:
-    border-radius var(--spring-fast-spatial),
+    padding-block var(--spring-default-spatial),
+    border-radius var(--spring-default-spatial),
     background-color var(--spring-default-effects),
     scale var(--spring-fast-spatial);
 }
@@ -1260,12 +1261,14 @@ dialog:not([open]) .shape-icon::before {
 
 @media (hover: hover) {
   .list-row:hover {
+    --row-pad: 20px;
     border-radius: var(--shape-xl);
     background-color: var(--md-sys-color-surface-container);
   }
 }
 
 .list-row:is(:focus-visible, :has(:focus-visible)) {
+  --row-pad: 20px;
   border-radius: var(--shape-xl);
   background-color: var(--md-sys-color-surface-container);
 }

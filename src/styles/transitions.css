@@ -3,339 +3,301 @@
  */
 
 /*
- * Material 3 Expressive Cross-Document View Transitions.
+ * Cross-document view transitions. Every page opts in, so links between pages
+ * animate without a client router. Shared elements carry a
+ * view-transition-name (see vtName() in src/lib/url.ts) and morph between
+ * their old and new positions on a spatial spring.
  *
- * Performance rules:
- *   - NEVER set `will-change` on `::view-transition-group(*)` (causes compositor VRAM spikes).
- *   - Animate ONLY `transform` (translate/scale) and `opacity` on root & named transition groups.
- *   - Keep persistent chrome (top bar, floating toolbar, docs sidebar) pinned with zero flicker.
- *   - Hardcoded route-pair transitions via `:active-view-transition-type(...)`:
- *       drill-in        -> M3E Forward Shared-Axis Z (container scale-in + subtle depth)
- *       drill-out       -> M3E Backward Shared-Axis Z (spatial reverse)
- *       sibling-forward -> M3E Horizontal Shared-Axis X (leftward glide)
- *       sibling-back    -> M3E Horizontal Shared-Axis X (rightward glide)
- *       tab-forward     -> Crisp segmented tab slide (Blog -> Image Board)
- *       tab-back        -> Crisp segmented tab slide (Image Board -> Blog)
- *       context-bridge  -> Vertical surface glide (Android Downloads <-> Install Guides)
- *       docs-glide      -> Fast, readable documentation cross-glide
- *       error-recover   -> Clean fade-through scale (404 / 500 recovery)
- *       organic         -> Preserved fallback when a custom element/button morphs into a page
+ * Lite motion mode skips transitions from script, see MotionScript.astro.
  */
 
 @view-transition {
   navigation: auto;
 }
 
-/* ── Persistent Chrome (Never animates out/in on normal navigations) ───── */
-
-::view-transition-group(top-bar),
-::view-transition-group(floating-toolbar),
-::view-transition-group(docs-sidebar) {
-  animation-duration: 0ms;
+@keyframes vf-vt-out {
+  to {
+    opacity: 0;
+  }
 }
 
-::view-transition-old(top-bar),
-::view-transition-new(top-bar),
-::view-transition-old(floating-toolbar),
-::view-transition-new(floating-toolbar),
-::view-transition-old(docs-sidebar),
-::view-transition-new(docs-sidebar) {
-  animation: none;
-  mix-blend-mode: normal;
+@keyframes vf-vt-in {
+  from {
+    opacity: 0;
+  }
 }
 
-/* ── Shared Element Container Morphs (Device/Category/Section/Chip) ────── */
+@keyframes vf-vt-lift {
+  from {
+    translate: 0 24px;
+  }
+}
 
-::view-transition-group(.morph) {
+::view-transition-group(*) {
   animation-duration: var(--duration-default-spatial);
   animation-timing-function: var(--ease-default-spatial);
+  will-change: transform, opacity;
 }
 
-::view-transition-old(.morph),
-::view-transition-new(.morph) {
-  height: 100%;
-  object-fit: cover;
-  overflow: clip;
-  animation-duration: var(--duration-default-effects);
-  animation-timing-function: var(--ease-default-effects);
+::view-transition-group(root) {
+  z-index: 1;
 }
-
-/* ── Default / Organic Fallback Transition ─────────────────────────────── */
 
 ::view-transition-old(root) {
-  animation: vf-vt-fade-out var(--duration-fast-effects) var(--ease-fast-effects) both;
+  animation: vf-vt-out var(--spring-fast-effects) both;
 }
 
 ::view-transition-new(root) {
-  animation: vf-vt-fade-in var(--duration-default-effects) var(--ease-default-effects) both;
+  animation:
+    vf-vt-in var(--spring-default-effects) both,
+    vf-vt-lift var(--spring-default-spatial) both;
 }
 
-/* Organic button-to-page morph (preserved when no hardcoded route transition applies) */
-::view-transition-group(vf-btn-page) {
+/* Elements that change shape between pages, like a card turning into a page
+   header. Their snapshots are stretched to the group so nothing pokes out. */
+::view-transition-group(*.morph) {
+  z-index: 10;
+  animation-duration: var(--duration-std-default-spatial);
+  animation-timing-function: var(--ease-std-default-spatial);
+  overflow: clip;
+}
+
+::view-transition-old(*.morph),
+::view-transition-new(*.morph) {
+  block-size: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+
+::view-transition-old(*.morph) {
+  animation: vf-vt-out var(--spring-default-effects) both;
+}
+
+::view-transition-new(*.morph) {
+  animation: vf-vt-in var(--spring-default-effects) both;
+}
+
+/* Breadcrumb chips that enter or leave without a paired card slide cleanly
+   from the left on the spatial spring instead of fading flatly. */
+::view-transition-group(*.crumb) {
+  z-index: 95;
+}
+
+::view-transition-new(*.crumb):only-child {
+  animation:
+    vf-vt-in var(--spring-default-effects) both,
+    vf-crumb-in var(--spring-default-spatial) both;
+}
+
+::view-transition-old(*.crumb):only-child {
+  animation:
+    vf-vt-out var(--spring-fast-effects) both,
+    vf-crumb-out var(--spring-fast-spatial) both;
+}
+
+@keyframes vf-crumb-in {
+  from {
+    translate: -16px 0;
+    scale: 0.88;
+  }
+}
+
+@keyframes vf-crumb-out {
+  to {
+    translate: -12px 0;
+    scale: 0.9;
+  }
+}
+
+/* Top bar and floating bottom navigation bar always stay above morphing content. */
+::view-transition-group(top-bar) {
+  animation-duration: var(--duration-default-spatial);
+  animation-timing-function: var(--ease-default-spatial);
+  z-index: 90;
+}
+
+::view-transition-group(floating-toolbar) {
+  animation-duration: var(--duration-default-spatial);
+  animation-timing-function: var(--ease-default-spatial);
+  z-index: 100;
+}
+
+::view-transition-old(floating-toolbar) {
+  animation: vf-vt-out var(--spring-fast-effects) both;
+}
+
+::view-transition-new(floating-toolbar) {
+  animation: vf-vt-in var(--spring-fast-effects) both;
+}
+
+/* Blog <-> Image board segmented switcher:
+   Layer 21: track bar -> Layer 22: gliding active pill -> Layer 23: crisp tab labels. */
+::view-transition-group(toolbar-indicator),
+::view-transition-group(toolbar-current),
+::view-transition-group(blog-switch-bar),
+::view-transition-group(blog-switch-pill),
+::view-transition-group(blog-tab-articles),
+::view-transition-group(blog-tab-board) {
   animation-duration: var(--duration-default-spatial);
   animation-timing-function: var(--ease-default-spatial);
 }
 
-::view-transition-old(vf-btn-page) {
-  animation: vf-vt-fade-out var(--duration-fast-effects) var(--ease-fast-effects) both;
+::view-transition-group(blog-switch-bar) {
+  z-index: 21;
 }
 
-::view-transition-new(vf-btn-page) {
-  animation: vf-vt-fade-in var(--duration-default-effects) var(--ease-default-effects) both;
+::view-transition-old(blog-switch-bar) {
+  animation: none;
+  opacity: 0;
 }
 
-/* ── 1. Drill-In (Forward Shared-Axis Z) ───────────────────────────────── */
-
-html:active-view-transition-type(drill-in)::view-transition-old(root) {
-  animation: vf-vt-drill-in-old 220ms var(--ease-default-effects) both;
+::view-transition-new(blog-switch-bar) {
+  animation: none;
 }
 
-html:active-view-transition-type(drill-in)::view-transition-new(root) {
-  animation: vf-vt-drill-in-new 340ms var(--ease-std-fast-spatial) both;
+::view-transition-group(blog-switch-pill) {
+  z-index: 22;
+  border-radius: var(--md-sys-shape-corner-full);
+  overflow: clip;
 }
 
-@keyframes vf-vt-drill-in-old {
-  from {
-    opacity: 1;
-    transform: scale(1);
-  }
+::view-transition-old(blog-switch-pill) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(blog-switch-pill) {
+  animation: none;
+  block-size: 100%;
+  inline-size: 100%;
+}
+
+::view-transition-group(blog-tab-articles),
+::view-transition-group(blog-tab-board) {
+  z-index: 23;
+}
+
+::view-transition-old(blog-tab-articles),
+::view-transition-new(blog-tab-articles),
+::view-transition-old(blog-tab-board),
+::view-transition-new(blog-tab-board) {
+  block-size: 100%;
+  inline-size: 100%;
+  object-fit: none;
+  object-position: center;
+}
+
+::view-transition-old(blog-tab-articles),
+::view-transition-old(blog-tab-board) {
+  animation: vf-vt-out var(--spring-fast-effects) both;
+}
+
+::view-transition-new(blog-tab-articles),
+::view-transition-new(blog-tab-board) {
+  animation: vf-vt-in var(--spring-fast-effects) both;
+}
+
+::view-transition-group(blog-hero),
+::view-transition-group(blog-surface) {
+  z-index: 5;
+}
+
+::view-transition-old(toolbar-current),
+::view-transition-new(toolbar-current) {
+  block-size: 100%;
+  object-fit: none;
+  object-position: left center;
+}
+
+/*
+ * Same-document filtering (src/scripts/filter.ts). Cards that stay slide to
+ * their new spot, cards that leave shrink and fade, cards that come back grow
+ * in on the spatial spring. The page itself holds still.
+ */
+:root[data-vt='filter']::view-transition-old(root),
+:root[data-vt='filter']::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(*.filter-item) {
+  animation-duration: var(--duration-default-spatial);
+  animation-timing-function: var(--ease-default-spatial);
+  overflow: clip;
+  border-radius: var(--shape-xl);
+}
+
+::view-transition-old(*.filter-item),
+::view-transition-new(*.filter-item) {
+  block-size: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+
+::view-transition-old(*.filter-item):only-child {
+  animation: vf-filter-out var(--duration-default-effects) var(--ease-default-effects) both;
+}
+
+::view-transition-new(*.filter-item):only-child {
+  animation: vf-filter-in var(--duration-default-spatial) var(--ease-default-spatial) both;
+}
+
+@keyframes vf-filter-out {
   to {
     opacity: 0;
-    transform: scale(0.965);
+    scale: 0.82;
   }
 }
 
-@keyframes vf-vt-drill-in-new {
+@keyframes vf-filter-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    scale: 0.82;
   }
 }
 
-/* ── 2. Drill-Out (Backward Shared-Axis Z) ─────────────────────────────── */
-
-html:active-view-transition-type(drill-out)::view-transition-old(root) {
-  animation: vf-vt-drill-out-old 200ms var(--ease-default-effects) both;
+/* Global button-to-page container transform on internal link navigation. */
+::view-transition-group(*.btn-page) {
+  z-index: 15;
+  animation-duration: var(--duration-default-spatial);
+  animation-timing-function: var(--ease-default-spatial);
+  overflow: clip;
+  border-radius: var(--shape-xl);
 }
 
-html:active-view-transition-type(drill-out)::view-transition-new(root) {
-  animation: vf-vt-drill-out-new 320ms var(--ease-std-fast-spatial) both;
+::view-transition-old(*.btn-page),
+::view-transition-new(*.btn-page) {
+  block-size: 100%;
+  inline-size: 100%;
+  object-fit: cover;
+  object-position: top left;
 }
 
-@keyframes vf-vt-drill-out-old {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.98);
-  }
+::view-transition-old(*.btn-page) {
+  animation: vf-vt-out var(--spring-fast-effects) both;
 }
 
-@keyframes vf-vt-drill-out-new {
-  from {
-    opacity: 0;
-    transform: scale(1.025);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+::view-transition-new(*.btn-page) {
+  animation: vf-vt-in var(--spring-default-effects) both;
 }
 
-/* ── 3. Sibling Forward / Back (Horizontal Shared-Axis X) ──────────────── */
-
-html:active-view-transition-type(sibling-forward)::view-transition-old(root) {
-  animation: vf-vt-slide-out-left 210ms var(--ease-default-effects) both;
+/* Docs main content: pure isolated fade-in / fade-out (hero .panel above still morphs from left). */
+::view-transition-group(docs-content) {
+  animation: none;
+  z-index: 5;
 }
 
-html:active-view-transition-type(sibling-forward)::view-transition-new(root) {
-  animation: vf-vt-slide-in-right 320ms var(--ease-std-fast-spatial) both;
+::view-transition-old(docs-content),
+::view-transition-new(docs-content) {
+  block-size: 100%;
+  inline-size: 100%;
+  object-fit: none;
+  object-position: top left;
 }
 
-html:active-view-transition-type(sibling-back)::view-transition-old(root) {
-  animation: vf-vt-slide-out-right 210ms var(--ease-default-effects) both;
+::view-transition-old(docs-content) {
+  animation: vf-vt-out var(--spring-fast-effects) both;
 }
 
-html:active-view-transition-type(sibling-back)::view-transition-new(root) {
-  animation: vf-vt-slide-in-left 320ms var(--ease-std-fast-spatial) both;
-}
-
-@keyframes vf-vt-slide-out-left {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(-28px, 0, 0);
-  }
-}
-
-@keyframes vf-vt-slide-in-right {
-  from {
-    opacity: 0;
-    transform: translate3d(28px, 0, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes vf-vt-slide-out-right {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(28px, 0, 0);
-  }
-}
-
-@keyframes vf-vt-slide-in-left {
-  from {
-    opacity: 0;
-    transform: translate3d(-28px, 0, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-/* ── 4. Segmented Tab Glide (Blog Articles <-> Image Board) ────────────── */
-
-html:active-view-transition-type(tab-forward)::view-transition-old(root) {
-  animation: vf-vt-slide-out-left 180ms var(--ease-fast-effects) both;
-}
-
-html:active-view-transition-type(tab-forward)::view-transition-new(root) {
-  animation: vf-vt-slide-in-right 280ms var(--ease-std-fast-spatial) both;
-}
-
-html:active-view-transition-type(tab-back)::view-transition-old(root) {
-  animation: vf-vt-slide-out-right 180ms var(--ease-fast-effects) both;
-}
-
-html:active-view-transition-type(tab-back)::view-transition-new(root) {
-  animation: vf-vt-slide-in-left 280ms var(--ease-std-fast-spatial) both;
-}
-
-/* ── 5. Context Bridge (Downloads <-> Install Guides, Projects <-> Android) */
-
-html:active-view-transition-type(context-bridge)::view-transition-old(root) {
-  animation: vf-vt-bridge-old 200ms var(--ease-default-effects) both;
-}
-
-html:active-view-transition-type(context-bridge)::view-transition-new(root) {
-  animation: vf-vt-bridge-new 320ms var(--ease-std-fast-spatial) both;
-}
-
-@keyframes vf-vt-bridge-old {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(0, -14px, 0);
-  }
-}
-
-@keyframes vf-vt-bridge-new {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 16px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-/* ── 6. Docs Reading Glide (Guide <-> Guide inside Starlight) ──────────── */
-
-html:active-view-transition-type(docs-glide)::view-transition-old(docs-content) {
-  animation: vf-vt-fade-out 140ms var(--ease-fast-effects) both;
-}
-
-html:active-view-transition-type(docs-glide)::view-transition-new(docs-content) {
-  animation: vf-vt-docs-in 240ms var(--ease-std-fast-spatial) both;
-}
-
-@keyframes vf-vt-docs-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-/* ── 7. Error Recovery (404 / 500 <-> Site) ────────────────────────────── */
-
-html:active-view-transition-type(error-recover)::view-transition-old(root) {
-  animation: vf-vt-fade-out 160ms var(--ease-fast-effects) both;
-}
-
-html:active-view-transition-type(error-recover)::view-transition-new(root) {
-  animation: vf-vt-recover-in 280ms var(--ease-std-fast-spatial) both;
-}
-
-@keyframes vf-vt-recover-in {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* ── Shared Base Keyframes ─────────────────────────────────────────────── */
-
-@keyframes vf-vt-fade-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes vf-vt-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* ── Lite Mode & Reduced Motion: Instant, Zero-Overhead Swaps ──────────── */
-
-:root[data-motion='lite']::view-transition-group(*),
-:root[data-motion='lite']::view-transition-old(*),
-:root[data-motion='lite']::view-transition-new(*) {
-  animation-duration: 0.01ms !important;
-  animation-delay: 0ms !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0ms !important;
-  }
+::view-transition-new(docs-content) {
+  animation: vf-vt-in var(--spring-default-effects) both;
 }

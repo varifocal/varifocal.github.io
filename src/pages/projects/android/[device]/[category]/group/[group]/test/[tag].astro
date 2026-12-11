@@ -1,0 +1,488 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+import Base from '../../../../../../../../layouts/Base.astro';
+import Icon from '../../../../../../../../components/Icon.astro';
+import { detectReleaseGroup, releaseGroupMeta, type ReleaseGroupId } from '../../../../../../../../lib/brands';
+import { categories, categoryIds, type CategoryId } from '../../../../../../../../lib/categories';
+import { getBuilds, getDevices, type Build, type Device } from '../../../../../../../../lib/data';
+import { formatBytes, formatDate } from '../../../../../../../../lib/format';
+import { morphStyle } from '../../../../../../../../lib/shapes';
+import { encryptTestPayload, testBuildPassword } from '../../../../../../../../lib/test-crypto';
+import { vtName } from '../../../../../../../../lib/url';
+
+export async function getStaticPaths() {
+  const [devices, allBuilds] = await Promise.all([getDevices(), getBuilds()]);
+  const deviceMap = new Map(devices.map((d) => [d.id, d]));
+  const paths: Array<{
+    params: { device: string; category: CategoryId; group: ReleaseGroupId; tag: string };
+    props: { device: Device; category: CategoryId; group: ReleaseGroupId; build: Build };
+  }> = [];
+
+  for (const build of allBuilds) {
+    if (!build.data.prerelease) continue;
+    const device = deviceMap.get(build.data.device);
+    if (!device) continue;
+    const category = build.data.category as CategoryId;
+    if (!categoryIds.includes(category)) continue;
+    const group = detectReleaseGroup(`${build.data.title} ${build.data.subtitle ?? ''} ${build.data.tag}`);
+    paths.push({
+      params: { device: device.id, category, group, tag: build.data.tag },
+      props: { device, category, group, build },
+    });
+  }
+
+  return paths;
+}
+
+interface Props {
+  device: Device;
+  category: CategoryId;
+  group: ReleaseGroupId;
+  build: Build;
+}
+
+const { device, category, group, build } = Astro.props;
+const info = categories[category];
+const groupMeta = releaseGroupMeta[group];
+
+const payload = {
+  title: build.data.title,
+  subtitle: build.data.subtitle ?? '',
+  tag: build.data.tag,
+  published: formatDate(build.data.publishedAt),
+  repo: build.data.repo,
+  htmlUrl: build.data.url,
+  body: build.body ?? '',
+  assets: build.data.assets.map((a) => ({
+    name: a.name,
+    sizeLabel: a.size > 0 ? formatBytes(a.size) : '',
+    url: a.url,
+    sha256: a.sha256 ?? '',
+    external: Boolean(a.external),
+    mirrorHost: a.mirrorHost ?? '',
+  })),
+};
+
+const encrypted = encryptTestPayload(JSON.stringify(payload), testBuildPassword());
+---
+
+<Base
+  title={`Protected test build · ${device.data.name}`}
+  description="Access-gated test build."
+  trail={[
+    { label: 'Android', href: '/projects/android/', transitionName: 'section-android' },
+    {
+      label: device.data.name,
+      sub: device.data.codename,
+      icon: 'smartphone',
+      chip: true,
+      transitionName: vtName('device', device.id),
+    },
+    {
+      label: info.title,
+      href: `/projects/android/${device.id}/${category}/`,
+      icon: info.icon,
+      transitionName: vtName('crumb-cat', device.id, category),
+    },
+    {
+      label: groupMeta.label,
+      href: `/projects/android/${device.id}/${category}/group/${group}/`,
+      icon: info.icon,
+    },
+    { label: 'Test build', icon: 'science' },
+  ]}
+>
+  <meta name="robots" content="noindex, nofollow" slot="head" />
+
+  <section class="page gate-wrap" data-test-gate>
+    <div class="gate-card" data-gate-panel>
+      <div class="gate-head">
+        <span class="shape-icon gate-emblem" style={morphStyle('Cookie9Sided', 'Sunny')} aria-hidden="true">
+          <Icon name="science" fill />
+        </span>
+        <span class="badge gate-pill">Protected test build</span>
+      </div>
+
+      <h1>Enter access code</h1>
+      <p class="gate-copy">
+        This {groupMeta.label} test build for {device.data.name} (<code>{device.data.codename}</code>) is access-gated.
+        Enter the code below or open the link with <code>?=code</code>.
+      </p>
+
+      <form class="gate-form" data-gate-form novalidate>
+        <label class="sr-only" for="test-access-code">Access code</label>
+        <input
+          id="test-access-code"
+          class="gate-input"
+          type="password"
+          name="code"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Access code"
+          required
+          data-gate-input
+        />
+        <button type="submit" class="btn btn-m btn-filled state" data-gate-submit>
+          <Icon name="arrow_forward" />
+          <span>Unlock build</span>
+        </button>
+      </form>
+
+      <p class="gate-error" role="alert" hidden data-gate-error>Invalid access code. Please check the link and try again.</p>
+    </div>
+
+    <div class="unlocked-wrap" hidden data-unlocked-panel></div>
+
+    <script type="application/json" data-encrypted-payload set:html={JSON.stringify(encrypted)} />
+  </section>
+</Base>
+
+<script>
+  interface EncryptedBlob {
+    v: number;
+    iter: number;
+    salt: string;
+    iv: string;
+    ct: string;
+  }
+
+  interface DecryptedAsset {
+    name: string;
+    sizeLabel: string;
+    url: string;
+    sha256: string;
+    external: boolean;
+    mirrorHost: string;
+  }
+
+  interface DecryptedBuild {
+    title: string;
+    subtitle: string;
+    tag: string;
+    published: string;
+    repo: string;
+    htmlUrl: string;
+    body: string;
+    assets: DecryptedAsset[];
+  }
+
+  function b64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
+    const bin = atob(b64);
+    const out = new Uint8Array(new ArrayBuffer(bin.length));
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function decryptPayload(blob: EncryptedBlob, password: string): Promise<DecryptedBuild> {
+    const enc = new TextEncoder();
+    const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey(
+      {
+        name: 'PBKDF2',
+        salt: b64ToBytes(blob.salt),
+        iterations: blob.iter,
+        hash: 'SHA-256',
+      },
+      keyMaterial,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['decrypt'],
+    );
+    const plainBuf = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64ToBytes(blob.iv) },
+      key,
+      b64ToBytes(blob.ct),
+    );
+    return JSON.parse(new TextDecoder().decode(plainBuf)) as DecryptedBuild;
+  }
+
+  function escapeHtml(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function extractQueryCode(): string {
+    const raw = location.search;
+    if (!raw || raw.length < 2) return '';
+    // Supports ?=<code > as well as ?code=<code >
+    const direct = raw.match(/^\?=([^&]+)/);
+    if (direct?.[1]) return decodeURIComponent(direct[1]).trim();
+    const params = new URLSearchParams(raw);
+    return (params.get('') || params.get('code') || '').trim();
+  }
+
+  function renderUnlocked(container: HTMLElement, data: DecryptedBuild) {
+    const assetsHtml = data.assets
+      .map(
+        (a) => `
+          <li class="asset-item">
+            <div class="asset-info">
+              <span class="asset-name">${escapeHtml(a.name)}</span>
+              <span class="asset-meta">
+                ${a.sizeLabel ? escapeHtml(a.sizeLabel) : ''}
+                ${a.external && a.mirrorHost ? ` · External (${escapeHtml(a.mirrorHost)})` : ''}
+              </span>
+              ${a.sha256 ? `<code class="asset-sha">SHA-256: ${escapeHtml(a.sha256)}</code>` : ''}
+            </div>
+            <a class="btn btn-m btn-filled state" href="${escapeHtml(a.url)}" rel="noopener">Download</a>
+          </li>
+        `,
+      )
+      .join('');
+
+    container.innerHTML = `
+      <header class="panel role-secondary unlocked-hero">
+        <span class="badge unlocked-badge">Test build · Unlocked</span>
+        <h1>${escapeHtml(data.title)}</h1>
+        ${data.subtitle ? `<p class="unlocked-sub">${escapeHtml(data.subtitle)}</p>` : ''}
+        <p class="unlocked-meta">Tag: <code>${escapeHtml(data.tag)}</code> · ${escapeHtml(data.published)} · ${escapeHtml(data.repo)}</p>
+      </header>
+      <section class="unlocked-card">
+        <h2>Downloads</h2>
+        ${data.assets.length ? `<ul class="asset-list">${assetsHtml}</ul>` : '<p class="unlocked-empty">No downloadable assets attached to this test release.</p>'}
+      </section>
+      ${
+        data.body
+          ? `<section class="unlocked-card"><h2>Release notes</h2><pre class="unlocked-notes">${escapeHtml(data.body)}</pre></section>`
+          : ''
+      }
+      <div class="unlocked-actions">
+        <a class="btn btn-m btn-outlined state" href="${escapeHtml(data.htmlUrl)}" rel="noopener">View release on GitHub</a>
+      </div>
+    `;
+  }
+
+  function initTestGate() {
+    const root = document.querySelector<HTMLElement>('[data-test-gate]');
+    if (!root || root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+
+    const payloadEl = root.querySelector<HTMLScriptElement>('[data-encrypted-payload]');
+    const gatePanel = root.querySelector<HTMLElement>('[data-gate-panel]');
+    const unlockedPanel = root.querySelector<HTMLElement>('[data-unlocked-panel]');
+    const form = root.querySelector<HTMLFormElement>('[data-gate-form]');
+    const input = root.querySelector<HTMLInputElement>('[data-gate-input]');
+    const errEl = root.querySelector<HTMLElement>('[data-gate-error]');
+    if (!payloadEl || !gatePanel || !unlockedPanel) return;
+
+    const blob = JSON.parse(payloadEl.textContent || '{}') as EncryptedBlob;
+
+    const tryUnlock = async (code: string, showErr: boolean) => {
+      if (!code) return;
+      if (errEl) errEl.hidden = true;
+      try {
+        const data = await decryptPayload(blob, code);
+        renderUnlocked(unlockedPanel, data);
+        gatePanel.hidden = true;
+        unlockedPanel.hidden = false;
+        document.title = `${data.title} · Test build | Varifocal`;
+      } catch {
+        if (showErr && errEl) {
+          errEl.hidden = false;
+          input?.focus();
+          input?.select();
+        }
+      }
+    };
+
+    const queryCode = extractQueryCode();
+    if (queryCode) {
+      void tryUnlock(queryCode, true);
+    }
+
+    form?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = input?.value.trim() ?? '';
+      void tryUnlock(code, true);
+    });
+  }
+
+  initTestGate();
+  document.addEventListener('astro:after-swap', initTestGate);
+</script>
+
+<style>
+  .gate-wrap {
+    padding-block: clamp(2rem, 5vw, 3.5rem);
+  }
+
+  .gate-card {
+    display: grid;
+    gap: 16px;
+    max-inline-size: 38rem;
+    margin-inline: auto;
+    padding: clamp(24px, 4vw, 36px);
+    border-radius: var(--shape-xxl);
+    background-color: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .gate-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .gate-emblem {
+    --shape-icon-size: 64px;
+    --shape-bg: var(--md-sys-color-secondary-container);
+    --shape-fg: var(--md-sys-color-on-secondary-container);
+  }
+
+  .gate-pill {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+
+  .gate-card h1 {
+    font: var(--type-headline-l-em);
+    letter-spacing: var(--track-headline);
+  }
+
+  .gate-copy {
+    font: var(--type-body-l);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .gate-copy code {
+    font-family: var(--font-mono);
+    padding: 2px 6px;
+    border-radius: var(--shape-xs);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .gate-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-block-start: 4px;
+  }
+
+  .gate-input {
+    flex: 1 1 14rem;
+    min-block-size: 48px;
+    padding: 0 16px;
+    border-radius: var(--shape-l);
+    border: 1px solid var(--md-sys-color-outline);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    font: var(--type-body-l);
+  }
+
+  .gate-input:focus-visible {
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+  }
+
+  .gate-error {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: var(--shape-l);
+    background-color: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+    font: var(--type-body-m);
+  }
+
+  .unlocked-wrap {
+    display: grid;
+    gap: 20px;
+  }
+
+  .unlocked-wrap :global(.unlocked-hero) {
+    display: grid;
+    gap: 10px;
+    padding: clamp(24px, 4vw, 40px);
+    border-radius: var(--shape-xxl);
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .unlocked-wrap :global(.unlocked-badge) {
+    justify-self: start;
+    background-color: rgba(26, 19, 19, 0.28);
+    color: inherit;
+  }
+
+  .unlocked-wrap :global(.unlocked-hero h1) {
+    font: var(--type-display-s-em);
+  }
+
+  .unlocked-wrap :global(.unlocked-sub),
+  .unlocked-wrap :global(.unlocked-meta) {
+    opacity: 0.9;
+  }
+
+  .unlocked-wrap :global(.unlocked-card) {
+    display: grid;
+    gap: 14px;
+    padding: 22px;
+    border-radius: var(--shape-xl);
+    background-color: var(--md-sys-color-surface-container-low);
+  }
+
+  .unlocked-wrap :global(.asset-list) {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .unlocked-wrap :global(.asset-item) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px;
+    border-radius: var(--shape-l);
+    background-color: var(--md-sys-color-surface-container);
+  }
+
+  .unlocked-wrap :global(.asset-info) {
+    display: grid;
+    gap: 4px;
+    min-inline-size: 0;
+  }
+
+  .unlocked-wrap :global(.asset-name) {
+    font: var(--type-title-m-em);
+    overflow-wrap: anywhere;
+  }
+
+  .unlocked-wrap :global(.asset-meta) {
+    font: var(--type-body-s);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .unlocked-wrap :global(.asset-sha) {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--md-sys-color-on-surface-variant);
+    overflow-wrap: anywhere;
+  }
+
+  .unlocked-wrap :global(.unlocked-notes) {
+    margin: 0;
+    padding: 16px;
+    border-radius: var(--shape-l);
+    background-color: var(--md-sys-color-surface-container-lowest);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .unlocked-wrap :global(.unlocked-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+</style>

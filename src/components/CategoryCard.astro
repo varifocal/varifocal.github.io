@@ -2,202 +2,210 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 import Icon from './Icon.astro';
+import { categories, type CategoryId } from '../lib/categories';
 import { plural } from '../lib/format';
-import { morphStyle, type ShapeName } from '../lib/shapes';
-import { url } from '../lib/url';
+import { morphStyle } from '../lib/shapes';
+import { url, vtName } from '../lib/url';
 
+/**
+ * One of the three big download cards on a device page. Categories without
+ * a source repo yet render as a non-clickable "coming soon" card.
+ */
 interface Props {
-  href?: string;
-  title: string;
+  device: string;
+  category: CategoryId;
   summary: string;
-  icon: string;
-  shape: ShapeName;
   count: number;
-  unit?: 'build' | 'file';
-  latest?: string;
-  role?: 'primary' | 'secondary' | 'tertiary';
-  transitionName?: string;
-  index?: number;
+  available: boolean;
 }
 
-const {
-  href,
-  title,
-  summary,
-  icon,
-  shape,
-  count,
-  unit = 'build',
-  latest,
-  role = 'primary',
-  transitionName,
-  index = 0,
-} = Astro.props;
-
-const active = Boolean(href);
-const countLabel = count > 0 ? plural(count, unit) : active ? 'No builds yet' : 'Not listed';
+const { device, category, summary, count, available } = Astro.props;
+const info = categories[category];
+const Tag = available ? 'a' : 'div';
+const decor = {
+  roms: morphStyle('Circle', 'Cookie9Sided'),
+  recoveries: morphStyle('Pentagon', 'Gem'),
+  kernels: morphStyle('Circle', 'Sunny'),
+}[category];
+const iconShape = {
+  roms: morphStyle('Cookie9Sided', 'Sunny'),
+  recoveries: morphStyle('Gem', 'Cookie12Sided'),
+  kernels: morphStyle('Sunny', 'Cookie12Sided'),
+}[category];
 ---
 
-<article
-  class:list={['card', 'cat-card', `role-${role}`, active ? 'state' : 'inactive', 'morph-host', 'rise']}
-  style={`--i: ${index}${transitionName ? `; view-transition-name: ${transitionName}` : ''}`}
+<Tag
+  class:list={['category-card', `role-${info.role}`, { 'state morph-host': available, soon: !available }]}
+  href={available ? url(`/projects/android/${device}/${category}/`) : undefined}
+  aria-disabled={available ? undefined : 'true'}
+  style={`view-transition-name: ${vtName('cat', device, category)}`}
 >
-  <span class="shape-icon cat-emblem" style={`${morphStyle(shape, 'Sunny')}; --i: ${index}`} aria-hidden="true">
-    <Icon name={icon} fill />
+  <span class="decor morph" style={`${decor}; --spin: 32s`} aria-hidden="true"></span>
+  <span class="shape-icon" style={iconShape} aria-hidden="true">
+    <Icon name={info.icon} fill />
   </span>
-
-  <div class="cat-copy">
-    <div class="cat-head">
-      <h3 class="cat-title">
-        {
-          href ? (
-            <a class="stretch" href={url(href)}>
-              {title}
-            </a>
-          ) : (
-            title
-          )
-        }
-      </h3>
-      <span class:list={['badge', count === 0 && 'badge-muted']}>{countLabel}</span>
-    </div>
-    <p class="cat-summary">{summary}</p>
-    {latest && <p class="cat-latest">Latest: {latest}</p>}
-  </div>
-
+  <span class="text">
+    <span class="title">{info.title}</span>
+    <span class="sub">
+      {summary}
+      {available ? ` · ${plural(count, 'build')}` : ''}
+    </span>
+  </span>
   {
-    active && (
-      <span class="cat-trail" aria-hidden="true">
+    available ? (
+      <span class="go" aria-hidden="true">
         <Icon name="arrow_forward" />
+      </span>
+    ) : (
+      <span class="badge soon-badge">
+        <Icon name="hourglass_top" />
+        Coming soon
       </span>
     )
   }
-</article>
+</Tag>
 
 <style>
-  .cat-card {
+  .category-card {
     view-transition-class: morph;
-    --accent: var(--md-sys-color-primary);
-    --on-accent: var(--md-sys-color-on-primary);
-    --container: var(--md-sys-color-primary-container);
-    --on-container: var(--md-sys-color-on-primary-container);
     position: relative;
     isolation: isolate;
     contain: layout style;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 1fr auto;
+    align-items: end;
     gap: 16px;
-    min-block-size: 96px;
-    padding: 18px 20px;
-    border-radius: var(--shape-xl);
-    background-color: var(--md-sys-color-surface-container-low);
-    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
-    transition:
-      background-color var(--spring-default-effects),
-      border-color var(--spring-default-effects),
-      scale var(--spring-fast-spatial);
+    min-block-size: clamp(13rem, 20vw, 16.5rem);
+    padding: 26px;
+    overflow: hidden;
+    border-radius: var(--shape-xxl);
+    background-color: var(--container);
+    color: var(--on-container);
+    transition: scale var(--spring-fast-spatial);
   }
 
-  .cat-card.role-secondary {
-    --accent: var(--md-sys-color-secondary);
-    --on-accent: var(--md-sys-color-on-secondary);
+  .role-primary {
+    --container: var(--md-sys-color-primary-container);
+    --on-container: var(--md-sys-color-on-primary-container);
+    --accent: var(--md-sys-color-primary);
+    --on-accent: var(--md-sys-color-on-primary);
+  }
+
+  .role-secondary {
     --container: var(--md-sys-color-secondary-container);
     --on-container: var(--md-sys-color-on-secondary-container);
+    --accent: var(--md-sys-color-secondary);
+    --on-accent: var(--md-sys-color-on-secondary);
   }
 
-  .cat-card.role-tertiary {
-    --accent: var(--md-sys-color-tertiary);
-    --on-accent: var(--md-sys-color-on-tertiary);
+  .role-tertiary {
     --container: var(--md-sys-color-tertiary-container);
     --on-container: var(--md-sys-color-on-tertiary-container);
+    --accent: var(--md-sys-color-tertiary);
+    --on-accent: var(--md-sys-color-on-tertiary);
   }
 
-  .cat-card.state:hover {
-    background-color: var(--md-sys-color-surface-container);
-    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  }
-
-  .cat-card.state:active {
+  a.category-card:active {
     scale: 0.985;
   }
 
-  .cat-card.inactive {
-    opacity: 0.68;
-    grid-template-columns: auto minmax(0, 1fr);
+  .decor {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: -22%;
+    inset-inline-end: -18%;
+    inline-size: 58%;
+    aspect-ratio: 1;
+    background-color: var(--accent);
+    opacity: 0.22;
   }
 
-  .cat-emblem {
-    --shape-icon-size: 56px;
-    --icon-size: 26px;
-    --shape-bg: var(--container);
-    --shape-fg: var(--on-container);
+  .soon .decor {
+    opacity: 0.14;
   }
 
-  .cat-copy {
+  .category-card .shape-icon {
+    grid-column: 1 / -1;
+    align-self: start;
+    --shape-icon-size: 72px;
+    --shape-bg: var(--accent);
+    --shape-fg: var(--on-accent);
+  }
+
+  .text {
     display: grid;
     gap: 4px;
     min-inline-size: 0;
   }
 
-  .cat-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
+  .title {
+    font: var(--type-headline-m-em);
+    letter-spacing: var(--track-headline);
+    font-variation-settings: var(--font-rond-headline);
+    transition: font-stretch var(--spring-default-spatial);
   }
 
-  .cat-title {
-    font: var(--type-title-l-em);
-    letter-spacing: var(--track-title-l);
-    color: var(--md-sys-color-on-surface);
+  @media (hover: hover) {
+    .morph-host:hover .title {
+      font-stretch: 105%;
+    }
   }
 
-  .badge-muted {
-    background-color: var(--md-sys-color-surface-container-highest);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .cat-summary {
+  .sub {
     font: var(--type-body-m);
-    color: var(--md-sys-color-on-surface-variant);
+    font-variant-numeric: tabular-nums;
+    opacity: 0.9;
   }
 
-  .cat-latest {
-    font: var(--type-label-m);
-    color: var(--accent);
-    margin-block-start: 2px;
-  }
-
-  .cat-trail {
+  .go {
     display: grid;
     place-items: center;
-    inline-size: 40px;
-    block-size: 40px;
-    border-radius: var(--shape-full);
-    background-color: var(--md-sys-color-surface-container-high);
-    color: var(--md-sys-color-on-surface-variant);
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: 28px;
+    background-color: var(--accent);
+    color: var(--on-accent);
     transition:
-      background-color var(--spring-default-effects),
-      color var(--spring-default-effects),
+      border-radius var(--spring-fast-spatial),
       translate var(--spring-fast-spatial);
   }
 
-  .cat-card.state:hover .cat-trail {
-    background-color: var(--accent);
-    color: var(--on-accent);
-    translate: 3px 0;
+  .morph-host:hover .go {
+    border-radius: var(--shape-l);
+    translate: 4px 0;
+  }
+
+  .morph-host:active .go {
+    border-radius: var(--shape-m);
+  }
+
+  .soon {
+    cursor: default;
+  }
+
+  .soon-badge {
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    block-size: 32px;
+    padding-inline: 10px 14px;
+    font: var(--type-label-l);
   }
 
   @media (max-width: 40rem) {
-    .cat-card {
-      padding: 16px;
-      gap: 14px;
+    .category-card {
+      min-block-size: 11rem;
+      padding: 20px;
+      border-radius: var(--shape-xl);
     }
 
-    .cat-emblem {
-      --shape-icon-size: 48px;
-      --icon-size: 22px;
+    .category-card .shape-icon {
+      --shape-icon-size: 56px;
+    }
+
+    .go {
+      inline-size: 46px;
+      block-size: 46px;
     }
   }
 </style>

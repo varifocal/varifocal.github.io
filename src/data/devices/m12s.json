@@ -6,7 +6,7 @@
   "soc": "Exynos 850",
   "order": 2,
   "tagline": "Exynos 850 model (m12 / m12s) with 90 Hz PLS IPS display.",
-  "guide": "/docs/m12s/install-lineageos/",
+  "guide": "/docs/a12s/before-you-flash/",
   "source": "https://github.com/a12s-dev",
   "specs": {
     "fullName": "Samsung Galaxy M12",

@@ -4,317 +4,152 @@
 import Base from '../../../layouts/Base.astro';
 import DeviceCard from '../../../components/DeviceCard.astro';
 import Icon from '../../../components/Icon.astro';
-import ReleaseLogo from '../../../components/ReleaseLogo.astro';
-import { detectReleaseBrand } from '../../../lib/brands';
-import { categories, categoryIds } from '../../../lib/categories';
-import { androidPath, buildPath, getBuilds, getDevices } from '../../../lib/data';
-import { formatDate, plural } from '../../../lib/format';
-import { morphStyle } from '../../../lib/shapes';
-import { url } from '../../../lib/url';
+import { getBuilds, getDevices } from '../../../lib/data';
+import { socials } from '../../../lib/site';
 
-const [devices, allBuilds] = await Promise.all([getDevices(), getBuilds()]);
-const officialBuilds = allBuilds;
-const deviceMap = new Map(devices.map((d) => [d.id, d]));
-
-const cards = devices.map((device) => {
-  const builds = officialBuilds.filter((b) => b.data.device === device.id);
-  const curated = categoryIds.reduce((sum, id) => sum + device.data.categories[id].files.length, 0);
-  return { device, count: builds.length + curated, latest: builds[0] };
-});
-
-const latestFeed = officialBuilds.slice(0, 4);
-const totalDownloads = cards.reduce((sum, c) => sum + c.count, 0);
-const newestDate = officialBuilds[0] ? formatDate(officialBuilds[0].data.publishedAt) : null;
+const [devices, builds] = await Promise.all([getDevices(), getBuilds()]);
+const telegram = socials.find((social) => social.icon === 'telegram')!;
 ---
 
 <Base
   title="Android ROMs & Kernels"
-  description="Custom ROMs, kernels, recoveries, and flashing tools for Samsung Galaxy A12 (a12s), Galaxy M12 (m12s), Galaxy A13 (a13), and Lenovo K8 Plus (marino)."
+  description="Download LineageOS, custom kernels and recoveries built by Varifocal, with install guides and SHA-256 checksums."
+  searchTitle="Android ROM Downloads"
   trail={[
     { label: 'Projects', href: '/projects/', transitionName: 'section-projects' },
-    { label: 'Android', sub: `${devices.length} devices`, icon: 'android', chip: true, transitionName: 'section-android' },
+    { label: 'Android', sub: 'ROMs & kernels', icon: 'android', chip: true, transitionName: 'section-android' },
   ]}
 >
-  <div class="page hub">
-    <section class="hero card morph-host rise" style="--i: 0; view-transition-name: section-android-hero">
-      <span class="hero-decor morph" style={`${morphStyle('Cookie12Sided', 'SoftBurst')}; --spin: 44s`} aria-hidden="true"></span>
-      <div class="hero-top">
-        <span class="shape-icon hero-emblem" style={morphStyle('Cookie9Sided', 'Sunny')} aria-hidden="true">
-          <Icon name="android" fill />
-        </span>
-        <div class="hero-stats" aria-label="Android hub overview">
-          <span class="stat-pill">{plural(devices.length, 'device')}</span>
-          <span class="stat-pill">{plural(totalDownloads, 'release')}</span>
-          {newestDate && <span class="stat-pill">Updated {newestDate}</span>}
-        </div>
-      </div>
+  <section class="page intro" style="view-transition-name: section-android-hero">
+    <p class="eyebrow">Android · Downloads</p>
+    <h1 class="display">Supported devices</h1>
+    <p class="lede">Select a device to browse ROMs, recoveries, kernels, installation guides, and SHA-256 checksums.</p>
+  </section>
 
-      <h1 class="display">Android builds</h1>
-      <p class="lede">
-        Pick your phone below to grab ROMs, kernels, recoveries, and flashing extras. Everything pulls straight from GitHub Releases so nothing goes stale.
-      </p>
-
-      <div class="hero-actions button-group">
-        <a class="btn btn-m btn-filled state" href={url('/docs/')}>
-          <Icon name="menu_book" />
-          Install guides
+  <section class="page" aria-label="Devices">
+    <ul class="push-grid push-stretch devices" style="--push-basis: 22rem; --push-gap: 16px">
+      {
+        devices.map((device, i) => (
+          <li class="rise" style={`--i: ${i}`}>
+            <DeviceCard
+              device={device}
+              buildCount={builds.filter((build) => build.data.device === device.id).length}
+            />
+          </li>
+        ))
+      }
+      <li class="rise" style={`--i: ${devices.length}`}>
+        <a class="soon state" href={telegram.href} rel="noopener">
+          <span class="soon-icon" aria-hidden="true">
+            <Icon name="add" />
+          </span>
+          <span class="soon-copy">
+            <span class="soon-title">Additional devices</span>
+            <span class="soon-text">Request support or follow updates on Telegram.</span>
+          </span>
+          <Icon name="arrow_outward" class="soon-arrow" />
         </a>
-        <a class="btn btn-m btn-tonal state" href={url('/changelog/')}>
-          <Icon name="history" />
-          Changelog
-        </a>
-        <a class="btn btn-m btn-outlined state" href={url('/projects/android/test/')}>
-          <Icon name="science" />
-          Test builds
-        </a>
-      </div>
-
-      <nav class="quick-devices" aria-label="Jump directly to a device">
-        {
-          devices.map((d) => (
-            <a class="device-jump state" href={url(androidPath(d.id))}>
-              <Icon name="smartphone" />
-              <span>{d.data.name}</span>
-              <code>{d.data.codename}</code>
-            </a>
-          ))
-        }
-      </nav>
-    </section>
-
-    <section class="section-block" aria-labelledby="devices-heading">
-      <div class="section-head">
-        <h2 id="devices-heading">Supported devices</h2>
-        <p class="section-sub">Check your exact model number before flashing — Exynos and MediaTek boards are not interchangeable.</p>
-      </div>
-      <div class="devices-grid">
-        {
-          cards.map(({ device, count }) => (
-            <DeviceCard device={device} buildCount={count} />
-          ))
-        }
-      </div>
-    </section>
-
-    {
-      latestFeed.length > 0 && (
-        <section class="section-block" aria-labelledby="latest-heading">
-          <div class="section-head row">
-            <div>
-              <h2 id="latest-heading">Fresh off the compiler</h2>
-              <p class="section-sub">Newest builds across all supported phones — releases marked Latest, pre-releases marked Test.</p>
-            </div>
-            <a class="btn btn-s btn-text state" href={url('/changelog/')}>
-              Full timeline
-              <Icon name="arrow_forward" />
-            </a>
-          </div>
-
-          <ul class="list-group">
-            {latestFeed.map((build, i) => {
-              const dev = deviceMap.get(build.data.device);
-              const brand = detectReleaseBrand(`${build.data.title} ${build.data.subtitle ?? ''} ${build.data.tag}`, build.data.category);
-              const catInfo = categories[build.data.category];
-              return (
-                <li class="rise" style={`--i: ${i + 1}`}>
-                  <a class="list-row state" href={url(buildPath(build))}>
-                    <ReleaseLogo brand={brand} size="chip" />
-                    <span class="feed-copy">
-                      <span class="feed-title">{build.data.title} <span class:list={["badge", build.data.prerelease ? "badge-test" : "badge-latest"]}>{build.data.prerelease ? "Test" : "Latest"}</span></span>
-                      <span class="feed-meta">
-                        {dev ? `${dev.data.name} (${dev.data.codename})` : build.data.device} · {catInfo.title} · {formatDate(build.data.publishedAt)}
-                      </span>
-                    </span>
-                    <Icon name="arrow_forward" class="list-row-arrow" />
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )
-    }
-  </div>
+      </li>
+    </ul>
+  </section>
 </Base>
 
 <style>
-  .hub {
-    display: grid;
-    gap: 32px;
-    padding-block: 16px 32px;
-  }
-
-  .hero {
+  .intro {
     view-transition-class: morph;
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
     display: grid;
-    gap: 16px;
-    padding: clamp(24px, 4.5vw, 44px);
-    border-radius: var(--shape-xxl);
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
-  }
-
-  .hero-decor {
-    position: absolute;
-    z-index: -1;
-    inset-block-start: -38%;
-    inset-inline-end: -10%;
-    inline-size: min(28rem, 66%);
-    aspect-ratio: 1;
-    background-color: var(--md-sys-color-primary);
-    opacity: 0.16;
-    pointer-events: none;
-  }
-
-  .hero-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-  }
-
-  .hero-emblem {
-    --shape-icon-size: 64px;
-    --icon-size: 30px;
-    --shape-bg: var(--md-sys-color-primary);
-    --shape-fg: var(--md-sys-color-on-primary);
-  }
-
-  .hero-stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .stat-pill {
-    padding: 5px 12px;
-    border-radius: var(--shape-full);
-    background-color: color-mix(in srgb, var(--md-sys-color-on-primary-container) 12%, transparent);
-    font: var(--type-label-l-em);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .hero .lede {
-    color: inherit;
-    opacity: 0.9;
-  }
-
-  .hero-actions {
-    margin-block-start: 4px;
-  }
-
-  .hero .btn-outlined {
-    border-color: color-mix(in srgb, var(--md-sys-color-on-primary-container) 40%, transparent);
-    color: var(--md-sys-color-on-primary-container);
-  }
-
-  .quick-devices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-block-start: 4px;
-    padding-block-start: 14px;
-    border-top: 1px solid color-mix(in srgb, var(--md-sys-color-on-primary-container) 18%, transparent);
-  }
-
-  .device-jump {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    min-block-size: 40px;
-    padding: 0 14px;
-    border-radius: var(--shape-full);
-    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 40%, transparent);
-    color: var(--md-sys-color-on-primary-container);
-    font: var(--type-label-l-em);
-    --icon-size: 16px;
-    transition: background-color var(--spring-fast-effects);
-  }
-
-  .device-jump:hover {
-    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 65%, transparent);
-  }
-
-  .device-jump code {
-    font-size: 0.78rem;
-    opacity: 0.8;
-  }
-
-  .section-block {
-    display: grid;
-    gap: 16px;
-  }
-
-  .section-head {
-    display: grid;
-    gap: 4px;
-    padding-inline: 4px;
-  }
-
-  .section-head.row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
     gap: 12px;
+    padding-block: clamp(1.25rem, 3.5vw, 2.25rem) clamp(1.5rem, 3vw, 2rem);
   }
 
-  .section-head h2 {
-    font: var(--type-headline-m-em);
-    letter-spacing: var(--track-headline);
-    font-variation-settings: var(--font-rond-headline);
-  }
-
-  .section-sub {
-    font: var(--type-body-m);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .devices-grid {
+  .soon {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
     gap: 16px;
+    block-size: 100%;
+    min-block-size: 7.5rem;
+    padding: 18px 22px;
+    border: 2px dashed var(--md-sys-color-outline-variant);
+    border-radius: var(--shape-xl);
+    color: var(--md-sys-color-on-surface);
+    transition:
+      border-color var(--spring-default-effects),
+      background-color var(--spring-default-effects),
+      scale var(--spring-fast-spatial);
   }
 
-  .feed-copy {
+  .soon:hover {
+    border-color: var(--md-sys-color-outline);
+    background-color: var(--md-sys-color-surface-container-low);
+  }
+
+  .soon:active {
+    scale: 0.985;
+  }
+
+  .soon-icon {
+    display: grid;
+    place-items: center;
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: 28px;
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    --icon-size: 26px;
+    transition:
+      border-radius var(--spring-fast-spatial),
+      rotate var(--spring-fast-spatial);
+  }
+
+  .soon:hover .soon-icon {
+    border-radius: var(--shape-l);
+    rotate: 90deg;
+  }
+
+  .soon-copy {
     display: grid;
     gap: 2px;
     min-inline-size: 0;
   }
 
-  .feed-title {
-    font: var(--type-title-m-em);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .soon-title {
+    font: var(--type-title-l-em);
+    color: var(--md-sys-color-on-surface);
   }
 
-  .feed-meta {
-    font: var(--type-body-s);
+  .soon-text {
+    font: var(--type-body-m);
     color: var(--md-sys-color-on-surface-variant);
   }
 
-  @media (max-width: 40rem) {
-    .hero {
-      padding: 20px 18px;
-      border-radius: var(--shape-xl);
+  .soon-arrow {
+    color: var(--md-sys-color-outline);
+    transition:
+      translate var(--spring-fast-spatial),
+      color var(--spring-default-effects);
+  }
+
+  .soon:hover .soon-arrow {
+    color: var(--md-sys-color-primary);
+    translate: 3px -3px;
+  }
+
+  @media (max-width: 30rem) {
+    .soon {
+      padding: 14px 16px;
+      gap: 12px;
+      min-block-size: 6rem;
     }
 
-    .hero-emblem {
-      --shape-icon-size: 52px;
-      --icon-size: 24px;
+    .soon-icon {
+      inline-size: 46px;
+      block-size: 46px;
+      --icon-size: 22px;
     }
 
-    .hero-actions {
-      inline-size: 100%;
-    }
-
-    .hero-actions .btn {
-      flex: 1 1 auto;
+    .soon-title {
+      font: var(--type-title-m-em);
     }
   }
 </style>

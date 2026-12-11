@@ -91,12 +91,6 @@
     text-decoration: none;
   }
 
-  /* WCAG 2.2 visible keyboard focus appearance */
-  :focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: 2px;
-  }
-
   img,
   svg,
   video {
@@ -129,12 +123,5 @@
   ::selection {
     background-color: var(--md-sys-color-primary-container);
     color: var(--md-sys-color-on-primary-container);
-  }
-
-  @media (forced-colors: active) {
-    :focus-visible {
-      outline: 3px solid Highlight;
-      outline-offset: 2px;
-    }
   }
 }
