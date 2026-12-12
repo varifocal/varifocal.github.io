@@ -7,7 +7,8 @@ import { getCollection } from 'astro:content';
 import { Resvg, initWasm } from '@resvg/resvg-wasm';
 import satori from 'satori';
 import { categories, categoryIds } from './categories';
-import { getBuilds, getDevices, getEnrichedProjects, getPortfolio, latestOfficial, primaryAsset } from './data';
+import { curatedSlug, getBuilds, getDevices, getEnrichedProjects, getPortfolio, latestOfficial, primaryAsset } from './data';
+import { detectReleaseGroup, releaseGroupMeta, type ReleaseGroupId } from './brands';
 import { formatBytes, formatDate, plural } from './format';
 import { shapePath, type ShapeName } from './shapes';
 import { stripBase, url } from './url';
@@ -72,8 +73,21 @@ function clip(text: string, max: number): string {
 /** Map any page pathname (with or without base) to its generated OG PNG URL path. */
 export function ogImagePath(pathname: string): string {
   const clean = stripBase(pathname).replace(/^\/+|\/+$/g, '');
-  const slug = !clean || clean === '404' ? 'home' : clean;
-  return url(`/og/${slug}.png`);
+  if (!clean || clean === '404' || clean === '500') return url('/og/home.png');
+
+  // Release detail pages live at /projects/android/<dev>/<cat>/group/<group>/<tag>
+  const relMatch = clean.match(/^projects\/android\/([^/]+)\/(roms|kernels|recoveries)\/group\/[^/]+\/(.+)$/);
+  if (relMatch) {
+    return url(`/og/projects/android/${relMatch[1]}/${relMatch[2]}/${relMatch[3]}.png`);
+  }
+
+  // Extras / More subpages share their device's /other OG card
+  const otherMatch = clean.match(/^projects\/android\/([^/]+)\/other\/.+$/);
+  if (otherMatch) {
+    return url(`/og/projects/android/${otherMatch[1]}/other.png`);
+  }
+
+  return url(`/og/${clean}.png`);
 }
 
 /** Collect page-specific OG metadata for every static route across the site. */
@@ -217,7 +231,7 @@ export async function getAllOgPages(): Promise<OgPage[]> {
         if (build === latestOff) pills.push('Latest official');
         else pills.push(build.data.prerelease ? 'Test build' : 'Official');
         pills.push(formatDate(build.data.publishedAt));
-        if (asset) pills.push(formatBytes(asset.size));
+        if (asset) pills.push(asset.external ? (asset.mirrorHost ?? 'External mirror') : formatBytes(asset.size));
 
         pages.push({
           slug: `projects/android/${dev.id}/${category}/${build.data.tag}`,
@@ -229,6 +243,50 @@ export async function getAllOgPages(): Promise<OgPage[]> {
           role: info.role,
           shape: build.data.prerelease ? 'Clover4Leaf' : info.shape,
           decorShape: 'Cookie12Sided',
+        });
+      }
+
+      for (const file of source.files) {
+        const slug = curatedSlug(file.name);
+        pages.push({
+          slug: `projects/android/${dev.id}/${category}/${slug}`,
+          kicker: `${dev.data.name} (${dev.data.codename}) · ${info.singular}`,
+          title: file.name,
+          subtitle: file.summary,
+          pills: [category === 'roms' ? 'Test build' : info.singular, ...(file.tag ? [file.tag] : []), dev.data.model],
+          routeLabel: `/projects/android/${dev.id}/${category}/${slug}`,
+          role: info.role,
+          shape: category === 'roms' ? 'Clover4Leaf' : info.shape,
+          decorShape: 'Cookie12Sided',
+        });
+      }
+
+      const groups = new Set<ReleaseGroupId>();
+      for (const b of catBuilds) {
+        groups.add(detectReleaseGroup(`${b.data.title} ${b.data.subtitle ?? ''} ${b.data.tag}`));
+      }
+      for (const f of source.files) {
+        groups.add(detectReleaseGroup(`${f.name} ${f.summary} ${f.tag ?? ''}`));
+      }
+      for (const group of groups) {
+        const gm = releaseGroupMeta[group];
+        const gBuilds = catBuilds.filter(
+          (b) => detectReleaseGroup(`${b.data.title} ${b.data.subtitle ?? ''} ${b.data.tag}`) === group,
+        );
+        const gFiles = source.files.filter(
+          (f) => detectReleaseGroup(`${f.name} ${f.summary} ${f.tag ?? ''}`) === group,
+        );
+        const gCount = gBuilds.length + gFiles.length;
+        pages.push({
+          slug: `projects/android/${dev.id}/${category}/group/${group}`,
+          kicker: `${dev.data.brand} ${dev.data.name} · ${info.title}`,
+          title: gm.label,
+          subtitle: `${gm.label} ${info.title.toLowerCase()} for ${dev.data.brand} ${dev.data.name} (${dev.data.codename}).`,
+          pills: [plural(gCount, gBuilds.length > 0 ? 'build' : 'file'), dev.data.model, dev.data.soc],
+          routeLabel: `/projects/android/${dev.id}/${category}/group/${group}`,
+          role: gm.role,
+          shape: info.shape,
+          decorShape: 'SoftBurst',
         });
       }
     }
@@ -288,6 +346,67 @@ export async function getAllOgPages(): Promise<OgPage[]> {
       shape,
       decorShape: 'SoftBurst',
     });
+  }
+
+  const staticExtras: OgPage[] = [
+    {
+      slug: 'blog',
+      kicker: 'Blog · Build notes',
+      title: 'Blog & Bring-Up Notes',
+      subtitle: 'Technical write-ups, ROM bring-up logs, and kernel experiments for Exynos 850 and beyond.',
+      pills: ['Articles', 'Android ROMs', 'Dev logs'],
+      routeLabel: '/blog',
+      role: 'primary',
+      shape: 'Cookie9Sided',
+      decorShape: 'SoftBurst',
+    },
+    {
+      slug: 'blog/board',
+      kicker: 'Blog · Gallery',
+      title: 'ROM Screenshots & Photos',
+      subtitle: 'Screenshots and device photos from recent ROM and kernel builds across supported devices.',
+      pills: ['Gallery', 'Screenshots', 'Live board'],
+      routeLabel: '/blog/board',
+      role: 'tertiary',
+      shape: 'SoftBurst',
+      decorShape: 'Sunny',
+    },
+    {
+      slug: 'docs',
+      kicker: 'Install guides · Docs',
+      title: 'Documentation & Flashing Guides',
+      subtitle: 'Step-by-step bootloader unlock, ROM install, kernel flashing, and root guides for every device.',
+      pills: ['Step-by-step', 'Galaxy A12/M12/A13', 'K8 Plus'],
+      routeLabel: '/docs',
+      role: 'primary',
+      shape: 'Cookie9Sided',
+      decorShape: 'SoftBurst',
+    },
+    {
+      slug: 'faq',
+      kicker: 'Common questions · FAQ',
+      title: 'Frequently Asked Questions',
+      subtitle: 'Answers on supported devices, flashing safety, backups, and site controls.',
+      pills: ['Devices & Builds', 'Safety', 'Support'],
+      routeLabel: '/faq',
+      role: 'secondary',
+      shape: 'Clover4Leaf',
+      decorShape: 'SoftBurst',
+    },
+    {
+      slug: 'support',
+      kicker: 'Get help · Bug reports',
+      title: 'Support & Bug Reports',
+      subtitle: 'How to reach me on Telegram, Discord, or GitHub with logs and device details.',
+      pills: ['Telegram', 'Discord', 'GitHub'],
+      routeLabel: '/support',
+      role: 'tertiary',
+      shape: 'Sunny',
+      decorShape: 'SoftBurst',
+    },
+  ];
+  for (const extra of staticExtras) {
+    if (!pages.some((p) => p.slug === extra.slug)) pages.push(extra);
   }
 
   return pages;
