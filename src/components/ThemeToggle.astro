@@ -1,0 +1,298 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+
+/**
+ * Toggles between Dark and Light modes with a dynamic radial shockwave push
+ * originating from the clicked button. Each element is pushed outward along
+ * its vector from the button and flips to the target theme one by one; only
+ * after all elements have flipped does the page background transition.
+ * Disabled automatically when Motion is set to Lite (static) or reduced motion.
+ */
+---
+
+<button class="btn btn-outlined square theme-toggle" type="button" data-theme-toggle aria-live="polite">
+  <svg
+    class="theme-svg theme-svg-moon"
+    viewBox="0 0 24 24"
+    width="18"
+    height="18"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+  </svg>
+  <svg
+    class="theme-svg theme-svg-sun"
+    viewBox="0 0 24 24"
+    width="18"
+    height="18"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="4.5" />
+    <path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77" />
+  </svg>
+  <span>Theme: <span data-theme-label>Dark</span></span>
+</button>
+
+<style>
+  .theme-toggle {
+    --btn-fg: var(--md-sys-color-on-surface);
+    --btn-border: var(--md-sys-color-outline);
+  }
+
+  .theme-toggle:hover:not(:disabled) {
+    --btn-fg: var(--md-sys-color-primary);
+    --btn-border: var(--md-sys-color-primary);
+  }
+
+  .theme-svg {
+    display: block;
+    inline-size: 18px;
+    block-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .theme-toggle[data-shown-theme='light'] .theme-svg-moon,
+  .theme-toggle:not([data-shown-theme='light']) .theme-svg-sun {
+    display: none;
+  }
+
+  .theme-toggle[data-animating='1'],
+  .theme-toggle:disabled {
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    border-color: var(--md-sys-color-primary);
+    opacity: 0.92;
+    cursor: wait;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  const win = window as Window & { __vfThemeToggleBound?: boolean };
+  if (!win.__vfThemeToggleBound) {
+    win.__vfThemeToggleBound = true;
+
+    const root = document.documentElement;
+    let animating = false;
+
+    const getTheme = (): 'light' | 'dark' => (root.dataset.theme === 'light' ? 'light' : 'dark');
+
+    const updateButtons = (theme: 'light' | 'dark', busy = false) => {
+      for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
+        btn.dataset.shownTheme = theme;
+        const labelEl = btn.querySelector('[data-theme-label]');
+        if (labelEl) labelEl.textContent = theme === 'light' ? 'Light' : 'Dark';
+        btn.disabled = busy;
+        btn.setAttribute('aria-busy', busy ? 'true' : 'false');
+        if (busy) btn.dataset.animating = '1';
+        else delete btn.dataset.animating;
+        btn.title = busy
+          ? 'Switching theme...'
+          : `Switch to ${theme === 'light' ? 'Dark' : 'Light'} mode`;
+      }
+    };
+
+    const commitTheme = (next: 'light' | 'dark') => {
+      root.dataset.theme = next;
+      const meta = document.getElementById('vf-theme-color');
+      if (meta) meta.setAttribute('content', next === 'light' ? '#fff8f7' : '#1a1313');
+      try {
+        localStorage.setItem('vf-theme', next);
+      } catch {}
+    };
+
+    const collectWaveTargets = (originBtn: HTMLElement): HTMLElement[] => {
+      const selector = [
+        '.top-bar',
+        '.floating-toolbar',
+        '.hero',
+        '.panel',
+        '.card',
+        '.device-card',
+        '.group-card',
+        '.build-row',
+        '.repo-card',
+        '.org-card',
+        '.stat-card',
+        '.expressive-code',
+        '.callout',
+        '.starlight-aside',
+        '.footer-pill',
+        '.footer-disclaimer',
+        '.footer-sep',
+        '.wordmark',
+        '.motion-toggle',
+        'main h1',
+        'main h2',
+        'main h3',
+        'main p.lede',
+        'main .btn',
+        'main .chip',
+        'main .pill',
+        'main aside',
+        'main table',
+        '.sidebar-content a',
+        '.right-sidebar-panel a',
+      ].join(', ');
+
+      const raw = Array.from(document.querySelectorAll<HTMLElement>(selector));
+      const vh = window.innerHeight;
+      const vw = window.innerWidth;
+      const visible: HTMLElement[] = [];
+
+      for (const el of raw) {
+        if (el === originBtn || el.contains(originBtn)) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 6 || r.height < 6) continue;
+        if (r.bottom < -320 || r.top > vh + 320 || r.right < -120 || r.left > vw + 120) continue;
+        visible.push(el);
+      }
+
+      const set = new Set(visible);
+      return visible.filter((el) => {
+        for (const other of set) {
+          if (other !== el && el.contains(other)) return false;
+        }
+        return true;
+      });
+    };
+
+    const runOrganicThemeWave = (btn: HTMLButtonElement, next: 'light' | 'dark') => {
+      animating = true;
+      updateButtons(getTheme(), true);
+
+      const btnRect = btn.getBoundingClientRect();
+      const ox = btnRect.left + btnRect.width / 2;
+      const oy = btnRect.top + btnRect.height / 2;
+
+      btn.animate(
+        [
+          { transform: 'scale(1)' },
+          { transform: 'scale(0.84)', offset: 0.22 },
+          { transform: 'scale(1.14)', offset: 0.58 },
+          { transform: 'scale(0.97)', offset: 0.82 },
+          { transform: 'scale(1)' },
+        ],
+        { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      );
+      btn.dataset.vfElTheme = next;
+      updateButtons(next, true);
+
+      const targets = collectWaveTargets(btn);
+      const waveSpeed = 1.25;
+      const items = targets
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const dx = cx - ox;
+          const dy = cy - oy;
+          const dist = Math.hypot(dx, dy) || 1;
+          return { el, dx, dy, dist };
+        })
+        .sort((a, b) => a.dist - b.dist);
+
+      const touched: HTMLElement[] = [btn];
+      let maxDelay = 0;
+
+      for (const { el, dx, dy, dist } of items) {
+        const delay = Math.min(780, Math.round(dist / waveSpeed));
+        if (delay > maxDelay) maxDelay = delay;
+
+        const ux = dx / dist;
+        const uy = dy / dist;
+        const push = Math.max(20, Math.min(48, 50 - dist * 0.017));
+        const px = +(ux * push).toFixed(1);
+        const py = +(uy * push).toFixed(1);
+        const recoilX = +(-ux * push * 0.24).toFixed(1);
+        const recoilY = +(-uy * push * 0.24).toFixed(1);
+        const settleX = +(ux * push * 0.07).toFixed(1);
+        const settleY = +(uy * push * 0.07).toFixed(1);
+        const tilt = +(ux * 2.6).toFixed(2);
+
+        touched.push(el);
+
+        window.setTimeout(() => {
+          el.animate(
+            [
+              { transform: 'translate3d(0, 0, 0) scale(1) rotate(0deg)' },
+              {
+                transform: `translate3d(${px}px, ${py}px, 0) scale(1.045) rotate(${tilt}deg)`,
+                offset: 0.28,
+              },
+              {
+                transform: `translate3d(${recoilX}px, ${recoilY}px, 0) scale(0.985) rotate(${(-tilt * 0.35).toFixed(2)}deg)`,
+                offset: 0.64,
+              },
+              {
+                transform: `translate3d(${settleX}px, ${settleY}px, 0) scale(1.006) rotate(0deg)`,
+                offset: 0.85,
+              },
+              { transform: 'translate3d(0, 0, 0) scale(1) rotate(0deg)' },
+            ],
+            {
+              duration: 560,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            },
+          );
+
+          window.setTimeout(() => {
+            el.dataset.vfElTheme = next;
+          }, 85);
+        }, delay);
+      }
+
+      const bgFlipAt = maxDelay + 340;
+      window.setTimeout(() => {
+        root.dataset.themeBgFlip = '1';
+        commitTheme(next);
+
+        window.setTimeout(() => {
+          for (const el of touched) {
+            delete el.dataset.vfElTheme;
+          }
+          delete root.dataset.themeBgFlip;
+          animating = false;
+          updateButtons(next, false);
+        }, 420);
+      }, bgFlipAt);
+    };
+
+    updateButtons(getTheme(), false);
+
+    const observer = new MutationObserver(() => {
+      if (!animating) updateButtons(getTheme(), false);
+    });
+    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
+    document.addEventListener('click', (event) => {
+      const btn = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-theme-toggle]');
+      if (!btn || animating || btn.disabled) return;
+
+      const next: 'light' | 'dark' = getTheme() === 'light' ? 'dark' : 'light';
+      const isStatic =
+        root.dataset.motion === 'lite' ||
+        root.dataset.bare === '1' ||
+        (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+      if (isStatic) {
+        commitTheme(next);
+        updateButtons(next, false);
+        return;
+      }
+
+      runOrganicThemeWave(btn, next);
+    });
+  }
+</script>
