@@ -490,6 +490,7 @@ const curatedIcon = (kind: string) =>
     position: relative;
     isolation: isolate;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: 12px;
     padding: clamp(24px, 5vw, 48px);
@@ -615,6 +616,8 @@ const curatedIcon = (kind: string) =>
     flex-wrap: wrap;
     align-items: center;
     gap: 16px 24px;
+    max-inline-size: 100%;
+    min-inline-size: 0;
     margin-block-start: 16px;
   }
 
@@ -630,17 +633,24 @@ const curatedIcon = (kind: string) =>
 
   @media (max-width: 40rem) {
     .dl {
-      --btn-height: 58px;
-      --btn-pad: 24px;
-      --icon-size: 24px;
+      --btn-height: 54px;
+      --btn-pad: 18px;
+      --icon-size: 20px;
       inline-size: 100%;
+      max-inline-size: 100%;
+      font: var(--type-title-m-em);
+      white-space: normal;
+      text-align: center;
+      padding-block: 10px;
     }
   }
 
   .file {
     display: grid;
     font: var(--type-body-m);
+    max-inline-size: 100%;
     min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
 
   .file-name {

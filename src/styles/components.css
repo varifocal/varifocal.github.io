@@ -235,6 +235,7 @@ samp {
   font-variation-settings: var(--font-rond-ui);
   white-space: nowrap;
   text-decoration: none;
+  box-sizing: border-box;
   cursor: pointer;
   user-select: none;
   transition:
@@ -259,6 +260,15 @@ samp {
   border-radius: var(--btn-pressed);
   font-weight: 660;
   font-variation-settings: 'ROND' 100;
+}
+
+@media (max-width: 30rem) {
+  .btn {
+    white-space: normal;
+    text-align: center;
+    padding-block: 8px;
+    overflow-wrap: anywhere;
+  }
 }
 
 .btn.square,
