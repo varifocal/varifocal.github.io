@@ -14,8 +14,8 @@ import { transitionResolverJs } from '../lib/transitions';
 const motion = motionCss();
 ---
 
-<meta name="theme-color" content="#1a1313" />
-<meta name="color-scheme" content="dark" />
+<meta id="vf-theme-color" name="theme-color" content="#1a1313" />
+<meta name="color-scheme" content="dark light" />
 <link rel="preload" href={sansUrl} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={iconsUrl} as="font" type="font/woff2" crossorigin />
 <script
@@ -49,6 +49,23 @@ const motion = motionCss();
   }
   html[data-bare='1'] a {
     color: #ff9c9f;
+  }
+  html[data-bare='1'][data-theme='light'] body {
+    background: #fff8f7;
+    color: #231919;
+  }
+  html[data-bare='1'][data-theme='light'] a {
+    color: #973b42;
+  }
+  html[data-bare='1'][data-theme='light'] [data-bare-banner] {
+    border-color: #c8b2b0;
+    background: #f7eae9;
+    color: #231919;
+  }
+  html[data-bare='1'][data-theme='light'] [data-bare-banner] button {
+    border-color: #857372;
+    background: #ffffff;
+    color: #231919;
   }
   html[data-bare='1'] img {
     max-width: 100%;
@@ -96,7 +113,24 @@ const motion = motionCss();
   // Pre-paint Smart Potato Detection + Route-Pair Transition bootstrap.
   (() => {
     const root = document.documentElement;
-    root.dataset.theme = 'dark';
+    // 0. Automatic OS/device color-scheme detection (no toggle; defaults to dark if undetectable)
+    const applyTheme = (isLight) => {
+      root.dataset.theme = isLight ? 'light' : 'dark';
+      const meta = document.getElementById('vf-theme-color');
+      if (meta) meta.setAttribute('content', isLight ? '#fff8f7' : '#1a1313');
+    };
+    try {
+      const lightMq = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: light)') : null;
+      if (lightMq && lightMq.media !== 'not all') {
+        applyTheme(lightMq.matches);
+        const onSchemeChange = (e) => applyTheme(e.matches);
+        if (typeof lightMq.addEventListener === 'function') lightMq.addEventListener('change', onSchemeChange);
+      } else {
+        applyTheme(false);
+      }
+    } catch {
+      applyTheme(false);
+    }
     const read = (store, key) => {
       try {
         return window[store].getItem(key);
