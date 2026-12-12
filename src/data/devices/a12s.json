@@ -16,7 +16,7 @@
     "highlights": [
       {
         "label": "Display",
-        "value": "6.5\" PLS IPS \u00b7 720 x 1600"
+        "value": "6.5\" PLS IPS · 720 x 1600"
       },
       {
         "label": "Chipset",
@@ -24,11 +24,11 @@
       },
       {
         "label": "Cameras",
-        "value": "48 + 5 + 2 + 2 MP \u00b7 8 MP front"
+        "value": "48 + 5 + 2 + 2 MP · 8 MP front"
       },
       {
         "label": "Battery",
-        "value": "5,000 mAh \u00b7 15W USB-C"
+        "value": "5,000 mAh · 15W USB-C"
       }
     ],
     "sections": [
@@ -196,7 +196,7 @@
           "summary": "Pre-packed Odin .tar GSI bundle with TWRP and patched vbmeta included",
           "note": "Flash in Odin's AP slot with Auto Reboot unchecked, then boot straight into TWRP (Vol Up + Power), format Data to EXT4, run 'multidisabler && multidisabler', convert Data back to F2FS, and flash the permissive KSU kernel.",
           "href": "https://sourceforge.net/projects/g-flame-oss-file-host/files/sm-a127f/lineageos-20.tar/download",
-          "tag": "GSI \u00b7 Odin .tar",
+          "tag": "GSI · Odin .tar",
           "folder": "flashables",
           "kind": "tar"
         }
@@ -205,6 +205,16 @@
     "recoveries": {
       "summary": "TWRP 3.6.1 custom recovery for SM-A127F",
       "files": [
+        {
+          "name": "TWRP 12.1 (a12s recovery.img)",
+          "summary": "TWRP 12.1 recovery build for Samsung Galaxy A12 Nacho (SM-A127F) by rsuntk",
+          "note": "Built from the twrp-12.1 manifest for SM-A127F. Flash to the recovery partition with patched vbmeta.",
+          "href": "https://github.com/rsuntk/Action-TWRP-Builder/releases/download/39990304685/recovery.img",
+          "size": "51.0 MB",
+          "tag": "TWRP 12.1",
+          "folder": "flashables",
+          "kind": "img"
+        },
         {
           "name": "TWRP 3.6.1 (twrp-3.6.1_11-1-a12.img)",
           "summary": "Custom TWRP recovery image for Galaxy A12 SM-A127F by edward0181",
@@ -226,24 +236,244 @@
   },
   "extras": [
     {
-      "name": "magisk.apk",
-      "summary": "Magisk root manager APK and TWRP-flashable installer",
-      "note": "Install as a normal APK to patch your stock AP_*.tar.md5 file, or rename it to magisk.zip and flash directly in TWRP after installing a GSI.",
-      "href": "https://github.com/bthavanish/sm-a127f-Root-gsi-guide/raw/main/files/apks/magisk.apk",
-      "size": "11 MB",
-      "tag": "Magisk",
+      "name": "KernelSU-Next v3.4.2",
+      "summary": "Manager APK for KernelSU-Next custom kernels",
+      "note": "Install this manager app after flashing a KernelSU-Next kernel (such as Vmuru or Exynos 850 KSU-Next). Manages root permissions, module flashing, and umount rules.",
+      "href": "https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk",
+      "size": "15.9 MB",
+      "tag": "KernelSU",
       "folder": "root",
-      "kind": "apk"
+      "kind": "apk",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2"
+        }
+      ]
     },
     {
-      "name": "Zygisk.zip",
-      "summary": "Zygisk runtime module for Magisk / KernelSU root setups",
-      "note": "Flash inside Magisk \u2192 Modules and reboot. Required if you want to run LSPosed or other Zygisk-based modules on stock or GSI.",
-      "href": "https://github.com/bthavanish/sm-a127f-Root-gsi-guide/raw/main/customization/Zygisk.zip",
-      "size": "3.4 MB",
-      "tag": "Module",
+      "name": "SukiSU Nova v3.0.0",
+      "summary": "Manager APK for SukiSU Ultra / Nova kernels (arm64-v8a)",
+      "note": "Use this manager app if you flashed a SukiSU Ultra kernel build. Supports KPM, SuSFS integration, and standard Magisk/KernelSU module zips.",
+      "href": "https://github.com/SukiSU-Nova/SukiSU-Nova/releases/download/v3.0.0/SukiSU_Nova_v3.0.0_35000-arm64-v8a-release.apk",
+      "size": "11.5 MB",
+      "tag": "SukiSU",
       "folder": "root",
-      "kind": "zip"
+      "kind": "apk",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/SukiSU-Nova/SukiSU-Nova/releases/tag/v3.0.0"
+        }
+      ]
+    },
+    {
+      "name": "SuSFS4KSU v1.5.2+",
+      "summary": "Companion KernelSU module for SuSFS-patched kernels",
+      "note": "Pairs with SuSFS-enabled KernelSU-Next and SukiSU kernels (including Vmuru) to hide root mounts, custom kernel traces, and suspicious paths from banking and game checks.",
+      "href": "https://github.com/sidex15/susfs4ksu-module/releases/download/v1.5.2%2B_R28/ksu_module_susfs_1.5.2%2B.zip",
+      "size": "890 KB",
+      "tag": "KernelSU module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/sidex15/susfs4ksu-module/releases/tag/v1.5.2%2B_R28"
+        }
+      ]
+    },
+    {
+      "name": "Magisk v31.1",
+      "summary": "Latest official Magisk manager APK and systemless root installer",
+      "note": "Install as an APK to patch boot/recovery images or manage Magisk root. If you already use a KernelSU-Next or SukiSU kernel, you do not need Magisk.",
+      "href": "https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk",
+      "size": "10.2 MB",
+      "tag": "Root APK",
+      "folder": "root",
+      "kind": "apk",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/topjohnwu/Magisk/releases/tag/v31.1"
+        }
+      ]
+    },
+    {
+      "name": "ReZygisk v1.0.0",
+      "summary": "Open-source standalone Zygisk implementation for KernelSU and Magisk",
+      "note": "Lightweight, FOSS Zygisk API implementation that works cleanly with KernelSU-Next, SukiSU, and Magisk. Required before flashing Zygisk modules like Vector or PlayIntegrityFork.",
+      "href": "https://github.com/PerformanC/ReZygisk/releases/download/v1.0.0/ReZygisk-v1.0.0-release.zip",
+      "size": "494 KB",
+      "tag": "Zygisk module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/PerformanC/ReZygisk/releases/tag/v1.0.0"
+        }
+      ]
+    },
+    {
+      "name": "NeoZygisk v2.4",
+      "summary": "Alternative standalone Zygisk module for KernelSU, APatch, and Magisk",
+      "note": "Use either ReZygisk or NeoZygisk (not both at once). NeoZygisk pairs especially well with JingMatrix's Vector Xposed framework on KernelSU-Next and SukiSU.",
+      "href": "https://github.com/JingMatrix/NeoZygisk/releases/download/v2.4/NeoZygisk-v2.4-289-release.zip",
+      "size": "2.3 MB",
+      "tag": "Zygisk module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/JingMatrix/NeoZygisk/releases/tag/v2.4"
+        }
+      ]
+    },
+    {
+      "name": "Vector v2.2 (Xposed)",
+      "summary": "Modern Zygisk Xposed framework (Android 8.1 to 17) for KernelSU and Magisk",
+      "note": "Active successor to LSPosed by JingMatrix. Enable ReZygisk or NeoZygisk first, flash Vector in KernelSU/Magisk Modules, reboot, and manage Xposed modules cleanly.",
+      "href": "https://github.com/JingMatrix/Vector/releases/download/v2.2/Vector-v2.2-3080-Release.zip",
+      "size": "8.9 MB",
+      "tag": "Xposed module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/JingMatrix/Vector/releases/tag/v2.2"
+        }
+      ]
+    },
+    {
+      "name": "PlayIntegrityFork v19",
+      "summary": "Play Integrity fix module for KernelSU-Next, SukiSU, and Magisk",
+      "note": "Helps pass Play Integrity device verdicts on custom ROMs and rooted setups. Works alongside ReZygisk/NeoZygisk and TrickyStore.",
+      "href": "https://github.com/osm0sis/PlayIntegrityFork/releases/download/v19/PlayIntegrityFork-v19.zip",
+      "size": "334 KB",
+      "tag": "Integrity module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/osm0sis/PlayIntegrityFork/releases/tag/v19"
+        }
+      ]
+    },
+    {
+      "name": "TrickyStore v1.4.1",
+      "summary": "Keystore attestation helper module for Android 10+ (KernelSU and Magisk)",
+      "note": "Spoofs bootloader and key attestation certificates for target apps on Android 10 through 17. Flash in KernelSU/Magisk Modules and configure target.txt.",
+      "href": "https://github.com/5ec1cff/TrickyStore/releases/download/1.4.1/Tricky-Store-v1.4.1-245-72b2e84-release.zip",
+      "size": "2.7 MB",
+      "tag": "Integrity module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/5ec1cff/TrickyStore/releases/tag/1.4.1"
+        }
+      ]
+    },
+    {
+      "name": "MindTheGapps 17.0 (Android 17)",
+      "summary": "Official LineageOS-recommended arm64 GApps for Android 17 ROMs",
+      "note": "OpenGApps stopped at Android 11, so MindTheGapps is the standard GApps package for modern custom ROMs. Flash right after the Android 17 ROM zip in recovery before first boot.",
+      "href": "https://github.com/MindTheGapps/17.0.0-arm64/releases/download/MindTheGapps-17.0.0-arm64-20261127_104311/MindTheGapps-17.0.0-arm64-20261127_104311.zip",
+      "size": "519.1 MB",
+      "tag": "Android 17",
+      "folder": "gapps",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/MindTheGapps/17.0.0-arm64/releases/tag/MindTheGapps-17.0.0-arm64-20261127_104311"
+        }
+      ]
+    },
+    {
+      "name": "MindTheGapps 16.0 (Android 16)",
+      "summary": "Official LineageOS-recommended arm64 GApps for Android 16 ROMs",
+      "note": "Minimal Google Play Services and Play Store package for Android 16 (LineageOS 23 / AOSP 16). Sideload or flash in recovery immediately after flashing the ROM.",
+      "href": "https://github.com/MindTheGapps/16.0.0-arm64/releases/download/MindTheGapps-16.0.0-arm64-20261023_034858/MindTheGapps-16.0.0-arm64-20261023_034858.zip",
+      "size": "499.7 MB",
+      "tag": "Android 16",
+      "folder": "gapps",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/MindTheGapps/16.0.0-arm64/releases/tag/MindTheGapps-16.0.0-arm64-20261023_034858"
+        }
+      ]
+    },
+    {
+      "name": "MindTheGapps 15.0 (Android 15)",
+      "summary": "Official LineageOS-recommended arm64 GApps for Android 15 ROMs",
+      "note": "Clean Google Apps package for Android 15 (LineageOS 22 / AOSP 15) builds. Flash in recovery right after the ROM before booting into Android.",
+      "href": "https://github.com/MindTheGapps/15.0.0-arm64/releases/download/MindTheGapps-15.0.0-arm64-20260915_032013/MindTheGapps-15.0.0-arm64-20260915_032013.zip",
+      "size": "484.0 MB",
+      "tag": "Android 15",
+      "folder": "gapps",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/MindTheGapps/15.0.0-arm64/releases/tag/MindTheGapps-15.0.0-arm64-20260915_032013"
+        }
+      ]
+    },
+    {
+      "name": "MindTheGapps 14.0 (Android 14)",
+      "summary": "Official LineageOS-recommended arm64 GApps for Android 14 ROMs",
+      "note": "Minimal Google Apps package for Android 14 (LineageOS 21 / AOSP 14) builds. Flash before first boot so permissions initialize cleanly.",
+      "href": "https://github.com/MindTheGapps/14.0.0-arm64/releases/download/MindTheGapps-14.0.0-arm64-20250203_200051/MindTheGapps-14.0.0-arm64-20250203_200051.zip",
+      "size": "411.5 MB",
+      "tag": "Android 14",
+      "folder": "gapps",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/MindTheGapps/14.0.0-arm64/releases/tag/MindTheGapps-14.0.0-arm64-20250203_200051"
+        }
+      ]
+    },
+    {
+      "name": "MindTheGapps 13.0 (Android 13)",
+      "summary": "Official LineageOS-recommended arm64 GApps for Android 13 ROMs",
+      "note": "Minimal Google Apps package for Android 13 (LineageOS 20 / AOSP 13) builds. Flash in recovery immediately after the ROM zip.",
+      "href": "https://github.com/MindTheGapps/13.0.0-arm64/releases/download/MindTheGapps-13.0.0-arm64-20231025_200931/MindTheGapps-13.0.0-arm64-20231025_200931.zip",
+      "size": "367.3 MB",
+      "tag": "Android 13",
+      "folder": "gapps",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/MindTheGapps/13.0.0-arm64/releases/tag/MindTheGapps-13.0.0-arm64-20231025_200931"
+        }
+      ]
+    },
+    {
+      "name": "TWRP 12.1 for a12s (recovery.img)",
+      "summary": "TWRP 12.1 recovery image for Samsung Galaxy A12 Nacho (SM-A127F) by rsuntk",
+      "note": "Newer TWRP 12.1 build for SM-A127F (Exynos 850). Flash to recovery partition via Odin (pack as .tar) or from an existing recovery. Keep a patched vbmeta flashed alongside it.",
+      "href": "https://github.com/rsuntk/Action-TWRP-Builder/releases/download/39990304685/recovery.img",
+      "size": "51.0 MB",
+      "tag": "TWRP 12.1",
+      "folder": "flashables",
+      "kind": "img",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/rsuntk/Action-TWRP-Builder/releases/tag/39990304685"
+        }
+      ]
     },
     {
       "name": "LSPosed.zip",

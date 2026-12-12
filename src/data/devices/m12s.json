@@ -14,75 +14,174 @@
     "models": "SM-M127F, SM-M127F/DSN, SM-M127G, SM-M127G/DS",
     "summary": "Exynos 850 sibling of the Galaxy A12 Nacho featuring a 6.5-inch 90 Hz PLS IPS Infinity-V display, 48 MP quad rear camera array, side-mounted fingerprint reader, and 5,000 / 6,000 mAh battery.",
     "highlights": [
-      { "label": "Display", "value": "6.5\" PLS IPS · 90 Hz · 720 x 1600" },
-      { "label": "Chipset", "value": "Exynos 850 (8 nm)" },
-      { "label": "Cameras", "value": "48 + 5 + 2 + 2 MP · 8 MP front" },
-      { "label": "Battery", "value": "5,000 / 6,000 mAh · 15W USB-C" }
+      {
+        "label": "Display",
+        "value": "6.5\" PLS IPS · 90 Hz · 720 x 1600"
+      },
+      {
+        "label": "Chipset",
+        "value": "Exynos 850 (8 nm)"
+      },
+      {
+        "label": "Cameras",
+        "value": "48 + 5 + 2 + 2 MP · 8 MP front"
+      },
+      {
+        "label": "Battery",
+        "value": "5,000 / 6,000 mAh · 15W USB-C"
+      }
     ],
     "sections": [
       {
         "title": "Platform & Modding",
         "icon": "memory",
         "items": [
-          { "label": "Chipset", "value": "Samsung Exynos 850 (8 nm)" },
-          { "label": "CPU", "value": "Octa-core (8x 2.0 GHz Cortex-A55)" },
-          { "label": "GPU", "value": "ARM Mali-G52 MP1" },
-          { "label": "Stock OS", "value": "Android 11 (One UI 3.1 Core), upgradable to Android 13 (One UI 5.1)" },
-          { "label": "Kernel", "value": "Linux 4.19 (custom Exynos 850 tree with M12 90 Hz panels & SmartPA)" },
-          { "label": "Partitions", "value": "Project Treble, Dynamic Partitions (super), A-only" },
-          { "label": "Flashing", "value": "Unlockable bootloader via Download Mode, Odin / Heimdall" }
+          {
+            "label": "Chipset",
+            "value": "Samsung Exynos 850 (8 nm)"
+          },
+          {
+            "label": "CPU",
+            "value": "Octa-core (8x 2.0 GHz Cortex-A55)"
+          },
+          {
+            "label": "GPU",
+            "value": "ARM Mali-G52 MP1"
+          },
+          {
+            "label": "Stock OS",
+            "value": "Android 11 (One UI 3.1 Core), upgradable to Android 13 (One UI 5.1)"
+          },
+          {
+            "label": "Kernel",
+            "value": "Linux 4.19 (custom Exynos 850 tree with M12 90 Hz panels & SmartPA)"
+          },
+          {
+            "label": "Partitions",
+            "value": "Project Treble, Dynamic Partitions (super), A-only"
+          },
+          {
+            "label": "Flashing",
+            "value": "Unlockable bootloader via Download Mode, Odin / Heimdall"
+          }
         ]
       },
       {
         "title": "Display",
         "icon": "smartphone",
         "items": [
-          { "label": "Panel", "value": "6.5-inch PLS IPS capacitive touchscreen, Infinity-V notch" },
-          { "label": "Resolution", "value": "720 x 1600 px, 20:9 aspect ratio (~270 ppi)" },
-          { "label": "Refresh Rate", "value": "90 Hz" },
-          { "label": "Screen Area", "value": "102.0 cm2 (~81.9% screen-to-body ratio)" }
+          {
+            "label": "Panel",
+            "value": "6.5-inch PLS IPS capacitive touchscreen, Infinity-V notch"
+          },
+          {
+            "label": "Resolution",
+            "value": "720 x 1600 px, 20:9 aspect ratio (~270 ppi)"
+          },
+          {
+            "label": "Refresh Rate",
+            "value": "90 Hz"
+          },
+          {
+            "label": "Screen Area",
+            "value": "102.0 cm2 (~81.9% screen-to-body ratio)"
+          }
         ]
       },
       {
         "title": "Memory & Storage",
         "icon": "deployed_code",
         "items": [
-          { "label": "Configurations", "value": "3 GB / 32 GB, 4 GB / 64 GB, 4 GB / 128 GB, 6 GB / 128 GB" },
-          { "label": "Storage Type", "value": "eMMC 5.1" },
-          { "label": "Card Slot", "value": "Dedicated microSDXC slot" }
+          {
+            "label": "Configurations",
+            "value": "3 GB / 32 GB, 4 GB / 64 GB, 4 GB / 128 GB, 6 GB / 128 GB"
+          },
+          {
+            "label": "Storage Type",
+            "value": "eMMC 5.1"
+          },
+          {
+            "label": "Card Slot",
+            "value": "Dedicated microSDXC slot"
+          }
         ]
       },
       {
         "title": "Cameras",
         "icon": "info",
         "items": [
-          { "label": "Main Wide", "value": "48 MP, f/2.0, 26 mm, autofocus" },
-          { "label": "Ultrawide", "value": "5 MP, f/2.2, 123 deg field of view" },
-          { "label": "Macro & Depth", "value": "2 MP f/2.4 macro + 2 MP f/2.4 depth" },
-          { "label": "Selfie", "value": "8 MP, f/2.0 (Infinity-V notch)" },
-          { "label": "Video & Flash", "value": "1080p @ 30 fps front and rear, LED flash, HDR, panorama" }
+          {
+            "label": "Main Wide",
+            "value": "48 MP, f/2.0, 26 mm, autofocus"
+          },
+          {
+            "label": "Ultrawide",
+            "value": "5 MP, f/2.2, 123 deg field of view"
+          },
+          {
+            "label": "Macro & Depth",
+            "value": "2 MP f/2.4 macro + 2 MP f/2.4 depth"
+          },
+          {
+            "label": "Selfie",
+            "value": "8 MP, f/2.0 (Infinity-V notch)"
+          },
+          {
+            "label": "Video & Flash",
+            "value": "1080p @ 30 fps front and rear, LED flash, HDR, panorama"
+          }
         ]
       },
       {
         "title": "Battery & Audio",
         "icon": "bolt",
         "items": [
-          { "label": "Battery", "value": "5,000 mAh (Global SM-M127F) / 6,000 mAh (India SM-M127G) Li-Po" },
-          { "label": "Charging", "value": "15W wired fast charging" },
-          { "label": "USB", "value": "USB Type-C 2.0 with USB On-The-Go" },
-          { "label": "Audio", "value": "Bottom loudspeaker (AW8896 SmartPA), 3.5 mm headphone jack" }
+          {
+            "label": "Battery",
+            "value": "5,000 mAh (Global SM-M127F) / 6,000 mAh (India SM-M127G) Li-Po"
+          },
+          {
+            "label": "Charging",
+            "value": "15W wired fast charging"
+          },
+          {
+            "label": "USB",
+            "value": "USB Type-C 2.0 with USB On-The-Go"
+          },
+          {
+            "label": "Audio",
+            "value": "Bottom loudspeaker (AW8896 SmartPA), 3.5 mm headphone jack"
+          }
         ]
       },
       {
         "title": "Body & Connectivity",
         "icon": "build",
         "items": [
-          { "label": "Dimensions", "value": "164.0 x 75.9 x 9.7 mm, 214 g / 221 g" },
-          { "label": "Build", "value": "Glass front, grooved matte polycarbonate back and frame" },
-          { "label": "Colors", "value": "Attractive Black, Elegant Blue, Trendy Emerald Green" },
-          { "label": "SIM & Cellular", "value": "Dual Nano-SIM (dual stand-by), GSM / HSPA / 4G LTE Cat4" },
-          { "label": "Wireless", "value": "Wi-Fi 802.11 b/g/n, Bluetooth 5.0, GPS/GLONASS/GALILEO/BDS, FM Radio" },
-          { "label": "Sensors", "value": "Side-mounted fingerprint (power key), accelerometer, virtual proximity, grip sensor" }
+          {
+            "label": "Dimensions",
+            "value": "164.0 x 75.9 x 9.7 mm, 214 g / 221 g"
+          },
+          {
+            "label": "Build",
+            "value": "Glass front, grooved matte polycarbonate back and frame"
+          },
+          {
+            "label": "Colors",
+            "value": "Attractive Black, Elegant Blue, Trendy Emerald Green"
+          },
+          {
+            "label": "SIM & Cellular",
+            "value": "Dual Nano-SIM (dual stand-by), GSM / HSPA / 4G LTE Cat4"
+          },
+          {
+            "label": "Wireless",
+            "value": "Wi-Fi 802.11 b/g/n, Bluetooth 5.0, GPS/GLONASS/GALILEO/BDS, FM Radio"
+          },
+          {
+            "label": "Sensors",
+            "value": "Side-mounted fingerprint (power key), accelerometer, virtual proximity, grip sensor"
+          }
         ]
       }
     ]
@@ -105,5 +204,239 @@
       "files": []
     }
   },
-  "extras": []
+  "extras": [
+    {
+      "name": "KernelSU-Next v3.4.2",
+      "summary": "Manager APK for KernelSU-Next custom kernels",
+      "note": "Install this manager app after flashing a KernelSU-Next kernel (such as Vmuru or Exynos 850 KSU-Next). Manages root permissions, module flashing, and umount rules.",
+      "href": "https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk",
+      "size": "15.9 MB",
+      "tag": "KernelSU",
+      "folder": "root",
+      "kind": "apk",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2"
+        }
+      ]
+    },
+    {
+      "name": "SukiSU Nova v3.0.0",
+      "summary": "Manager APK for SukiSU Ultra / Nova kernels (arm64-v8a)",
+      "note": "Use this manager app if you flashed a SukiSU Ultra kernel build. Supports KPM, SuSFS integration, and standard Magisk/KernelSU module zips.",
+      "href": "https://github.com/SukiSU-Nova/SukiSU-Nova/releases/download/v3.0.0/SukiSU_Nova_v3.0.0_35000-arm64-v8a-release.apk",
+      "size": "11.5 MB",
+      "tag": "SukiSU",
+      "folder": "root",
+      "kind": "apk",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/SukiSU-Nova/SukiSU-Nova/releases/tag/v3.0.0"
+        }
+      ]
+    },
+    {
+      "name": "SuSFS4KSU v1.5.2+",
+      "summary": "Companion KernelSU module for SuSFS-patched kernels",
+      "note": "Pairs with SuSFS-enabled KernelSU-Next and SukiSU kernels (including Vmuru) to hide root mounts, custom kernel traces, and suspicious paths from banking and game checks.",
+      "href": "https://github.com/sidex15/susfs4ksu-module/releases/download/v1.5.2%2B_R28/ksu_module_susfs_1.5.2%2B.zip",
+      "size": "890 KB",
+      "tag": "KernelSU module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/sidex15/susfs4ksu-module/releases/tag/v1.5.2%2B_R28"
+        }
+      ]
+    },
+    {
+      "name": "Magisk v31.1",
+      "summary": "Latest official Magisk manager APK and systemless root installer",
+      "note": "Install as an APK to patch boot/recovery images or manage Magisk root. If you already use a KernelSU-Next or SukiSU kernel, you do not need Magisk.",
+      "href": "https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk",
+      "size": "10.2 MB",
+      "tag": "Root APK",
+      "folder": "root",
+      "kind": "apk",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/topjohnwu/Magisk/releases/tag/v31.1"
+        }
+      ]
+    },
+    {
+      "name": "ReZygisk v1.0.0",
+      "summary": "Open-source standalone Zygisk implementation for KernelSU and Magisk",
+      "note": "Lightweight, FOSS Zygisk API implementation that works cleanly with KernelSU-Next, SukiSU, and Magisk. Required before flashing Zygisk modules like Vector or PlayIntegrityFork.",
+      "href": "https://github.com/PerformanC/ReZygisk/releases/download/v1.0.0/ReZygisk-v1.0.0-release.zip",
+      "size": "494 KB",
+      "tag": "Zygisk module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/PerformanC/ReZygisk/releases/tag/v1.0.0"
+        }
+      ]
+    },
+    {
+      "name": "NeoZygisk v2.4",
+      "summary": "Alternative standalone Zygisk module for KernelSU, APatch, and Magisk",
+      "note": "Use either ReZygisk or NeoZygisk (not both at once). NeoZygisk pairs especially well with JingMatrix's Vector Xposed framework on KernelSU-Next and SukiSU.",
+      "href": "https://github.com/JingMatrix/NeoZygisk/releases/download/v2.4/NeoZygisk-v2.4-289-release.zip",
+      "size": "2.3 MB",
+      "tag": "Zygisk module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/JingMatrix/NeoZygisk/releases/tag/v2.4"
+        }
+      ]
+    },
+    {
+      "name": "Vector v2.2 (Xposed)",
+      "summary": "Modern Zygisk Xposed framework (Android 8.1 to 17) for KernelSU and Magisk",
+      "note": "Active successor to LSPosed by JingMatrix. Enable ReZygisk or NeoZygisk first, flash Vector in KernelSU/Magisk Modules, reboot, and manage Xposed modules cleanly.",
+      "href": "https://github.com/JingMatrix/Vector/releases/download/v2.2/Vector-v2.2-3080-Release.zip",
+      "size": "8.9 MB",
+      "tag": "Xposed module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/JingMatrix/Vector/releases/tag/v2.2"
+        }
+      ]
+    },
+    {
+      "name": "PlayIntegrityFork v19",
+      "summary": "Play Integrity fix module for KernelSU-Next, SukiSU, and Magisk",
+      "note": "Helps pass Play Integrity device verdicts on custom ROMs and rooted setups. Works alongside ReZygisk/NeoZygisk and TrickyStore.",
+      "href": "https://github.com/osm0sis/PlayIntegrityFork/releases/download/v19/PlayIntegrityFork-v19.zip",
+      "size": "334 KB",
+      "tag": "Integrity module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/osm0sis/PlayIntegrityFork/releases/tag/v19"
+        }
+      ]
+    },
+    {
+      "name": "TrickyStore v1.4.1",
+      "summary": "Keystore attestation helper module for Android 10+ (KernelSU and Magisk)",
+      "note": "Spoofs bootloader and key attestation certificates for target apps on Android 10 through 17. Flash in KernelSU/Magisk Modules and configure target.txt.",
+      "href": "https://github.com/5ec1cff/TrickyStore/releases/download/1.4.1/Tricky-Store-v1.4.1-245-72b2e84-release.zip",
+      "size": "2.7 MB",
+      "tag": "Integrity module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/5ec1cff/TrickyStore/releases/tag/1.4.1"
+        }
+      ]
+    },
+    {
+      "name": "MindTheGapps 17.0 (Android 17)",
+      "summary": "Official LineageOS-recommended arm64 GApps for Android 17 ROMs",
+      "note": "OpenGApps stopped at Android 11, so MindTheGapps is the standard GApps package for modern custom ROMs. Flash right after the Android 17 ROM zip in recovery before first boot.",
+      "href": "https://github.com/MindTheGapps/17.0.0-arm64/releases/download/MindTheGapps-17.0.0-arm64-20261127_104311/MindTheGapps-17.0.0-arm64-20261127_104311.zip",
+      "size": "519.1 MB",
+      "tag": "Android 17",
+      "folder": "gapps",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/MindTheGapps/17.0.0-arm64/releases/tag/MindTheGapps-17.0.0-arm64-20261127_104311"
+        }
+      ]
+    },
+    {
+      "name": "MindTheGapps 16.0 (Android 16)",
+      "summary": "Official LineageOS-recommended arm64 GApps for Android 16 ROMs",
+      "note": "Minimal Google Play Services and Play Store package for Android 16 (LineageOS 23 / AOSP 16). Sideload or flash in recovery immediately after flashing the ROM.",
+      "href": "https://github.com/MindTheGapps/16.0.0-arm64/releases/download/MindTheGapps-16.0.0-arm64-20261023_034858/MindTheGapps-16.0.0-arm64-20261023_034858.zip",
+      "size": "499.7 MB",
+      "tag": "Android 16",
+      "folder": "gapps",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/MindTheGapps/16.0.0-arm64/releases/tag/MindTheGapps-16.0.0-arm64-20261023_034858"
+        }
+      ]
+    },
+    {
+      "name": "MindTheGapps 15.0 (Android 15)",
+      "summary": "Official LineageOS-recommended arm64 GApps for Android 15 ROMs",
+      "note": "Clean Google Apps package for Android 15 (LineageOS 22 / AOSP 15) builds. Flash in recovery right after the ROM before booting into Android.",
+      "href": "https://github.com/MindTheGapps/15.0.0-arm64/releases/download/MindTheGapps-15.0.0-arm64-20260915_032013/MindTheGapps-15.0.0-arm64-20260915_032013.zip",
+      "size": "484.0 MB",
+      "tag": "Android 15",
+      "folder": "gapps",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/MindTheGapps/15.0.0-arm64/releases/tag/MindTheGapps-15.0.0-arm64-20260915_032013"
+        }
+      ]
+    },
+    {
+      "name": "MindTheGapps 14.0 (Android 14)",
+      "summary": "Official LineageOS-recommended arm64 GApps for Android 14 ROMs",
+      "note": "Minimal Google Apps package for Android 14 (LineageOS 21 / AOSP 14) builds. Flash before first boot so permissions initialize cleanly.",
+      "href": "https://github.com/MindTheGapps/14.0.0-arm64/releases/download/MindTheGapps-14.0.0-arm64-20250203_200051/MindTheGapps-14.0.0-arm64-20250203_200051.zip",
+      "size": "411.5 MB",
+      "tag": "Android 14",
+      "folder": "gapps",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/MindTheGapps/14.0.0-arm64/releases/tag/MindTheGapps-14.0.0-arm64-20250203_200051"
+        }
+      ]
+    },
+    {
+      "name": "MindTheGapps 13.0 (Android 13)",
+      "summary": "Official LineageOS-recommended arm64 GApps for Android 13 ROMs",
+      "note": "Minimal Google Apps package for Android 13 (LineageOS 20 / AOSP 13) builds. Flash in recovery immediately after the ROM zip.",
+      "href": "https://github.com/MindTheGapps/13.0.0-arm64/releases/download/MindTheGapps-13.0.0-arm64-20231025_200931/MindTheGapps-13.0.0-arm64-20231025_200931.zip",
+      "size": "367.3 MB",
+      "tag": "Android 13",
+      "folder": "gapps",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/MindTheGapps/13.0.0-arm64/releases/tag/MindTheGapps-13.0.0-arm64-20231025_200931"
+        }
+      ]
+    },
+    {
+      "name": "Odin3 v3.14.1 Patched",
+      "summary": "Patched Windows flashing tool for custom Samsung .tar images",
+      "note": "Bypasses stock Odin's SHA-256 and model checks so custom or patched AP tars flash cleanly. Always uncheck Auto Reboot in the Options tab before hitting Start.",
+      "href": "https://forum.xda-developers.com/attachments/odin3-v3-14-1_3b_patched-zip.5158507/",
+      "tag": "Windows PC",
+      "folder": "tools",
+      "kind": "link"
+    }
+  ]
 }
