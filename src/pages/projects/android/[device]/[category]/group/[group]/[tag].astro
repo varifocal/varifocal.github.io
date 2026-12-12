@@ -91,7 +91,7 @@ const isGithub = Boolean(build);
 const title = build ? build.data.title : curated!.name;
 const subtitle = build ? build.data.subtitle : curated!.summary;
 const tag = build ? build.data.tag : curatedSlug(curated!.name);
-const prerelease = build ? build.data.prerelease : false;
+const prerelease = build ? build.data.prerelease : category === 'roms';
 const publishedAt = build?.data.publishedAt;
 const asset = build ? primaryAsset(build) : undefined;
 const rawAssets = build?.data.assets ?? [];
