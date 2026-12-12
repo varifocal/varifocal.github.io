@@ -45,6 +45,7 @@ interface GitHubRelease {
 }
 
 const KNOWN_MIRRORS: Record<string, string> = {
+  'serverhive.in': 'ServerHive',
   'pixeldrain.com': 'Pixeldrain',
   'sourceforge.net': 'SourceForge',
   'drive.google.com': 'Google Drive',
