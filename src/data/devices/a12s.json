@@ -227,10 +227,10 @@
       ]
     },
     "kernels": {
-      "summary": "Muru (KernelSU-Next + SuSFS), SukiSU Ultra & Permissive KSU",
+      "summary": "Muru Linux 4.19 kernel with KernelSU-Next and SuSFS",
       "files": [],
       "repos": [
-        "a12s-dev/android_kernel_samsung_exynos850"
+        "a12s-dev/vmuru"
       ]
     }
   },

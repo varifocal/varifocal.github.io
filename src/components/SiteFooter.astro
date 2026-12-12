@@ -5,6 +5,7 @@ import BrandIcon from './BrandIcon.astro';
 import FooterBackdrop from './FooterBackdrop.astro';
 import Icon from './Icon.astro';
 import MotionToggle from './MotionToggle.astro';
+import ThemeToggle from './ThemeToggle.astro';
 import Wordmark from './Wordmark.astro';
 import { footerPages, site, socials } from '../lib/site';
 import { url } from '../lib/url';
@@ -18,15 +19,11 @@ import { url } from '../lib/url';
       Flash at your own risk. Not affiliated with Samsung, Google or LineageOS.
     </p>
 
-    <!-- Motion toggle in top-left corner on the same line as the centered glitchy logo -->
+    <!-- Centered glitchy logo -->
     <div class="footer-head">
-      <div class="footer-motion">
-        <MotionToggle />
-      </div>
       <div class="stage">
         <Wordmark />
       </div>
-      <div class="footer-head-spacer" aria-hidden="true"></div>
     </div>
 
     <!-- Neat separator line below the logo -->
@@ -83,6 +80,12 @@ import { url } from '../lib/url';
         </li>
       </ul>
     </nav>
+
+    <!-- Motion & Theme mode controls centered below all footer links -->
+    <div class="footer-controls" role="group" aria-label="Display and motion controls">
+      <MotionToggle />
+      <ThemeToggle />
+    </div>
   </div>
 </footer>
 
@@ -132,19 +135,22 @@ import { url } from '../lib/url';
     opacity: 0.88;
   }
 
-  /* 3-column symmetric row keeps glitchy Wordmark dead-center while Motion sits top-left */
+  /* Centered Wordmark stage */
   .footer-head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    display: flex;
+    justify-content: center;
     align-items: center;
-    gap: 16px;
     padding-block-start: clamp(1.75rem, 3.5vw, 2.75rem);
     padding-block-end: 0.5rem;
   }
 
-  .footer-motion {
-    justify-self: start;
-    align-self: start;
+  .footer-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding-block-start: 0.25rem;
   }
 
   .stage {
@@ -181,7 +187,7 @@ import { url } from '../lib/url';
     display: grid;
     gap: 12px;
     justify-items: center;
-    padding-block-end: clamp(1.25rem, 3vw, 2.25rem);
+    padding-block-end: 0.5rem;
   }
 
   .footer-row {

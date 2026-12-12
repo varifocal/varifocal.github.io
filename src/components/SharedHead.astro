@@ -113,23 +113,37 @@ const motion = motionCss();
   // Pre-paint Smart Potato Detection + Route-Pair Transition bootstrap.
   (() => {
     const root = document.documentElement;
-    // 0. Automatic OS/device color-scheme detection (no toggle; defaults to dark if undetectable)
+    // 0. Saved theme preference or automatic OS/device color-scheme detection (dark fallback)
     const applyTheme = (isLight) => {
       root.dataset.theme = isLight ? 'light' : 'dark';
       const meta = document.getElementById('vf-theme-color');
       if (meta) meta.setAttribute('content', isLight ? '#fff8f7' : '#1a1313');
     };
+    let savedTheme = null;
     try {
-      const lightMq = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: light)') : null;
-      if (lightMq && lightMq.media !== 'not all') {
-        applyTheme(lightMq.matches);
-        const onSchemeChange = (e) => applyTheme(e.matches);
-        if (typeof lightMq.addEventListener === 'function') lightMq.addEventListener('change', onSchemeChange);
-      } else {
+      savedTheme = window.localStorage.getItem('vf-theme');
+    } catch {}
+    if (savedTheme === 'light' || savedTheme === 'dark') {
+      applyTheme(savedTheme === 'light');
+    } else {
+      try {
+        const lightMq = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: light)') : null;
+        if (lightMq && lightMq.media !== 'not all') {
+          applyTheme(lightMq.matches);
+          const onSchemeChange = (e) => {
+            try {
+              const cur = window.localStorage.getItem('vf-theme');
+              if (cur === 'light' || cur === 'dark') return;
+            } catch {}
+            applyTheme(e.matches);
+          };
+          if (typeof lightMq.addEventListener === 'function') lightMq.addEventListener('change', onSchemeChange);
+        } else {
+          applyTheme(false);
+        }
+      } catch {
         applyTheme(false);
       }
-    } catch {
-      applyTheme(false);
     }
     const read = (store, key) => {
       try {

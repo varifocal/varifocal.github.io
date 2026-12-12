@@ -198,9 +198,9 @@
     },
     "kernels": {
       "repos": [
-        "a12s-dev/android_kernel_samsung_exynos850"
+        "a12s-dev/vmuru"
       ],
-      "summary": "Tuned Linux 4.19 Exynos 850 kernel with M12 90 Hz panels and SmartPA",
+      "summary": "Muru Linux 4.19 Exynos 850 kernel with KernelSU-Next and SuSFS",
       "files": []
     }
   },

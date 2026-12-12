@@ -73,6 +73,7 @@ export function detectReleaseBrand(text: string, fallbackCategory?: string): Rel
   if (/\b(gapps|deviceid|nikgapps|mindthegapps|opengapps)\b/.test(s)) return 'gapps';
   if (/\b(twrp|team\s?win)\b/.test(s)) return 'twrp';
   if (/\b(rezygisk|neozygisk|zygisk|lsposed|vector|playintegrity|trickystore|magisk)\b/.test(s)) return 'magisk';
+  if (/\b(muru|vmuru)\b/.test(s)) return 'muru';
   if (/\b(susfs|susfs4ksu)\b/.test(s)) return 'kernelsu';
   if (/\b(evolution\s?x|evox)\b/.test(s)) return 'evox';
   if (/\b(infinity[\s-]?x|project\s?infinity)\b/.test(s)) return 'infinity';

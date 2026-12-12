@@ -286,7 +286,8 @@
 /* ========================================================================
  * Material 3 Expressive - Light Theme (Warm Crimson/Rose Tonal Palette)
  * ====================================================================== */
-:root[data-theme='light'] {
+:root[data-theme='light'],
+[data-vf-el-theme='light'] {
   color-scheme: light;
 
   --md-sys-color-background: #fff8f7;
@@ -369,4 +370,54 @@
     --md-sys-color-primary: #741a24;
     --md-sys-color-secondary: #523530;
   }
+}
+
+/* Per-element dark token scope for organic radial theme-wave transition */
+[data-vf-el-theme='dark'] {
+  color-scheme: dark;
+  --md-sys-color-background: #1a1313;
+  --md-sys-color-on-background: #f0e6e6;
+  --md-sys-color-surface: #1a1313;
+  --md-sys-color-surface-dim: #171010;
+  --md-sys-color-surface-bright: #413a39;
+  --md-sys-color-surface-container-lowest: #140d0d;
+  --md-sys-color-surface-container-low: #211a1a;
+  --md-sys-color-surface-container: #272020;
+  --md-sys-color-surface-container-high: #312929;
+  --md-sys-color-surface-container-highest: #3c3434;
+  --md-sys-color-on-surface: #f0e6e6;
+  --md-sys-color-on-surface-variant: #d8c5c4;
+  --md-sys-color-outline: #a3908f;
+  --md-sys-color-outline-variant: #554646;
+  --md-sys-color-inverse-surface: #f0e6e6;
+  --md-sys-color-inverse-on-surface: #362f2f;
+  --md-sys-color-inverse-primary: #973b42;
+  --md-sys-color-primary: #f28b8e;
+  --md-sys-color-on-primary: #470712;
+  --md-sys-color-primary-container: #6b2029;
+  --md-sys-color-on-primary-container: #ffdad9;
+  --md-sys-color-primary-fixed: #ffdad9;
+  --md-sys-color-primary-fixed-dim: #f28b8e;
+  --md-sys-color-secondary: #dfb8b0;
+  --md-sys-color-on-secondary: #3c1e19;
+  --md-sys-color-secondary-container: #563631;
+  --md-sys-color-on-secondary-container: #ffdad3;
+  --md-sys-color-tertiary: #d9b9a3;
+  --md-sys-color-on-tertiary: #392214;
+  --md-sys-color-tertiary-container: #53392a;
+  --md-sys-color-on-tertiary-container: #fcdec9;
+  --md-sys-color-tertiary-fixed: #fcdec9;
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000a;
+  --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-focus-ring: var(--md-sys-color-primary);
+}
+
+/* Smooth final page background transition once all wave-pushed elements have flipped */
+:root[data-theme-bg-flip='1'],
+:root[data-theme-bg-flip='1'] body {
+  transition:
+    background-color 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 340ms ease;
 }
