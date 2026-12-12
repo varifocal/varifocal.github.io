@@ -1,3 +1,4 @@
+import checkIconSvg from '../assets/icons/check.svg?raw';
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 
@@ -301,7 +302,7 @@ function triggerCodeBlockCopied(frame: HTMLElement, button: HTMLElement) {
   overlay.setAttribute('aria-live', 'polite');
   overlay.innerHTML =
     '<span class="vf-code-copied-icon" aria-hidden="true">' +
-    '<svg viewBox="0 0 24 24"><path d="M5 13l4.5 4.5L19 7.5"/></svg>' +
+    checkIconSvg +
     '</span>' +
     '<span class="vf-code-copied-text">Copied!</span>';
 
