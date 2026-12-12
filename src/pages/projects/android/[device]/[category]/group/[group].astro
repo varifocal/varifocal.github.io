@@ -227,6 +227,7 @@ const iconFor = (kind: string) =>
                   <span class="file-copy">
                     <span class="file-head">
                       <span class="file-name">{file.name}</span>
+                      {category === 'roms' && <span class="badge badge-test">Test</span>}
                       {file.tag && <span class="badge badge-official">{file.tag}</span>}
                       {file.size && <span class="badge">{file.size}</span>}
                     </span>
