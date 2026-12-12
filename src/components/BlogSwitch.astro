@@ -2,21 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 import Icon from './Icon.astro';
+import GalleryFilledIcon from '../assets/icons/gallery-filled.svg';
+import GalleryOutlinedIcon from '../assets/icons/gallery-outlined.svg';
 import { url } from '../lib/url';
 
 /**
  * Shared Material 3 Expressive segmented view switcher for Blog <-> Image board.
- *
- * View-transition architecture:
- * - Equal-width 2-column CSS grid so the gliding active pill keeps identical
- *   width, height, and pill corner radius with zero aspect-ratio distortion.
- * - The active indicator (`blog-switch-pill`) lives as a sibling grid child
- *   behind both tab label groups (`blog-tab-articles`, `blog-tab-board`),
- *   layered explicitly via ::view-transition-group z-index so text stays crisp
- *   and unoccluded throughout the spatial spring glide.
- * - Active state communicates via 4 redundant signals per M3 Expressive spec:
- *   container role (`secondaryContainer`), emphasized type (`label-l-em`),
- *   filled icon variant, and `aria-current="page"`.
  */
 interface Props {
   active: 'articles' | 'board';
@@ -53,13 +44,9 @@ const isBoard = active === 'board';
     <span class="switch-content" style="view-transition-name: blog-tab-board">
       {
         isBoard ? (
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-            <path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm1.5 13h11l-3.25-4.33a1 1 0 0 0-1.58-.02L10.3 15.6l-1.55-1.94a1 1 0 0 0-1.56.01L6.5 17Zm2-9.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" />
-          </svg>
+          <GalleryFilledIcon aria-hidden="true" focusable="false" />
         ) : (
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-            <path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 2v8.59l3.3-3.3a1 1 0 0 1 1.4 0L13 14.59l2.3-2.3a1 1 0 0 1 1.4 0L19 14.59V6H5Zm0 12h14v-.59l-3-3-2.3 2.3a1 1 0 0 1-1.4 0L9 13.41l-4 4V18Zm3.5-9.5A1.5 1.5 0 1 1 7 10a1.5 1.5 0 0 1 1.5-1.5Z" />
-          </svg>
+          <GalleryOutlinedIcon aria-hidden="true" focusable="false" />
         )
       }
       <span>Image board</span>

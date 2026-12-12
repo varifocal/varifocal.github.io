@@ -1,6 +1,8 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
+import MoonIcon from '../assets/icons/moon.svg';
+import SunIcon from '../assets/icons/sun.svg';
 
 /**
  * Toggles between Dark and Light modes with a two-stage organic animation:
@@ -12,35 +14,8 @@
 ---
 
 <button class="btn btn-outlined square theme-toggle" type="button" data-theme-toggle aria-live="polite">
-  <svg
-    class="theme-svg theme-svg-moon"
-    viewBox="0 0 24 24"
-    width="18"
-    height="18"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-  </svg>
-  <svg
-    class="theme-svg theme-svg-sun"
-    viewBox="0 0 24 24"
-    width="18"
-    height="18"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <circle cx="12" cy="12" r="4.5" />
-    <path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77" />
-  </svg>
+  <MoonIcon class="theme-svg theme-svg-moon" aria-hidden="true" focusable="false" />
+  <SunIcon class="theme-svg theme-svg-sun" aria-hidden="true" focusable="false" />
   <span>Theme: <span data-theme-label>Dark</span></span>
 </button>
 
@@ -55,15 +30,15 @@
     --btn-border: var(--md-sys-color-primary);
   }
 
-  .theme-svg {
+  .theme-toggle :global(.theme-svg) {
     display: block;
     inline-size: 18px;
     block-size: 18px;
     flex-shrink: 0;
   }
 
-  .theme-toggle[data-shown-theme='light'] .theme-svg-moon,
-  .theme-toggle:not([data-shown-theme='light']) .theme-svg-sun {
+  .theme-toggle[data-shown-theme='light'] :global(.theme-svg-moon),
+  .theme-toggle:not([data-shown-theme='light']) :global(.theme-svg-sun) {
     display: none;
   }
 

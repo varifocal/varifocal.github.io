@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <clipPath id="dev-a12s-back">
+      <rect x="116" y="42" width="128" height="276" rx="22"/>
+    </clipPath>
+    <pattern id="dev-a12s-ridges" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="currentColor" stroke-width="1.4" opacity="0.14"/>
+    </pattern>
+  </defs>
+  <rect class="bg" width="360" height="360"/>
+  <g class="sun">
+    <path d="M0.5 0.00515C0.52561 0.00515 0.55123 0.01546 0.57001 0.03608C0.59493 0.06343 0.6335 0.07376 0.66875 0.06254C0.7219 0.04561 0.7781 0.07805 0.79001 0.13255C0.79792 0.16869 0.82615 0.19693 0.8623 0.20483C0.91679 0.21675 0.94923 0.27294 0.93231 0.32609C0.92108 0.36135 0.93142 0.39992 0.95877 0.42484C1 0.4624 1 0.52729 0.95877 0.56485C0.93142 0.58978 0.92108 0.62834 0.93231 0.6636C0.94923 0.71675 0.91679 0.77294 0.8623 0.78486C0.82615 0.79277 0.79792 0.821 0.79001 0.85715C0.7781 0.91164 0.7219 0.94408 0.66875 0.92716C0.6335 0.91593 0.59493 0.92626 0.57001 0.95361C0.53244 0.99485 0.46756 0.99485 0.42999 0.95361C0.40507 0.92626 0.3665 0.91593 0.33125 0.92716C0.2781 0.94408 0.2219 0.91164 0.20999 0.85715C0.20208 0.821 0.17385 0.79277 0.1377 0.78486C0.08321 0.77294 0.05077 0.71675 0.06769 0.6636C0.07892 0.62834 0.06858 0.58978 0.04123 0.56485C0 0.52729 0 0.4624 0.04123 0.42484C0.06858 0.39992 0.07892 0.36135 0.06769 0.32609C0.05077 0.27294 0.08321 0.21675 0.1377 0.20483C0.17385 0.19693 0.20208 0.16869 0.20999 0.13255C0.2219 0.07805 0.2781 0.04561 0.33125 0.06254C0.3665 0.07376 0.40507 0.06343 0.42999 0.03608C0.44877 0.01546 0.47439 0.00515 0.5 0.00515Z" transform="translate(-55 -60) scale(195)"/>
+  </g>
+  <g class="blob">
+    <circle cx="305" cy="365" r="225"/>
+  </g>
+  <g class="phone">
+    <rect x="248" y="102" width="4" height="36" rx="2" class="frame"/>
+    <rect x="248" y="150" width="3.5" height="24" rx="1.75" class="frame"/>
+    <rect x="112" y="38" width="136" height="284" rx="25" class="frame"/>
+    <g clip-path="url(#dev-a12s-back)">
+      <rect x="116" y="42" width="128" height="276" class="back-lower"/>
+      <rect x="116" y="42" width="128" height="214" class="back-main"/>
+      <rect x="116" y="42" width="128" height="214" fill="url(#dev-a12s-ridges)" class="ridge-tint"/>
+      <line x1="116" y1="256" x2="244" y2="256" class="seam"/>
+    </g>
+    <rect x="128" y="54" width="54" height="54" rx="13" class="island"/>
+    <circle cx="143" cy="69" r="8.2" class="lens-ring"/>
+    <circle cx="143" cy="69" r="5" class="lens"/>
+    <circle cx="141" cy="67" r="1.5" class="glint"/>
+    <circle cx="167" cy="69" r="8.2" class="lens-ring"/>
+    <circle cx="167" cy="69" r="5" class="lens"/>
+    <circle cx="165" cy="67" r="1.5" class="glint"/>
+    <circle cx="143" cy="93" r="8.2" class="lens-ring"/>
+    <circle cx="143" cy="93" r="5" class="lens"/>
+    <circle cx="141" cy="91" r="1.5" class="glint"/>
+    <circle cx="167" cy="93" r="8.2" class="lens-ring"/>
+    <circle cx="167" cy="93" r="5" class="lens"/>
+    <circle cx="165" cy="91" r="1.5" class="glint"/>
+    <circle cx="155" cy="120" r="5.5" class="flash-ring"/>
+    <circle cx="155" cy="120" r="3.4" class="flash"/>
+    <rect x="160" y="280" width="40" height="5" rx="2.5" class="mark"/>
+  </g>
+</svg>
