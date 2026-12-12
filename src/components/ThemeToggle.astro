@@ -3,10 +3,10 @@
 // Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
 
 /**
- * Toggles between Dark and Light modes with a dynamic radial shockwave push
- * originating from the clicked button. Each element is pushed outward along
- * its vector from the button and flips to the target theme one by one; only
- * after all elements have flipped does the page background transition.
+ * Toggles between Dark and Light modes with a two-stage organic animation:
+ * 1) The page background transitions first while elements hold the previous theme.
+ * 2) A strong radial shockwave ripples outward from the clicked button, pushing
+ *    each element away from the epicenter and flipping it to the new mode one by one.
  * Disabled automatically when Motion is set to Lite (static) or reduced motion.
  */
 ---
@@ -168,28 +168,41 @@
       });
     };
 
-    const runOrganicThemeWave = (btn: HTMLButtonElement, next: 'light' | 'dark') => {
+    const runOrganicThemeWave = (btn: HTMLButtonElement, prev: 'light' | 'dark', next: 'light' | 'dark') => {
       animating = true;
-      updateButtons(getTheme(), true);
+      updateButtons(prev, true);
 
       const btnRect = btn.getBoundingClientRect();
       const ox = btnRect.left + btnRect.width / 2;
       const oy = btnRect.top + btnRect.height / 2;
 
-      btn.animate(
-        [
-          { transform: 'scale(1)' },
-          { transform: 'scale(0.84)', offset: 0.22 },
-          { transform: 'scale(1.14)', offset: 0.58 },
-          { transform: 'scale(0.97)', offset: 0.82 },
-          { transform: 'scale(1)' },
-        ],
-        { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-      );
-      btn.dataset.vfElTheme = next;
+      // 1. Hold all page elements in the previous theme while the background transitions first
+      const targets = collectWaveTargets(btn);
+      for (const el of targets) {
+        el.dataset.vfElTheme = prev;
+      }
+
+      // 2. Transition the page background FIRST
+      root.dataset.themeBgFlip = '1';
+      commitTheme(next);
       updateButtons(next, true);
 
-      const targets = collectWaveTargets(btn);
+      // Expressive epicenter pulse on the button as the wave launches
+      const waveStartDelay = 300;
+      window.setTimeout(() => {
+        btn.animate(
+          [
+            { transform: 'scale(1)' },
+            { transform: 'scale(0.84)', offset: 0.22 },
+            { transform: 'scale(1.14)', offset: 0.58 },
+            { transform: 'scale(0.97)', offset: 0.82 },
+            { transform: 'scale(1)' },
+          ],
+          { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        );
+      }, waveStartDelay - 60);
+
+      // 3. Ripple outward from the button: push each element strongly and release it into the new theme
       const waveSpeed = 1.25;
       const items = targets
         .map((el) => {
@@ -203,11 +216,10 @@
         })
         .sort((a, b) => a.dist - b.dist);
 
-      const touched: HTMLElement[] = [btn];
       let maxDelay = 0;
 
       for (const { el, dx, dy, dist } of items) {
-        const delay = Math.min(780, Math.round(dist / waveSpeed));
+        const delay = waveStartDelay + Math.min(780, Math.round(dist / waveSpeed));
         if (delay > maxDelay) maxDelay = delay;
 
         const ux = dx / dist;
@@ -220,8 +232,6 @@
         const settleX = +(ux * push * 0.07).toFixed(1);
         const settleY = +(uy * push * 0.07).toFixed(1);
         const tilt = +(ux * 2.6).toFixed(2);
-
-        touched.push(el);
 
         window.setTimeout(() => {
           el.animate(
@@ -247,26 +257,23 @@
             },
           );
 
+          // Release this element from the old theme into the new theme right as the push hits it
           window.setTimeout(() => {
-            el.dataset.vfElTheme = next;
+            delete el.dataset.vfElTheme;
           }, 85);
         }, delay);
       }
 
-      const bgFlipAt = maxDelay + 340;
+      // 4. Unlock ONLY after the farthest element has finished flipping and settling
+      const finishAt = Math.max(waveStartDelay + 420, maxDelay + 560);
       window.setTimeout(() => {
-        root.dataset.themeBgFlip = '1';
-        commitTheme(next);
-
-        window.setTimeout(() => {
-          for (const el of touched) {
-            delete el.dataset.vfElTheme;
-          }
-          delete root.dataset.themeBgFlip;
-          animating = false;
-          updateButtons(next, false);
-        }, 420);
-      }, bgFlipAt);
+        for (const el of targets) {
+          delete el.dataset.vfElTheme;
+        }
+        delete root.dataset.themeBgFlip;
+        animating = false;
+        updateButtons(next, false);
+      }, finishAt);
     };
 
     updateButtons(getTheme(), false);
@@ -280,7 +287,8 @@
       const btn = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-theme-toggle]');
       if (!btn || animating || btn.disabled) return;
 
-      const next: 'light' | 'dark' = getTheme() === 'light' ? 'dark' : 'light';
+      const prev = getTheme();
+      const next: 'light' | 'dark' = prev === 'light' ? 'dark' : 'light';
       const isStatic =
         root.dataset.motion === 'lite' ||
         root.dataset.bare === '1' ||
@@ -292,7 +300,7 @@
         return;
       }
 
-      runOrganicThemeWave(btn, next);
+      runOrganicThemeWave(btn, prev, next);
     });
   }
 </script>
