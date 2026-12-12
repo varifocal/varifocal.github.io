@@ -23,6 +23,7 @@ import {
   type Device,
 } from '../../../../../../../lib/data';
 import { formatBytes, formatDate } from '../../../../../../../lib/format';
+import { resolveRecommendations, type ResolvedRecommendation } from '../../../../../../../lib/recommendations';
 import { morphStyle } from '../../../../../../../lib/shapes';
 import { url, vtName } from '../../../../../../../lib/url';
 
@@ -51,6 +52,16 @@ export async function getStaticPaths() {
           build,
           curated: undefined as CuratedFile | undefined,
           latest: latestOfficial(siblings) === build,
+          recommendations: resolveRecommendations(
+            {
+              device: device.id,
+              category: build.data.category as CategoryId,
+              group: buildGroup,
+              tag: build.data.tag,
+            },
+            builds,
+            devices,
+          ),
         },
       },
     ];
@@ -58,16 +69,30 @@ export async function getStaticPaths() {
 
   const curatedPaths = devices.flatMap((device) =>
     categoryIds.flatMap((category) =>
-      device.data.categories[category].files.map((file) => ({
-        params: { device: device.id, category, group: detectReleaseGroup(file.name), tag: curatedSlug(file.name) },
-        props: {
-          device,
-          category,
-          build: undefined as Build | undefined,
-          curated: file,
-          latest: false,
-        },
-      })),
+      device.data.categories[category].files.map((file) => {
+        const curatedGroup = detectReleaseGroup(file.name);
+        const slug = curatedSlug(file.name);
+        return {
+          params: { device: device.id, category, group: curatedGroup, tag: slug },
+          props: {
+            device,
+            category,
+            build: undefined as Build | undefined,
+            curated: file,
+            latest: false,
+            recommendations: resolveRecommendations(
+              {
+                device: device.id,
+                category,
+                group: curatedGroup,
+                tag: slug,
+              },
+              builds,
+              devices,
+            ),
+          },
+        };
+      }),
     ),
   );
 
@@ -80,9 +105,10 @@ interface Props {
   build?: Build;
   curated?: CuratedFile;
   latest: boolean;
+  recommendations: ResolvedRecommendation[];
 }
 
-const { device, category, build, curated, latest } = Astro.props;
+const { device, category, build, curated, latest, recommendations } = Astro.props;
 const info = categories[category];
 const { name, codename, brand: deviceBrand, model, soc } = device.data;
 const guide = guideFor(device.id, category);
@@ -322,6 +348,39 @@ const curatedIcon = (kind: string) =>
             }
           </ul>
         </section>
+
+        {
+          recommendations.length > 0 && (
+            <section class="card recommended" aria-labelledby="recommended">
+              <div class="rec-head">
+                <h2 id="recommended">Recommended additions</h2>
+                <p class="rec-sub">Optional companions that pair well with this release.</p>
+              </div>
+              <ul class="rec-list">
+                {recommendations.map((rec) => (
+                  <li class="rec-item">
+                    <ReleaseLogo brand={rec.brand} size="card" class="rec-logo" />
+                    <div class="rec-body">
+                      <div class="rec-pills">
+                        <span class="rec-pill">{rec.categoryLabel}</span>
+                        {rec.badge && <span class="rec-pill rec-pill-accent">{rec.badge}</span>}
+                      </div>
+                      <a
+                        class="stretch rec-title"
+                        href={rec.href}
+                        rel={rec.external ? 'noopener noreferrer' : undefined}
+                      >
+                        {rec.title}
+                      </a>
+                      <p class="rec-note">{rec.note}</p>
+                    </div>
+                    <Icon name={rec.external ? 'arrow_outward' : 'arrow_forward'} class="rec-arrow" />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
 
         {
           guide && (
@@ -707,6 +766,114 @@ const curatedIcon = (kind: string) =>
   .files li :global(.file-dl) {
     color: var(--md-sys-color-primary);
     --icon-size: 20px;
+  }
+
+  .recommended {
+    display: grid;
+    gap: 14px;
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 22%, transparent);
+    background-color: var(--md-sys-color-surface-container-low);
+  }
+
+  .rec-head {
+    display: grid;
+    gap: 4px;
+  }
+
+  .rec-sub {
+    margin: 0;
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .rec-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rec-item {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: var(--shape-l);
+    background-color: var(--md-sys-color-surface-container);
+    transition:
+      background-color var(--spring-default-effects),
+      scale var(--spring-fast-spatial);
+  }
+
+  .rec-item:hover {
+    background-color: var(--md-sys-color-surface-container-high);
+  }
+
+  .rec-item:active {
+    scale: 0.99;
+  }
+
+  .rec-item :global(.rec-logo) {
+    inline-size: 46px;
+    block-size: 46px;
+    padding: 6px;
+    border-radius: var(--shape-m);
+  }
+
+  .rec-body {
+    display: grid;
+    gap: 4px;
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .rec-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .rec-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--shape-full);
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--type-label-s-em);
+    letter-spacing: var(--track-label-s);
+  }
+
+  .rec-pill-accent {
+    background-color: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+  }
+
+  .rec-title {
+    font: var(--type-title-s-em);
+    color: var(--md-sys-color-on-surface);
+    overflow-wrap: anywhere;
+  }
+
+  .rec-note {
+    margin: 0;
+    font: var(--type-body-m);
+    color: var(--md-sys-color-on-surface-variant);
+    line-height: 1.4;
+  }
+
+  .rec-item :global(.rec-arrow) {
+    flex-shrink: 0;
+    margin-block-start: 2px;
+    color: var(--md-sys-color-primary);
+    --icon-size: 20px;
+    transition: translate var(--spring-fast-spatial);
+  }
+
+  .rec-item:hover :global(.rec-arrow) {
+    translate: 3px 0;
   }
 
   .guide {
