@@ -14,74 +14,170 @@
     "models": "XT1902-2",
     "summary": "Compact 5.2-inch Full HD stock-Android handset with an anodized aluminum unibody, MediaTek Helio P25 SoC, dual rear cameras, dedicated Music Key, Dolby Atmos audio, and a 4,000 mAh battery.",
     "highlights": [
-      { "label": "Display", "value": "5.2\" IPS LCD · 1080 x 1920" },
-      { "label": "Chipset", "value": "Helio P25 (16 nm)" },
-      { "label": "Cameras", "value": "13 + 5 MP Dual · 8 MP + LED" },
-      { "label": "Battery", "value": "4,000 mAh · 10W microUSB" }
+      {
+        "label": "Display",
+        "value": "5.2\" IPS LCD · 1080 x 1920"
+      },
+      {
+        "label": "Chipset",
+        "value": "Helio P25 (16 nm)"
+      },
+      {
+        "label": "Cameras",
+        "value": "13 + 5 MP Dual · 8 MP + LED"
+      },
+      {
+        "label": "Battery",
+        "value": "4,000 mAh · 10W microUSB"
+      }
     ],
     "sections": [
       {
         "title": "Platform & Modding",
         "icon": "memory",
         "items": [
-          { "label": "Chipset", "value": "MediaTek MT6757 Helio P25 (16 nm)" },
-          { "label": "CPU", "value": "Octa-core (4x 2.5 GHz + 4x 1.4 GHz Cortex-A53)" },
-          { "label": "GPU", "value": "ARM Mali-T880 MP2" },
-          { "label": "Stock OS", "value": "Android 7.1.1 Nougat, upgradable to Android 8.0 Oreo (stock UI)" },
-          { "label": "Kernel", "value": "Linux 4.4 (MediaTek platform)" },
-          { "label": "Partitions", "value": "Non-Treble stock; Treble GSI unlocked via LineageOS 15.1 activator" },
-          { "label": "Flashing", "value": "Standard fastboot oem unlock, TWRP 3.2.x recovery, LMSA unbrick" }
+          {
+            "label": "Chipset",
+            "value": "MediaTek MT6757 Helio P25 (16 nm)"
+          },
+          {
+            "label": "CPU",
+            "value": "Octa-core (4x 2.5 GHz + 4x 1.4 GHz Cortex-A53)"
+          },
+          {
+            "label": "GPU",
+            "value": "ARM Mali-T880 MP2"
+          },
+          {
+            "label": "Stock OS",
+            "value": "Android 7.1.1 Nougat, upgradable to Android 8.0 Oreo (stock UI)"
+          },
+          {
+            "label": "Kernel",
+            "value": "Linux 4.4 (MediaTek platform)"
+          },
+          {
+            "label": "Partitions",
+            "value": "Non-Treble stock; Treble GSI unlocked via LineageOS 15.1 activator"
+          },
+          {
+            "label": "Flashing",
+            "value": "Standard fastboot oem unlock, TWRP 3.2.x recovery, LMSA unbrick"
+          }
         ]
       },
       {
         "title": "Display",
         "icon": "smartphone",
         "items": [
-          { "label": "Panel", "value": "5.2-inch IPS LCD capacitive touchscreen" },
-          { "label": "Resolution", "value": "1080 x 1920 px, 16:9 aspect ratio (~424 ppi)" },
-          { "label": "Protection", "value": "Corning Gorilla Glass 3" },
-          { "label": "Screen Area", "value": "74.5 cm2 (~68.4% screen-to-body ratio)" }
+          {
+            "label": "Panel",
+            "value": "5.2-inch IPS LCD capacitive touchscreen"
+          },
+          {
+            "label": "Resolution",
+            "value": "1080 x 1920 px, 16:9 aspect ratio (~424 ppi)"
+          },
+          {
+            "label": "Protection",
+            "value": "Corning Gorilla Glass 3"
+          },
+          {
+            "label": "Screen Area",
+            "value": "74.5 cm2 (~68.4% screen-to-body ratio)"
+          }
         ]
       },
       {
         "title": "Memory & Storage",
         "icon": "deployed_code",
         "items": [
-          { "label": "Configurations", "value": "3 GB RAM / 32 GB storage or 4 GB RAM / 32 GB storage" },
-          { "label": "Card Slot", "value": "Dedicated microSDXC slot (separate from both SIM slots)" }
+          {
+            "label": "Configurations",
+            "value": "3 GB RAM / 32 GB storage or 4 GB RAM / 32 GB storage"
+          },
+          {
+            "label": "Card Slot",
+            "value": "Dedicated microSDXC slot (separate from both SIM slots)"
+          }
         ]
       },
       {
         "title": "Cameras",
         "icon": "info",
         "items": [
-          { "label": "Main Sensor", "value": "13 MP, f/2.0, phase-detection autofocus (PDAF)" },
-          { "label": "Depth Sensor", "value": "5 MP auxiliary depth sensor for bokeh mode" },
-          { "label": "Rear Flash", "value": "Dual-LED dual-tone (CCT) flash, HDR, panorama" },
-          { "label": "Selfie", "value": "8 MP front camera with dedicated front LED selfie flash" },
-          { "label": "Video", "value": "1080p @ 30 fps" }
+          {
+            "label": "Main Sensor",
+            "value": "13 MP, f/2.0, phase-detection autofocus (PDAF)"
+          },
+          {
+            "label": "Depth Sensor",
+            "value": "5 MP auxiliary depth sensor for bokeh mode"
+          },
+          {
+            "label": "Rear Flash",
+            "value": "Dual-LED dual-tone (CCT) flash, HDR, panorama"
+          },
+          {
+            "label": "Selfie",
+            "value": "8 MP front camera with dedicated front LED selfie flash"
+          },
+          {
+            "label": "Video",
+            "value": "1080p @ 30 fps"
+          }
         ]
       },
       {
         "title": "Battery & Audio",
         "icon": "bolt",
         "items": [
-          { "label": "Battery", "value": "4,000 mAh Li-Po (non-removable)" },
-          { "label": "Charging", "value": "10W rapid charging via microUSB 2.0 (USB OTG supported)" },
-          { "label": "Audio", "value": "Dolby Atmos loudspeaker, 3.5 mm jack, dual noise-cancelling mics" },
-          { "label": "Media Extras", "value": "Dedicated physical Music Key shortcut, TheaterMax VR mode" }
+          {
+            "label": "Battery",
+            "value": "4,000 mAh Li-Po (non-removable)"
+          },
+          {
+            "label": "Charging",
+            "value": "10W rapid charging via microUSB 2.0 (USB OTG supported)"
+          },
+          {
+            "label": "Audio",
+            "value": "Dolby Atmos loudspeaker, 3.5 mm jack, dual noise-cancelling mics"
+          },
+          {
+            "label": "Media Extras",
+            "value": "Dedicated physical Music Key shortcut, TheaterMax VR mode"
+          }
         ]
       },
       {
         "title": "Body & Connectivity",
         "icon": "build",
         "items": [
-          { "label": "Dimensions", "value": "147.9 x 73.7 x 9.0 mm, 165 g" },
-          { "label": "Build", "value": "Gorilla Glass 3 front, anodized aluminum unibody back and frame" },
-          { "label": "Colors", "value": "Venom Black, Fine Gold" },
-          { "label": "SIM & Cellular", "value": "Dual Nano-SIM (dual stand-by), GSM / HSPA / 4G LTE Cat4" },
-          { "label": "Wireless", "value": "Wi-Fi 802.11 b/g/n, Wi-Fi Direct, Bluetooth 4.2, A-GPS, FM Radio (no NFC)" },
-          { "label": "Sensors", "value": "Rear fingerprint sensor, accelerometer, gyroscope, proximity, compass" }
+          {
+            "label": "Dimensions",
+            "value": "147.9 x 73.7 x 9.0 mm, 165 g"
+          },
+          {
+            "label": "Build",
+            "value": "Gorilla Glass 3 front, anodized aluminum unibody back and frame"
+          },
+          {
+            "label": "Colors",
+            "value": "Venom Black, Fine Gold"
+          },
+          {
+            "label": "SIM & Cellular",
+            "value": "Dual Nano-SIM (dual stand-by), GSM / HSPA / 4G LTE Cat4"
+          },
+          {
+            "label": "Wireless",
+            "value": "Wi-Fi 802.11 b/g/n, Wi-Fi Direct, Bluetooth 4.2, A-GPS, FM Radio (no NFC)"
+          },
+          {
+            "label": "Sensors",
+            "value": "Rear fingerprint sensor, accelerometer, gyroscope, proximity, compass"
+          }
         ]
       }
     ]
@@ -122,6 +218,144 @@
   },
   "extras": [
     {
+      "name": "Magisk v31.1",
+      "summary": "Latest official Magisk manager APK and systemless root installer",
+      "note": "Install as an APK to patch boot/recovery images or manage Magisk root. If you already use a KernelSU-Next or SukiSU kernel, you do not need Magisk.",
+      "href": "https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk",
+      "size": "10.2 MB",
+      "tag": "Root APK",
+      "folder": "root",
+      "kind": "apk",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/topjohnwu/Magisk/releases/tag/v31.1"
+        }
+      ]
+    },
+    {
+      "name": "ReZygisk v1.0.0",
+      "summary": "Open-source standalone Zygisk implementation for KernelSU and Magisk",
+      "note": "Lightweight, FOSS Zygisk API implementation that works cleanly with KernelSU-Next, SukiSU, and Magisk. Required before flashing Zygisk modules like Vector or PlayIntegrityFork.",
+      "href": "https://github.com/PerformanC/ReZygisk/releases/download/v1.0.0/ReZygisk-v1.0.0-release.zip",
+      "size": "494 KB",
+      "tag": "Zygisk module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/PerformanC/ReZygisk/releases/tag/v1.0.0"
+        }
+      ]
+    },
+    {
+      "name": "NeoZygisk v2.4",
+      "summary": "Alternative standalone Zygisk module for KernelSU, APatch, and Magisk",
+      "note": "Use either ReZygisk or NeoZygisk (not both at once). NeoZygisk pairs especially well with JingMatrix's Vector Xposed framework on KernelSU-Next and SukiSU.",
+      "href": "https://github.com/JingMatrix/NeoZygisk/releases/download/v2.4/NeoZygisk-v2.4-289-release.zip",
+      "size": "2.3 MB",
+      "tag": "Zygisk module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/JingMatrix/NeoZygisk/releases/tag/v2.4"
+        }
+      ]
+    },
+    {
+      "name": "Vector v2.2 (Xposed)",
+      "summary": "Modern Zygisk Xposed framework (Android 8.1 to 17) for KernelSU and Magisk",
+      "note": "Active successor to LSPosed by JingMatrix. Enable ReZygisk or NeoZygisk first, flash Vector in KernelSU/Magisk Modules, reboot, and manage Xposed modules cleanly.",
+      "href": "https://github.com/JingMatrix/Vector/releases/download/v2.2/Vector-v2.2-3080-Release.zip",
+      "size": "8.9 MB",
+      "tag": "Xposed module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/JingMatrix/Vector/releases/tag/v2.2"
+        }
+      ]
+    },
+    {
+      "name": "PlayIntegrityFork v19",
+      "summary": "Play Integrity fix module for KernelSU-Next, SukiSU, and Magisk",
+      "note": "Helps pass Play Integrity device verdicts on custom ROMs and rooted setups. Works alongside ReZygisk/NeoZygisk and TrickyStore.",
+      "href": "https://github.com/osm0sis/PlayIntegrityFork/releases/download/v19/PlayIntegrityFork-v19.zip",
+      "size": "334 KB",
+      "tag": "Integrity module",
+      "folder": "root",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/osm0sis/PlayIntegrityFork/releases/tag/v19"
+        }
+      ]
+    },
+    {
+      "name": "OpenGApps 8.1 Pico (arm64)",
+      "summary": "Minimal OpenGApps package for LineageOS 15.1 (Android 8.1) on Lenovo K8 Plus",
+      "note": "Best fit for LineageOS 15.1 on marino. Flash in TWRP right after the LineageOS 15.1 zip before first boot.",
+      "href": "https://sourceforge.net/projects/opengapps/files/arm64/20220503/open_gapps-arm64-8.1-pico-20220503.zip/download",
+      "size": "176.2 MB",
+      "tag": "Android 8.1",
+      "folder": "gapps",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "SourceForge Folder",
+          "href": "https://sourceforge.net/projects/opengapps/files/arm64/20220503/"
+        }
+      ]
+    },
+    {
+      "name": "OpenGApps 11.0 Pico (arm64)",
+      "summary": "Minimal OpenGApps package for Android 11 Treble GSIs on marino",
+      "note": "Use on vanilla Android 11 arm64 A-only Treble GSIs after activating Treble with the LineageOS 15.1 vendor.",
+      "href": "https://sourceforge.net/projects/opengapps/files/arm64/20220503/open_gapps-arm64-11.0-pico-20220503.zip/download",
+      "size": "125.7 MB",
+      "tag": "Android 11",
+      "folder": "gapps",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "SourceForge Folder",
+          "href": "https://sourceforge.net/projects/opengapps/files/arm64/20220503/"
+        }
+      ]
+    },
+    {
+      "name": "MindTheGapps 13.0 (Android 13)",
+      "summary": "Official LineageOS-recommended arm64 GApps for Android 13 ROMs",
+      "note": "Minimal Google Apps package for Android 13 (LineageOS 20 / AOSP 13) builds. Flash in recovery immediately after the ROM zip.",
+      "href": "https://github.com/MindTheGapps/13.0.0-arm64/releases/download/MindTheGapps-13.0.0-arm64-20231025_200931/MindTheGapps-13.0.0-arm64-20231025_200931.zip",
+      "size": "367.3 MB",
+      "tag": "Android 13",
+      "folder": "gapps",
+      "kind": "zip",
+      "mirrors": [
+        {
+          "label": "GitHub Release",
+          "href": "https://github.com/MindTheGapps/13.0.0-arm64/releases/tag/MindTheGapps-13.0.0-arm64-20231025_200931"
+        }
+      ]
+    },
+    {
+      "name": "TWRP Recovery for marino (twrp.img)",
+      "summary": "Custom TWRP recovery image for Lenovo K8 Plus (XT1902-2)",
+      "note": "Flash via fastboot flash recovery twrp.img on an unlocked bootloader, then boot straight into recovery so stock Android does not overwrite it.",
+      "href": "https://github.com/bthavanish/lenovok8plus-root-guide/raw/main/files/twrp.img",
+      "size": "14.4 MB",
+      "tag": "TWRP",
+      "folder": "flashables",
+      "kind": "img"
+    },
+    {
       "name": "magisk.zip",
       "summary": "Flashable Magisk root package for Lenovo K8 Plus",
       "note": "Boot into TWRP ('adb reboot recovery'), open Advanced -> ADB Sideload, swipe to start, and run 'adb sideload magisk.zip' from your PC. Reboot and open the Magisk app to finish setup.",
@@ -142,4 +376,3 @@
     }
   ]
 }
-
